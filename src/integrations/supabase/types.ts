@@ -363,6 +363,7 @@ export type Database = {
           is_demo: boolean
           lat: number | null
           lng: number | null
+          modificato_il: string | null
           neighborhood: string | null
           opzione: string
           ore_giorno: number | null
@@ -397,6 +398,7 @@ export type Database = {
           is_demo?: boolean
           lat?: number | null
           lng?: number | null
+          modificato_il?: string | null
           neighborhood?: string | null
           opzione?: string
           ore_giorno?: number | null
@@ -431,6 +433,7 @@ export type Database = {
           is_demo?: boolean
           lat?: number | null
           lng?: number | null
+          modificato_il?: string | null
           neighborhood?: string | null
           opzione?: string
           ore_giorno?: number | null
@@ -1027,6 +1030,10 @@ export type Database = {
       segna_invio_impossibile: {
         Args: { p_motivo: string }
         Returns: undefined
+      }
+      testo_paga: {
+        Args: { p_importo: number; p_lorda: boolean; p_tipo: string }
+        Returns: string
       }
     }
     Enums: {
