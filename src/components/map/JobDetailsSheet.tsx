@@ -52,6 +52,8 @@ interface Job {
   status?: string;
   created_at?: string | null;
   scade_il?: string | null;
+  /** Cambiato dopo che qualcuno si era già candidato (29 novembre). */
+  modificato_il?: string | null;
   /** Annuncio di un privato: area invece del pin (24 ottobre). */
   area_raggio?: number | null;
   profiles?: JobProfile | null;
@@ -398,6 +400,15 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
                   <OrologioIcon className={cn("w-[18px] h-[18px] shrink-0", inchiostroRuolo)} />
                   <span className="text-[15px] text-foreground">{job.schedule}</span>
                 </div>
+              )}
+
+              {/* Cambiato DOPO le candidature (migration 20261129120000): chi
+                  si era candidato è stato avvisato, chi arriva ora lo sa. */}
+              {job.modificato_il && (
+                <p className="mt-1.5 text-[13px] text-ink-soft">
+                  Modificato il{" "}
+                  {new Date(job.modificato_il).toLocaleDateString("it-IT", { day: "numeric", month: "short" })}
+                </p>
               )}
 
               {tagVisibili.length > 0 && (

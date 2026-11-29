@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, type ReactNode } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useUser } from '@/contexts/UserContext';
 import { Button } from '@/components/ui/button';
@@ -14,8 +16,8 @@ import { PennaIcon, DocumentoIcon, OrologioIcon, CalendarioIcon, EuroIcon } from
 import { GenericoIcon } from '@/components/icons/roleIcons';
 import { isWithinGenovaBounds, GEOFENCING_ERROR_MESSAGE } from '@/constants/geofencing';
 import { TesseraIndietro } from "@/components/ui/Tessera";
-import { campiQuantita, durataDaTag, UNITA_PER_DURATA, type CampoQuantita, type TipoPaga } from "@/lib/prezzi";
-import { leggiBozza, salvaBozza } from "@/lib/bozzaAnnuncio";
+import { campiQuantita, durataDaTag, testoPaga, UNITA_PER_DURATA, type CampoQuantita, type TipoPaga } from "@/lib/prezzi";
+import { leggiBozza, salvaBozza, type BozzaAnnuncio } from "@/lib/bozzaAnnuncio";
 import { cn } from "@/lib/utils";
 import { Pista } from "@/components/ui/Pista";
 import { LineaDurata } from "@/components/jobs/LineaDurata";
@@ -62,14 +64,138 @@ const DESCRIZIONE_DURATA: Record<string, string> = {
   Continuativo: "Nessuna data di fine prevista",
 };
 
+/**
+ * LA MODIFICA DI UN ANNUNCIO (29 novembre) — lo stesso modulo della
+ * pubblicazione, già compilato (`/create-job?modifica=<id>`). Prima era una
+ * finestra a parte con la paga come testo libero: «8€/h» poteva stare
+ * accanto a un importo vero di 11, e si cambiava tutto anche dopo le
+ * candidature (Tommaso: «metti 11 euro all'ora e lo cambi a 8 dopo aver
+ * ricevuto delle candidature»).
+ * - SENZA candidature si cambia tutto, coi campi veri della paga.
+ * - CON candidature titolo, durata, ruolo, unità e quantità restano come li
+ *   hanno visti; la paga si può solo ALZARE; descrizione e orario si
+ *   cambiano, e chi si è candidato viene avvisato. Lo impone il database
+ *   (migration 20261129120000): qui lo si mostra e lo si spiega.
+ */
+interface AnnuncioDaModificare {
+  id: string;
+  candidature: number;
+  /** Il testo della paga com'è (per gli annunci di prima della paga strutturata). */
+  prezzo: string | null;
+  /** Annuncio con la paga strutturata (dal 5 novembre). */
+  pagaStrutturata: boolean;
+  valori: BozzaAnnuncio;
+}
+
+type RigaAnnuncio = {
+  id: string;
+  title: string;
+  description: string | null;
+  schedule: string | null;
+  price: string | null;
+  tags: string[] | null;
+  paga_tipo: string | null;
+  paga_importo: number | null;
+  paga_lorda: boolean | null;
+  ore_totali: number | null;
+  ore_giorno: number | null;
+  giorni: number | null;
+  ore_settimana: number | null;
+  giorni_settimana: number | null;
+  settimane: number | null;
+  applications: { count: number }[] | null;
+};
+
+function daModificare(r: RigaAnnuncio): AnnuncioDaModificare {
+  const tags = r.tags ?? [];
+  const tagDurata = tags.find((t) => (TYPE_TAGS as readonly string[]).includes(t)) ?? '';
+  const ruolo = tags.find((t) => t !== tagDurata) ?? '';
+  return {
+    id: r.id,
+    candidature: r.applications?.[0]?.count ?? 0,
+    prezzo: r.price,
+    pagaStrutturata: r.paga_importo != null && !!r.paga_tipo,
+    valori: {
+      title: r.title,
+      description: r.description ?? '',
+      schedule: r.schedule ?? '',
+      tagDurata,
+      durata: durataDaTag(tagDurata)!,
+      ruolo,
+      ruoloPersonalizzato: !!ruolo && !(ROLE_TAGS as readonly string[]).includes(ruolo),
+      pagaTipo: (r.paga_tipo as TipoPaga) ?? 'oraria',
+      pagaImporto: r.paga_importo ?? (NaN as number),
+      pagaLorda: r.paga_lorda ?? (null as unknown as boolean),
+      oreTotali: r.ore_totali,
+      oreGiorno: r.ore_giorno,
+      giorni: r.giorni,
+      oreSettimana: r.ore_settimana,
+      giorniSettimana: r.giorni_settimana,
+      settimane: r.settimane,
+    },
+  };
+}
+
+/** Una parte del modulo che, con candidature arrivate, non si tocca più. */
+function Bloccabile({ bloccato, children }: { bloccato: boolean; children: ReactNode }) {
+  return (
+    <fieldset disabled={bloccato} className={cn('m-0 min-w-0 border-0 p-0', bloccato && 'pointer-events-none opacity-55')}>
+      {children}
+    </fieldset>
+  );
+}
+
 const CreateJob = () => {
+  const [params] = useSearchParams();
+  const idModifica = params.get('modifica');
   const navigate = useNavigate();
+  const { data: riga, isLoading, isError } = useQuery({
+    queryKey: ['jobs', 'da-modificare', idModifica],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('jobs')
+        .select('*, applications(count)')
+        .eq('id', idModifica!)
+        .maybeSingle();
+      if (error) throw error;
+      return data as unknown as RigaAnnuncio | null;
+    },
+    enabled: !!idModifica,
+    staleTime: 0,
+  });
+
+  if (idModifica && isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Ventose className="w-8 h-8 text-employer" />
+      </div>
+    );
+  }
+  if (idModifica && (isError || !riga)) {
+    return (
+      <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-background px-6 text-center">
+        <p className="titolo-vuoto">Annuncio non trovato</p>
+        <Button variant="outline" onClick={() => navigate(-1)}>Torna indietro</Button>
+      </div>
+    );
+  }
+  return <ModuloAnnuncio key={idModifica ?? 'nuovo'} annuncio={riga ? daModificare(riga) : null} />;
+};
+
+function ModuloAnnuncio({ annuncio }: { annuncio: AnnuncioDaModificare | null }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
   const { profile, loading: profileLoading } = useUser();
-  
+  const [salvando, setSalvando] = useState(false);
+
   // Tornando dalla pagina delle opzioni si ritrova quello che c'era
-  // (lib/bozzaAnnuncio.ts).
-  const [bozza] = useState(leggiBozza);
+  // (lib/bozzaAnnuncio.ts). In modifica, i valori dell'annuncio.
+  const [bozza] = useState(() => annuncio?.valori ?? leggiBozza());
+  /** Ci sono già candidature: le parti che hanno visto restano ferme. */
+  const bloccato = !!annuncio && annuncio.candidature > 0;
+  /** Annuncio di prima della paga strutturata, con candidature: paga ferma. */
+  const pagaFerma = bloccato && !annuncio!.pagaStrutturata;
 
   // Form fields (neighborhood removed - inherited from profile)
   const [title, setTitle] = useState(bozza?.title ?? '');
@@ -80,7 +206,9 @@ const CreateJob = () => {
      opzioni (lib/prezzi.ts). Il testo che vedono card e scheda («10€/h
      netti») lo scrive l'app da qui (`testoPaga`). */
   const [pagaTipo, setPagaTipo] = useState<TipoPaga>(bozza?.pagaTipo ?? 'oraria');
-  const [pagaImporto, setPagaImporto] = useState(testoNumero(bozza?.pagaImporto));
+  const [pagaImporto, setPagaImporto] = useState(
+    bozza && Number.isFinite(bozza.pagaImporto) ? testoNumero(bozza.pagaImporto) : ''
+  );
   const [pagaLorda, setPagaLorda] = useState<boolean | null>(bozza?.pagaLorda ?? null);
   const [ore, setOre] = useState<Record<CampoOre, string>>({
     oreTotali: testoNumero(bozza?.oreTotali),
@@ -154,13 +282,17 @@ const CreateJob = () => {
     }
 
     const importo = numero(pagaImporto);
-    if (importo === null || importo <= 0) {
+    if (pagaFerma) {
+      // Annuncio vecchio con candidature: la paga non si tocca.
+    } else if (importo === null || importo <= 0) {
       newErrors.paga = 'Scrivi quanto paghi';
     } else if (pagaLorda === null) {
       newErrors.paga = 'Indica se è netto o lordo';
+    } else if (bloccato && importo < annuncio!.valori.pagaImporto) {
+      newErrors.paga = `Ci sono già candidature: la paga si può solo alzare (ora è ${annuncio!.prezzo ?? ''})`;
     }
 
-    for (const campo of campiOre) {
+    for (const campo of bloccato ? [] : campiOre) {
       const n = numero(ore[campo]);
       const { intero, massimo } = CAMPI_ORE[campo];
       if (n === null || n <= 0 || (intero && !Number.isInteger(n)) || (massimo !== undefined && n > massimo)) {
@@ -225,6 +357,63 @@ const CreateJob = () => {
     navigate('/create-job/opzioni');
   };
 
+  /** In modifica: salva sull'annuncio, senza la pagina delle opzioni. */
+  const salva = async () => {
+    if (!annuncio) return;
+    if (!validateForm()) {
+      toast.error('Controlla i campi segnati', { duration: 1500 });
+      return;
+    }
+    const importo = numero(pagaImporto)!;
+    const usate = new Set(campiOre);
+    const oreDi = (campo: CampoOre) => (usate.has(campo) ? numero(ore[campo]) : null);
+    const ruolo = isCustomRole ? customRoleTag.trim() : selectedRoleTag;
+    // Con candidature si mandano solo le parti che si possono cambiare: il
+    // database terrebbe ferme le altre comunque, e riscrive lui il testo
+    // della paga.
+    const dati = bloccato
+      ? {
+          description: description.trim(),
+          schedule: schedule.trim() || null,
+          ...(pagaFerma ? {} : { paga_importo: importo, price: testoPaga(pagaTipo, importo, pagaLorda!) }),
+        }
+      : {
+          title: title.trim(),
+          description: description.trim(),
+          schedule: schedule.trim() || null,
+          price: testoPaga(pagaTipo, importo, pagaLorda!),
+          category: ruolo.toLowerCase(),
+          tags: [selectedTypeTag, ruolo],
+          paga_tipo: pagaTipo,
+          paga_importo: importo,
+          paga_lorda: pagaLorda!,
+          ore_totali: oreDi('oreTotali'),
+          ore_giorno: oreDi('oreGiorno'),
+          giorni: oreDi('giorni'),
+          ore_settimana: oreDi('oreSettimana'),
+          giorni_settimana: oreDi('giorniSettimana'),
+          settimane: oreDi('settimane'),
+        };
+    setSalvando(true);
+    try {
+      const { error } = await supabase.from('jobs').update(dati).eq('id', annuncio.id);
+      if (error) throw error;
+      await queryClient.invalidateQueries({ queryKey: ['jobs'] });
+      toast.success('Annuncio aggiornato', { duration: 1500 });
+      navigate(-1);
+    } catch (e) {
+      console.error('[Politask] modifica annuncio', e);
+      const messaggio = String((e as { message?: string })?.message ?? '');
+      toast.error(
+        messaggio.includes('paga_solo_in_su')
+          ? 'Ci sono già candidature: la paga si può solo alzare'
+          : 'Non sono riuscito a salvare le modifiche',
+        { duration: 2300 }
+      );
+      setSalvando(false);
+    }
+  };
+
   // Show loading state while profile is being fetched
   if (profileLoading) {
     return (
@@ -245,15 +434,20 @@ const CreateJob = () => {
       <div className="linea-sotto-sottile bg-background px-6 pt-8 pb-4">
         <div className="flex items-center gap-3 mb-1">
           <TesseraIndietro onClick={() => navigate(-1)} />
-          <h1 className="titolo-sezione">Crea annuncio</h1>
+          <h1 className="titolo-sezione">{annuncio ? 'Modifica annuncio' : 'Crea annuncio'}</h1>
         </div>
         <p className="text-muted-foreground text-sm">
-          Pubblica un nuovo annuncio di lavoro
+          {!annuncio
+            ? 'Pubblica un nuovo annuncio di lavoro'
+            : bloccato
+              ? `Ci sono già ${annuncio.candidature === 1 ? 'una candidatura' : `${annuncio.candidature} candidature`}: titolo, durata, paga e ruolo restano come li hanno visti. La paga si può solo alzare, e chi si è candidato viene avvisato di ogni modifica.`
+              : 'Nessuno si è ancora candidato: puoi cambiare tutto.'}
         </p>
       </div>
 
       <div className="px-6 py-6 space-y-6 pb-32">
         {/* Title */}
+        <Bloccabile bloccato={bloccato}>
         <div className="space-y-2">
           <Label htmlFor="title" className="text-lg font-semibold">
             Titolo <span className="text-destructive">*</span>
@@ -267,6 +461,7 @@ const CreateJob = () => {
           />
           {errors.title && <p className="text-sm text-destructive">{errors.title}</p>}
         </div>
+        </Bloccabile>
 
         {/* Description */}
         <div className="space-y-2">
@@ -300,6 +495,7 @@ const CreateJob = () => {
 
         {/* Durata — PRIMA della paga (7 novembre): le unità di paga dipendono
             da lei (al mese su un lavoro di una sera no). */}
+        <Bloccabile bloccato={bloccato}>
         <div className="space-y-3">
           <Label className="text-base font-medium flex items-center gap-2">
             <CalendarioIcon className="h-4 w-4 text-employer-800" />
@@ -316,6 +512,7 @@ const CreateJob = () => {
           />
           {errors.typeTag && <p className="text-sm text-destructive">{errors.typeTag}</p>}
         </div>
+        </Bloccabile>
 
         {/* Paga: l'unità (secondo la durata), l'importo, netto o lordo, e
             le quantità che servono al valore. */}
@@ -324,18 +521,26 @@ const CreateJob = () => {
             <EuroIcon className="h-4 w-4 text-employer-800" />
             Paga <span className="text-destructive">*</span>
           </Label>
+          {pagaFerma && (
+            <p className="text-sm text-muted-foreground">
+              {annuncio?.prezzo} · un annuncio di prima: con candidature la paga resta questa.
+            </p>
+          )}
+          <Bloccabile bloccato={bloccato}>
           <Pista<TipoPaga>
             etichetta="Unità di paga"
             opzioni={unita.map((u) => ({ valore: u, testo: UNITA[u].bottone }))}
             valore={pagaTipo}
             onScegli={setPagaTipo}
           />
+          </Bloccabile>
           {/* L'importo e, accanto, netti o lordi: una riga sola, si legge
               come «10 € all'ora · netti». */}
           <div className="flex gap-2">
-            <div className="relative min-w-0 flex-1">
+            <div className={cn('relative min-w-0 flex-1', pagaFerma && 'pointer-events-none opacity-55')}>
               <Input
                 id="paga"
+                disabled={pagaFerma}
                 inputMode="decimal"
                 placeholder={UNITA[pagaTipo].esempio}
                 value={pagaImporto}
@@ -346,6 +551,7 @@ const CreateJob = () => {
                 {UNITA[pagaTipo].campo}
               </span>
             </div>
+            <Bloccabile bloccato={bloccato}>
             <Pista<boolean>
               etichetta="Netta o lorda"
               className="w-[136px] shrink-0"
@@ -353,11 +559,13 @@ const CreateJob = () => {
               valore={pagaLorda}
               onScegli={setPagaLorda}
             />
+            </Bloccabile>
           </div>
           {errors.paga && <p className="text-sm text-destructive">{errors.paga}</p>}
           {/* Le quantità: solo quelle che servono a questa durata con questa
               unità (lib/prezzi.ts, `campiQuantita`). */}
           {campiOre.length > 0 && (
+            <Bloccabile bloccato={bloccato}>
             <div className={cn('grid gap-2 pt-1', campiOre.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
               {campiOre.map((campo) => (
                 <div key={campo} className="space-y-1">
@@ -374,11 +582,13 @@ const CreateJob = () => {
                 </div>
               ))}
             </div>
+            </Bloccabile>
           )}
           {errors.ore && <p className="text-sm text-destructive">{errors.ore}</p>}
         </div>
 
         {/* Role Tag (Ruoli) - Single Selection Required with Custom Option */}
+        <Bloccabile bloccato={bloccato}>
         <div className="space-y-3">
           <Label className="text-base font-medium flex items-center gap-2">
             {/* era arancione: unica icona della schermata a non seguire il ruolo */}
@@ -441,21 +651,23 @@ const CreateJob = () => {
           
           {errors.roleTag && <p className="text-sm text-destructive">{errors.roleTag}</p>}
         </div>
+        </Bloccabile>
       </div>
 
       {/* Fixed Footer — le opzioni e la pubblicazione sono nella pagina
           dopo (OpzioniAnnuncio). */}
       <div className="linea-a-cavallo-sottile fixed bottom-0 left-0 right-0 bg-background p-4">
         <Button
-          onClick={prosegui}
+          onClick={annuncio ? salva : prosegui}
+          disabled={salvando}
           size="lg"
           className="w-full bg-employer-700 hover:bg-employer-800 text-employer-foreground font-semibold"
         >
-          Prosegui
+          {salvando ? <Ventose className="h-4" etichetta="Salvataggio in corso" /> : annuncio ? 'Salva modifiche' : 'Prosegui'}
         </Button>
       </div>
     </div>
   );
-};
+}
 
 export default CreateJob;

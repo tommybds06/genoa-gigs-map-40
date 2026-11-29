@@ -3448,3 +3448,41 @@ anonime, come su WhatsApp.
 - ⚠️ Non verificato: se `deleteUser` fallisce per file dello Storage
   intestati all'utente (allegati della chat). Se succede, la funzione
   risponde `utente` e lo scrive nel registro.
+
+---
+
+# 32. Giro del 29 novembre — difetti e modifica degli annunci
+
+**Fase 1 (pubblicata, 672b74c):**
+- `ui/checkbox.tsx` disegnata: quadrato 22 px col tratto delle card
+  (`formaStampa`, raggio 4: a 6 sembrava un cerchio), piena dell'inchiostro
+  del ruolo, la spunta si posa a scatti. Si spunta anche toccando la scritta.
+- Campo data: su Android Chrome disegna il campo come un menu a tendina con
+  una SUA freccetta sul bordo → `.campo-data { appearance: none }` (in fondo
+  a `index.css`). Non riproducibile sul banco: da guardare sul Pixel.
+- ⚠️ Eliminando un annuncio si invalidava solo `['jobs','annunci-employer']`:
+  la mappa (`['jobs','map']`) teneva l'annuncio per un minuto. Ora `['jobs']`.
+  `DeleteJobDialog` mostra l'errore e non si chiude prima della risposta.
+- Annunci passati: niente «da vedere» (contava le `pending`, non le non
+  viste); sugli attivi «N in attesa di risposta».
+- La scheda del locale (`EmployerJobsDrawer`) usa `JobsList` con
+  `sottoTitolo="orario"`, come la Lista; in testa nome + «indirizzo · N annunci».
+
+**Fase 2 — la modifica di un annuncio (decisione di Tommaso):** migration
+`20261129120000_modifica_annunci.sql` (PGlite, 18 casi, due giri; il testo
+della paga di `testo_paga` identico a `testoPaga` in 110 combinazioni).
+- «Modifica» = `/create-job?modifica=<id>`: lo stesso modulo della
+  pubblicazione, già compilato (`EditJobDialog` cancellato: la paga era un
+  testo libero che non aggiornava importo e unità).
+- Senza candidature: tutto. Con candidature (trigger
+  `proteggi_modifica_annuncio`, solo per gli utenti): titolo, tag, unità,
+  lordo/netto e quantità restano; la paga solo in SU (`paga_solo_in_su`), e
+  il testo `price` lo riscrive il database; descrizione e orario sì, con
+  `jobs.modificato_il` → «Modificato il …» nella scheda.
+- I candidati (pending, accepted, hired) ricevono `annuncio_modificato`
+  (`avvisa_modifica_annuncio`, raggruppata se non letta). `crea_notifica`
+  ridefinita IDENTICA a quella dell'11 novembre + una riga nel CASE.
+
+**Decisi, da fare:** Fase 3 «Stato candidature» come BUSTE con TIMBRO
+(prima una prova a 390 px); Fase 4 Segnala + Blocca + nascondi dopo 3
+segnalazioni + pagina di moderazione; Fase 5 privacy (dopo).

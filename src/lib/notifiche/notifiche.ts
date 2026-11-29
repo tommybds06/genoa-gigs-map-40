@@ -35,7 +35,9 @@ export type TipoNotifica =
   | "recensione_ricevuta"
   | "verifica_piva"
   /** La prova da Impostazioni: solo push, non sta nel centro notifiche. */
-  | "prova";
+  | "prova"
+  /** Un annuncio a cui ti sei candidato è cambiato (29 novembre). */
+  | "annuncio_modificato";
 
 export const CAMPI_NOTIFICA =
   "id, tipo, categoria, titolo, testo, azione, riferimento, conteggio, creata_il, aggiornata_il, mostra_dal, letta_il";

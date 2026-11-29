@@ -12,7 +12,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { EditJobDialog } from '@/components/jobs/EditJobDialog';
 import { DeleteJobDialog } from '@/components/jobs/DeleteJobDialog';
 import { useAllaRiattivazione } from '@/hooks/useScheda';
 import { annuncioScaduto, scadenzaDi, testoScadenza } from "@/lib/scadenzaAnnunci";
@@ -119,7 +118,6 @@ const Annunci = () => {
   const [passatiVisibili, setPassatiVisibili] = useState(PASSATI_ALLA_VOLTA);
 
   // Edit/Delete dialogs
-  const [editingJob, setEditingJob] = useState<Job | null>(null);
   const [deletingJob, setDeletingJob] = useState<Job | null>(null);
 
   /**
@@ -157,6 +155,15 @@ const Annunci = () => {
 
   // La pagina resta montata (layout/Schede.tsx): si rilegge a ogni ritorno.
   useAllaRiattivazione(() => rileggiAnnunci());
+
+  // L'annuncio aperto segue la lista riletta: tornando dalla modifica
+  // (`/create-job?modifica=…`) la pagina dell'annuncio mostra il testo nuovo,
+  // non la copia presa quando lo si è aperto.
+  useEffect(() => {
+    if (!selectedJob) return;
+    const fresco = jobs.find((j) => j.id === selectedJob.id);
+    if (fresco && fresco !== selectedJob) setSelectedJob(fresco);
+  }, [jobs, selectedJob]);
 
   const attivi = jobs
     .filter(attivo)
@@ -305,15 +312,6 @@ const Annunci = () => {
     }
   };
 
-  const handleEditSuccess = () => {
-    setEditingJob(null);
-    fetchJobs();
-    // Il titolo nella pagina dell'annuncio si aggiorna alla prossima apertura:
-    // la si chiude, così non resta il vecchio.
-    setSelectedJob(null);
-    toast.success('Annuncio aggiornato!', { duration: 1500 });
-  };
-
   const handleDeleteSuccess = () => {
     setDeletingJob(null);
     setSelectedJob(null);
@@ -323,12 +321,6 @@ const Annunci = () => {
 
   const dialoghi = (
     <>
-      <EditJobDialog
-        job={editingJob}
-        isOpen={!!editingJob}
-        onClose={() => setEditingJob(null)}
-        onSuccess={handleEditSuccess}
-      />
       <DeleteJobDialog
         job={deletingJob}
         isOpen={!!deletingJob}
@@ -367,7 +359,7 @@ const Annunci = () => {
               passato), «Elimina» prende tutta la riga. */}
           <div className={cn('mb-4 grid gap-2', eAttivo ? 'grid-cols-2' : 'grid-cols-1')}>
             {eAttivo && (
-              <Button variant="outline" onClick={() => setEditingJob(selectedJob)}>
+              <Button variant="outline" onClick={() => navigate(`/create-job?modifica=${selectedJob.id}`)}>
                 <PennaIcon className="h-4 w-4" />
                 Modifica
               </Button>
