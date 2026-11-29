@@ -1,6 +1,5 @@
 import { FreccettaIcon } from "@/components/icons/uiIcons";
 
-import { OrologioIcon } from "@/components/icons/uiIcons";
 import { MappaIcon } from "@/components/icons/uiIcons";
 import { useNavigate } from "react-router-dom";
 import {
@@ -10,16 +9,11 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { TesseraIcona } from "@/components/ui/Tessera";
 import { useAppTheme } from "@/hooks/useAppTheme";
-import { getJobIconFromTags } from "@/lib/jobIcons";
-import { getTagClasses } from "@/lib/tagColors";
 import { Job } from "@/hooks/useJobs";
 import { useUser } from "@/contexts/UserContext";
-import { inEvidenza, ordinaAnnunci, type Pertinenza } from "@/lib/potenziamento";
-import { EtichettaInEvidenza } from "@/pages/Lista";
-import { cn } from "@/lib/utils";
-import { CartaCard } from "@/components/ui/CartaCard";
+import { ordinaAnnunci, type Pertinenza } from "@/lib/potenziamento";
+import { JobsList } from "@/pages/Lista";
 
 interface EmployerJobsDrawerProps {
   isOpen: boolean;
@@ -87,95 +81,43 @@ export function EmployerJobsDrawer({
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1 min-w-0">
-                <DrawerTitle className="text-lg font-bold text-foreground truncate">
-                  Annunci presso {employerName}
+                {/* Il NOME del locale, non «Annunci presso …»: che siano i
+                    suoi annunci lo dice già la lista sotto. Il numero sta
+                    nella stessa riga dell'indirizzo (29 novembre): una riga
+                    sola «2 annunci disponibili» ripeteva il numero del pin. */}
+                <DrawerTitle className="titolo-mini truncate text-[19px] leading-tight text-foreground">
+                  {employerName}
                 </DrawerTitle>
-                {employerAddress && (
-                  <p className="text-sm text-muted-foreground truncate flex items-center gap-1">
-                    <MappaIcon className="w-3 h-3 shrink-0" />
-                    {employerAddress}
-                  </p>
-                )}
+                <p className="mt-0.5 flex items-center gap-1 truncate text-sm text-muted-foreground">
+                  {employerAddress && <MappaIcon className="h-3 w-3 shrink-0" />}
+                  <span className="truncate">
+                    {employerAddress ? `${employerAddress} · ` : ""}
+                    {jobs.length} annunci
+                  </span>
+                </p>
               </div>
               <FreccettaIcon className="w-5 h-5 text-muted-foreground shrink-0" />
             </button>
-            <p className="text-sm text-muted-foreground">
-              {jobs.length} annunci disponibili
-            </p>
           </DrawerHeader>
 
-          {/* Scrollable Job List */}
+          {/* LA STESSA RIGA DELLA LISTA (29 novembre). Prima questa scheda
+              aveva una card sua: il mestiere tre volte (icona, chip, titolo),
+              il titolo tagliato a una riga, la paga in mezzo alla frase dopo
+              l'orario. Ora tessera + titolo + ORARIO (zona e attività qui sono
+              le stesse per tutti) e la paga a destra, in colonna. Ordine: i
+              potenziati pertinenti, poi chi corrisponde alla ricerca, poi gli
+              altri, come nella lista di una zona. */}
           <div className="flex-1 overflow-y-auto px-4 pb-6">
-            <div className="space-y-3">
-              {/* I potenziati pertinenti, poi chi corrisponde alla ricerca, poi
-                  gli altri: come nella lista di una zona. */}
-              {ordinaAnnunci(jobs, pertinenza).map((job) => {
-                const Icon = getJobIconFromTags(job.tags || []);
-                const evidenza = !isEmployer && inEvidenza(job, pertinenza);
-                
-                return (
-                  <CartaCard
-                    come="button"
-                    seme={job.id}
-                    key={job.id}
-                    onClick={() => handleJobClick(job)}
-                    className="w-full flex items-center gap-3 p-4 active:scale-[0.98] transition-transform text-left"
-                  >
-                    {/* La tessera delle altre liste (Lista, zona della mappa).
-                        ⚠️ Prima: icona pastello su `accent`, ~1,6:1. */}
-                    <TesseraIcona icona={Icon} evidenziata={evidenza || evidenziati?.has(job.id)} />
-
-                    {/* Content */}
-                    <div className="flex-1 min-w-0">
-                      {evidenza && <div className="mb-1"><EtichettaInEvidenza /></div>}
-                      <h3 className="font-semibold text-foreground truncate">
-                        {job.title}
-                      </h3>
-                      
-                      {/* Tags */}
-                      {job.tags && job.tags.filter(tag => tag.toLowerCase() !== 'altro').length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-1.5">
-                          {job.tags.filter(tag => tag.toLowerCase() !== 'altro').slice(0, 2).map((tag) => (
-                            <span
-                              key={tag}
-                              className={`px-2 py-0.5 rounded-full text-xs font-medium ${getTagClasses(tag)}`}
-                            >
-                              {tag}
-                            </span>
-                          ))}
-                          {job.tags.filter(tag => tag.toLowerCase() !== 'altro').length > 2 && (
-                            <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground">
-                              +{job.tags.filter(tag => tag.toLowerCase() !== 'altro').length - 2}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      
-                      {/* Schedule & Price Row */}
-                      <div className="flex items-center gap-2 mt-2">
-                        {job.schedule && (
-                          <div className="flex items-center gap-1 text-muted-foreground">
-                            <OrologioIcon className="w-3 h-3" />
-                            <span className="text-xs">{job.schedule}</span>
-                          </div>
-                        )}
-                        {job.price && (
-                          /* La paga come in tutte le card: Outfit nell'inchiostro
-                             del ruolo, non un badge pieno (sembrava un bottone,
-                             §15). Provata in Shinjo 18: bocciata, andava a capo. */
-                          <p className={cn("text-[15px] font-semibold leading-snug", isEmployer ? "text-employer-800" : "text-primary-strong")}>
-                            {job.price}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    
-                    {/* Arrow */}
-                    <FreccettaIcon className="w-5 h-5 text-muted-foreground shrink-0" />
-                  </CartaCard>
-                );
-              })}
-            </div>
+            <JobsList
+              jobs={ordinaAnnunci(jobs, pertinenza)}
+              loading={false}
+              isEmployer={isEmployer}
+              hasTags
+              onJobClick={handleJobClick}
+              sottoTitolo="orario"
+              evidenziati={evidenziati}
+              pertinenza={isEmployer ? undefined : pertinenza}
+            />
           </div>
         </div>
       </DrawerContent>

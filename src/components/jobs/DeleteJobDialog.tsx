@@ -12,6 +12,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useState } from 'react';
 import { Ventose } from "@/components/ui/Ventose";
+import { toast } from 'sonner';
 
 interface Job {
   id: string;
@@ -42,7 +43,10 @@ export const DeleteJobDialog = React.forwardRef<HTMLDivElement, DeleteJobDialogP
         if (error) throw error;
         onSuccess();
       } catch (error) {
-        console.error('Error deleting job:', error);
+        // Prima l'errore finiva solo in console e la finestra si chiudeva lo
+        // stesso: sembrava eliminato (§2, lezione 13).
+        console.error('[Politask] eliminazione annuncio non riuscita', error);
+        toast.error("Non sono riuscito a eliminare l'annuncio", { description: 'Riprova tra poco.' });
       } finally {
         setLoading(false);
       }
@@ -59,8 +63,13 @@ export const DeleteJobDialog = React.forwardRef<HTMLDivElement, DeleteJobDialogP
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={loading}>Annulla</AlertDialogCancel>
+            {/* `preventDefault`: Radix chiuderebbe la finestra subito, prima
+                della risposta; la chiude `onSuccess`. */}
             <AlertDialogAction
-              onClick={handleDelete}
+              onClick={(e) => {
+                e.preventDefault();
+                handleDelete();
+              }}
               disabled={loading}
               className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
             >

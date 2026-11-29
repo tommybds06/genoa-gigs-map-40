@@ -165,8 +165,11 @@ const Annunci = () => {
     .filter((j) => !attivo(j))
     .sort((a, b) => (scadenzaDi(b)?.getTime() ?? 0) - (scadenzaDi(a)?.getTime() ?? 0));
 
-  /** Dopo modifica o cancellazione: si rilegge la lista. */
-  const fetchJobs = () => queryClient.invalidateQueries({ queryKey: ['jobs', 'annunci-employer'] });
+  /** Dopo modifica o cancellazione: si rilegge TUTTO ciò che mostra annunci.
+   *  ⚠️ Prima solo questa lista (`['jobs', 'annunci-employer']`): la mappa
+   *  (`['jobs', 'map']`) restava con la sua copia per un minuto, e l'annuncio
+   *  appena eliminato era ancora lì (Tommaso, 29 novembre). */
+  const fetchJobs = () => queryClient.invalidateQueries({ queryKey: ['jobs'] });
 
   const fetchApplications = async (jobId: string) => {
     setLoadingApplications(true);
@@ -551,15 +554,12 @@ const Annunci = () => {
                       >
                         <div className="min-w-0 flex-1">
                           <p className="titolo-mini line-clamp-2 text-[17px] leading-snug">{job.title}</p>
-                          {/* Testo che scorre, non colonne: con «da vedere» in una
-                              colonna a destra la riga si spezzava a metà
-                              («· 3 / candidature»). «Da vedere» nell'inchiostro del
-                              ruolo: è il motivo per riaprire un annuncio passato. */}
+                          {/* Su un annuncio PASSATO niente «da vedere» (Tommaso, 29
+                              novembre): contava le candidature senza risposta, non
+                              quelle non viste, e su un annuncio finito non chiede
+                              più niente. Resta solo quante ne sono arrivate. */}
                           <p className="mt-0.5 text-[13px] leading-snug text-ink-soft">
                             {quandoPassato(job)} · {job.candidature > 0 ? candidature(job.candidature) : 'nessuna candidatura'}
-                            {job.daVedere > 0 && (
-                              <span className="font-semibold text-employer-800"> · {job.daVedere} da vedere</span>
-                            )}
                           </p>
                         </div>
                         <FreccettaIcon className="h-5 w-5 shrink-0 text-muted-foreground" />
@@ -612,9 +612,11 @@ function CardAttivo({ job, onClick }: { job: Annuncio; onClick: () => void }) {
           <OrologioIcon className="h-3.5 w-3.5 shrink-0" />
           {testoScadenza(job)}
         </p>
+        {/* «In attesa», non «da vedere»: sono le candidature a cui non hai
+            ancora risposto, non quelle che non hai aperto (non lo sappiamo). */}
         {job.daVedere > 0 && (
           <p className="mt-0.5 text-[13px] font-semibold text-employer-800">
-            {job.daVedere} da vedere
+            {job.daVedere} in attesa di risposta
           </p>
         )}
       </div>

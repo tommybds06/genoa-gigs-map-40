@@ -1207,6 +1207,20 @@ button.campo-guscio:focus::after {
   opacity: 0;
   cursor: pointer;
 }
+/* ⚠️ Chrome su ANDROID disegna il campo data come un menu a tendina, con una
+   SUA freccetta attaccata al bordo destro (Tommaso, 29 novembre: «la
+   freccetta a fianco al calendario è troppo a destra ed è sopra il
+   bordo»). Non è l'indicatore qui sopra: è l'aspetto nativo del campo.
+   Senza aspetto nativo la freccetta sparisce; toccando il campo il
+   selettore di sistema si apre lo stesso. Su iPhone, senza aspetto nativo,
+   Safari centrerebbe la data: la si rimette a sinistra. */
+.campo-data {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.campo-data::-webkit-date-and-time-value {
+  text-align: left;
+}
 
 /* ---- LE SCHEDE DAL BASSO: la striscia sotto la scheda ----
    vaul allunga la scheda verso il basso con un ::after (per quando la si

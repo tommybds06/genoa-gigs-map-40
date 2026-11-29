@@ -133,7 +133,9 @@ export function AreaPicker({
         </Map>
       </div>
       </div>
-      <p className="max-w-[60%] text-xs text-muted-foreground">Trascina il cerchio, o tocca la mappa per spostarlo lì.</p>
+      {/* Solo «tocca» (Tommaso, 29 novembre): sul telefono il dito sul cerchio
+          sposta la mappa, non il cerchio. Il trascinamento col mouse resta. */}
+      <p className="max-w-[60%] text-xs text-muted-foreground">Tocca la mappa per spostare il cerchio lì.</p>
     </div>
   );
 }

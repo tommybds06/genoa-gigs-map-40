@@ -180,9 +180,10 @@ interface JobsListProps {
   /**
    * Cosa dire sotto il titolo: la ZONA (in Lista, dove la mappa non c'è) o
    * l'ATTIVITÀ (nella lista di una zona della mappa, dove il quartiere è già
-   * nel titolo e ripeterlo su ogni card non direbbe niente).
+   * nel titolo e ripeterlo su ogni card non direbbe niente), o l'ORARIO
+   * (nella scheda di un locale: zona e attività sono le stesse per tutti).
    */
-  sottoTitolo?: "zona" | "attivita";
+  sottoTitolo?: "zona" | "attivita" | "orario";
   /** Annunci che corrispondono alla ricerca della mappa: tessera nei colori del pin evidenziato. */
   evidenziati?: Set<string>;
   /** Chi guarda (lo studente): decide quali potenziati sono «In evidenza». */
@@ -253,7 +254,9 @@ export function JobsList({ jobs, loading, isEmployer, hasTags, onJobClick, sotto
         const zona =
           sottoTitolo === "attivita"
             ? job.profiles?.full_name || null
-            : job.neighborhood || ((job.lat && job.lng) ? "Genova" : null);
+            : sottoTitolo === "orario"
+              ? job.schedule || null
+              : job.neighborhood || ((job.lat && job.lng) ? "Genova" : null);
 
         return (
           <CartaCard
@@ -279,7 +282,9 @@ export function JobsList({ jobs, loading, isEmployer, hasTags, onJobClick, sotto
               <div className="flex max-w-[38%] shrink-0 flex-col items-end gap-1.5">
                 {evidenza && <EtichettaInEvidenza />}
                 {job.price && (
-                  <p className="text-right text-[15px] font-semibold leading-snug text-primary-strong line-clamp-2">
+                  /* Nell'inchiostro del RUOLO di chi guarda: era sempre
+                     arancio, anche nell'app blu dell'employer. */
+                  <p className={cn("text-right text-[15px] font-semibold leading-snug line-clamp-2", isEmployer ? "text-employer-800" : "text-primary-strong")}>
                     {job.price}
                   </p>
                 )}
