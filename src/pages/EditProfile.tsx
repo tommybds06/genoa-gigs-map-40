@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { NeighborhoodSelect } from "@/components/ui/NeighborhoodSelect";
 import { quartiereVicino } from "@/lib/quartiere";
+import { timbra } from "@/lib/timbro";
 import { PhotoGalleryManager } from "@/components/profile/PhotoGalleryManager";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,7 +48,9 @@ const EditProfile = () => {
     setVerificaInCorso(true);
     const esito = await verificaPartitaIva(partitaIva);
     setVerificaInCorso(false);
-    (esito === "valida" ? toast.success : toast.error)(MESSAGGI_PARTITA_IVA[esito], { duration: 3000 });
+    // Verificata: un timbro (un traguardo, una volta sola). Il resto: toast.
+    if (esito === "valida") timbra("verifica", "Attività verificata");
+    else toast.error(MESSAGGI_PARTITA_IVA[esito], { duration: 3000 });
     if (esito === "valida" || esito === "non_valida") await refetch();
   };
   const queryClient = useQueryClient();

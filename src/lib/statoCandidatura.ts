@@ -72,12 +72,16 @@ export const eRisposta = (stato: StatoBusta) => stato === "scelto" || stato === 
 export const chiaveLettera = (id: string, stato: StatoBusta) => `${id}:${stato}`;
 
 export function letteraChiusa(
-  c: { id: string; updated_at: string },
+  c: { id: string; updated_at: string; status: string; esito_visto?: string | null },
   stato: StatoBusta,
   aperte: ReadonlySet<string>,
   adesso: Date = new Date()
 ): boolean {
-  if (!eRisposta(stato) || aperte.has(chiaveLettera(c.id, stato))) return false;
+  if (!eRisposta(stato)) return false;
+  // Aperta: lo dice il database (`esito_visto`, lo stato di cui si è vista
+  // la lettera, dal 30 novembre) o, se la scrittura non è arrivata, questo
+  // telefono (`lib/lettere.ts`).
+  if (c.esito_visto === c.status || aperte.has(chiaveLettera(c.id, stato))) return false;
   const eta = adesso.getTime() - new Date(c.updated_at).getTime();
   return eta < GIORNI_LETTERA * 24 * 60 * 60 * 1000;
 }

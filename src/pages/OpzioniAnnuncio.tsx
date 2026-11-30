@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { SpuntaIcon } from "@/components/icons/uiIcons";
 import { quartiereVicino } from "@/lib/quartiere";
+import { timbra } from "@/lib/timbro";
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -158,7 +159,7 @@ const OpzioniAnnuncio = () => {
         queryClient.invalidateQueries({ queryKey: ['jobs'] }),
         queryClient.invalidateQueries({ queryKey: ['my-jobs'] }),
       ]);
-      toast.success('Annuncio pubblicato!', { duration: 1500 });
+      timbra('annuncio', 'Annuncio pubblicato');
       navigate('/annunci', { replace: true });
       // Dopo il primo annuncio: «ti avvisiamo quando qualcuno si candida».
       chiediPermessoDopo('annuncio');

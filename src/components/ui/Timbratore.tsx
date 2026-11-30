@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { CuoreIcon, InvioIcon } from "@/components/icons/uiIcons";
+import { AnnunciIcon, CuoreIcon, InvioIcon, StellaIcon, VerificatoIcon } from "@/components/icons/uiIcons";
 import { GenericoIcon } from "@/components/icons/roleIcons";
 import { centroSchizzo, proporzioneSchizzo, schizzoDa } from "@/components/icons/inchiostro";
 import { FOTOGRAMMA, movimentoRidotto } from "@/lib/aScatti";
@@ -41,13 +41,20 @@ const ICONA: Record<TipoTimbro, typeof CuoreIcon> = {
   candidatura: InvioIcon,
   assunzione: GenericoIcon,
   cuore: CuoreIcon,
+  annuncio: AnnunciIcon,
+  recensione: StellaIcon,
+  verifica: VerificatoIcon,
 };
 
-/** La candidatura la manda il worker; assunzione e cuore li dà l'attività. */
+/** L'inchiostro di chi agisce: candidatura e recensione le fa il worker,
+    il resto l'attività. */
 const INCHIOSTRO: Record<TipoTimbro, string> = {
   candidatura: "text-primary-strong",
+  recensione: "text-primary-strong",
   assunzione: "text-employer-800",
   cuore: "text-employer-800",
+  annuncio: "text-employer-800",
+  verifica: "text-employer-800",
 };
 
 /* ARRIVO — sei pose, una per fotogramma; dopo, lo stato naturale. */

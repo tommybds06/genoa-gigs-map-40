@@ -364,7 +364,7 @@ function SezioniBuste({ applications, userId }: { applications: Application[]; u
   const titoli: Record<Sezione, string> = { scelte: "Ti hanno scelto", attesa: "In attesa", chiuse: "Chiuse" };
 
   const apri = (a: Application, stato: StatoBusta) => {
-    segnaAperta(a.id, stato);
+    segnaAperta(a.id, stato, a.status);
     setAperteOra((prima) => new Set(prima).add(chiaveLettera(a.id, stato)));
   };
 

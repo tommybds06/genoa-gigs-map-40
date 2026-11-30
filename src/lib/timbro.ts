@@ -1,13 +1,20 @@
 /**
  * I TIMBRI D'INCHIOSTRO AL POSTO DEI TOAST (29 novembre, prova).
  *
- * Per i tre momenti che contano — candidatura inviata, assunzione, cuore —
+ * Per i momenti che contano — candidatura inviata, assunzione, cuore, e dal
+ * 30 novembre annuncio pubblicato, recensione inviata, attività verificata —
  * invece del nastro del toast uno schizzo d'inchiostro si stampa al centro
  * dello schermo e se ne va (`ui/Timbratore`, montato una volta in App). Gli
  * altri avvisi restano toast: un timbro per ogni cosa non sarebbe più un
  * momento.
  */
-export type TipoTimbro = "candidatura" | "assunzione" | "cuore";
+export type TipoTimbro =
+  | "candidatura" // il worker si candida
+  | "assunzione" // l'attività assume
+  | "cuore" // l'attività lascia il cuore
+  | "annuncio" // l'attività pubblica un annuncio (30 novembre)
+  | "recensione" // il worker recensisce l'attività (30 novembre)
+  | "verifica"; // la partita IVA risulta valida (30 novembre)
 
 export const EVENTO_TIMBRO = "politask:timbro";
 

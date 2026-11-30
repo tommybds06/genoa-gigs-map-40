@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StellaIcon, StellaVuotaIcon } from "@/components/icons/uiIcons";
 import { toast } from "sonner";
+import { timbra } from "@/lib/timbro";
 import { EVENTO_RECENSIONE, type PendingReview } from "@/lib/recensione";
 import { Ventose } from "@/components/ui/Ventose";
 
@@ -247,7 +248,7 @@ export function ReviewPrompt() {
       // La recensione nuova deve comparire nei profili dell'attività.
       queryClient.invalidateQueries({ queryKey: [CHIAVE_RECENSIONI] });
       
-      toast.success("Grazie per il feedback!", { duration: 1500 });
+      timbra("recensione", "Recensione inviata");
       setIsOpen(false);
       setPendingReview(null);
     } catch (error) {

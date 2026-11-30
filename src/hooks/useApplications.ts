@@ -27,6 +27,8 @@ export interface Application {
   created_at: string;
   updated_at: string;
   is_reviewed: boolean;
+  /** Lo stato di cui il worker ha già aperto la lettera (30 novembre). */
+  esito_visto?: string | null;
   // Snapshot salvato alla candidatura (sopravvive alla cancellazione dell'annuncio)
   job_title: string | null;
   employer_name: string | null;

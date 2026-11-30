@@ -18,6 +18,7 @@ import { VerificaIdentita } from '@/components/profile/VerificaIdentita';
 import { MESSAGGI_PARTITA_IVA, RAGGIO_AREA, salvaRiservati, testiEmployer, verificaPartitaIva } from '@/lib/registrazione';
 import { LocationPicker } from '@/components/onboarding/LocationPicker';
 import { toast } from 'sonner';
+import { timbra } from '@/lib/timbro';
 import {
   ProfiloIcon, DocumentoIcon, FotoIcon, GloboIcon, InstagramIcon,
   HashtagIcon, SearchIcon, MappaIcon, AnnunciIcon, PennaIcon, VerificatoIcon,
@@ -130,19 +131,24 @@ const Onboarding = () => {
 
       // Partita IVA facoltativa: si verifica, ma la configurazione va avanti
       // comunque — se VIES non risponde si riprova da Modifica profilo.
+      let verificata = false;
       if (!privato && isEmployer && partitaIva.trim()) {
         const esito = await verificaPartitaIva(partitaIva);
-        (esito === "valida" ? toast.success : toast.error)(MESSAGGI_PARTITA_IVA[esito], { duration: 3000 });
+        verificata = esito === "valida";
+        // Verificata: il timbro, e si aspetta che finisca prima di ricaricare.
+        if (verificata) timbra("verifica", "Attività verificata");
+        else toast.error(MESSAGGI_PARTITA_IVA[esito], { duration: 3000 });
       }
 
-      toast.success('Profilo completato!', { duration: 800 });
-      
+      if (!verificata) toast.success('Profilo completato!', { duration: 800 });
+
       // HARD RELOAD to ensure fresh data is loaded from DB
       setTimeout(() => {
         // Fine della registrazione, non un'apertura: niente splash.
         saltaProssimoSplash();
         window.location.replace('/');
-      }, 800);
+        // Il timbro dura ~2,2 s (arrivo, un secondo fermo, uscita).
+      }, verificata ? 2300 : 800);
     } catch (error) {
       console.error('Error completing onboarding:', error);
       toast.error('Errore nel salvataggio del profilo');

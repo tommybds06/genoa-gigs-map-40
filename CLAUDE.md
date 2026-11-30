@@ -3553,10 +3553,16 @@ quel punto, non al centro della tavola (le gocce la sbilanciano).
     angoli vivi, il bordo libero quelli della card.
   - Una lettera per ogni risposta (chiave candidatura + stato), solo le
     risposte degli ultimi 14 giorni (`GIORNI_LETTERA`).
-  - ⚠️ **PROVVISORIO: «aperta» sta in localStorage** (`lib/lettere.ts`), cioè
-    vale solo su quel telefono. Lettera approvata: serve una colonna
-    `applications.esito_visto_il` che il worker può scrivere
-    (`proteggi_candidatura` oggi gli lascia solo `is_reviewed`).
+  - **«Aperta» sta nel DATABASE** (30 novembre, migration
+    `20261130130000_lettere_viste.sql`): `applications.esito_visto`, lo
+    STATO di cui il worker ha aperto la lettera. Chiusa = lo stato è una
+    risposta e non è quello visto: se l'attività cambia esito arriva una
+    lettera nuova. Un testo e non una data: una data andrebbe confrontata
+    con `updated_at`, che si muove anche per altro. `proteggi_candidatura`
+    ora lascia al worker `is_reviewed` ed `esito_visto`, e quest'ultimo lo
+    riscrive sempre con lo stato vero (provata su PGlite, 9 casi). Il
+    telefono (`lib/lettere.ts`, localStorage) resta come memoria immediata e
+    di riserva.
 - **«Accettato» o «Ti ha scelto»?** Il mio parere: tutti e due promettono più
   di quello che è (a quel punto c'è solo la chat aperta, l'assunzione viene
   dopo); proposto «Vuole conoscerti», bocciato («inquietante»). Restano «Ti ha
@@ -3564,9 +3570,15 @@ quel punto, non al centro della tavola (le gocce la sbilanciano).
 
 ## Il timbro al posto del toast
 `ui/Timbratore.tsx` (montato in App e nel banco) + `lib/timbro.ts`
-(`timbra(tipo, testo)`, un evento). Solo i momenti che contano: candidatura
-inviata (inchiostro arancio, aeroplanino), assunzione (blu, valigetta), cuore
-(blu, cuore — Tommaso: «meglio blu»). Gli altri avvisi restano toast.
+(`timbra(tipo, testo)`, un evento). Solo i momenti RARI che cambiano
+qualcosa: candidatura inviata (inchiostro arancio, aeroplanino), assunzione
+(blu, valigetta), cuore (blu, cuore — Tommaso: «meglio blu»); dal 30
+novembre annuncio pubblicato (blu, negozio), recensione inviata (arancio,
+stella), attività verificata (blu, il segno «verificato»; in configurazione
+il ricaricamento aspetta che il timbro finisca). Restano toast: «Accetta»
+(si fa tante volte, e il worker ha già la lettera), «Concludi» (subito dopo
+c'è il cuore: due timbri di fila si annullano), salvataggi, errori.
+Il banco della guida monta `Timbratore` e `ReviewPrompt` come App.
 - Arriva a scatti: una goccia cade allungandosi, tocca e si schiaccia, la
   macchia si allarga oltre e le gocce volano più lontane del loro posto
   (sulla retta dal centro), rientra, si posa; l'icona per ultima. Resta un
@@ -3590,6 +3602,10 @@ che cambia la «firma» degli stili (transform, opacità, altezze) della zona.
 Poi un FLIPBOOK HTML che le ripassa a 83 ms l'una: è esattamente l'animazione
 (il registratore video di Playwright qui non è installato). Esempi in
 `atlante/2026-11-29-lettera/`.
+
+## I disegni che mancano (Tommaso li fa tutti insieme)
+Rispondi, Copia, Avviso, Maniglia (§8), e per Segnala/Blocca: la
+bandierina (segnala) e il divieto (blocca).
 
 ## Lo stesso giro (30 novembre)
 - **Il quartiere lo dice il PIN** (`lib/quartiere.ts`, test; migration

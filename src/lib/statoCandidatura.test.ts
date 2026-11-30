@@ -28,8 +28,8 @@ test("le sezioni: scelte in cima, le finite in fondo", () => {
 });
 
 test("le lettere: solo le risposte, recenti, non ancora aperte", () => {
-  const recente = { id: "a", updated_at: "2026-11-28T12:00:00Z" };
-  const vecchia = { id: "b", updated_at: "2026-11-01T12:00:00Z" };
+  const recente = { id: "a", updated_at: "2026-11-28T12:00:00Z", status: "accepted" };
+  const vecchia = { id: "b", updated_at: "2026-11-01T12:00:00Z", status: "accepted" };
   const nessuna = new Set<string>();
   assert.equal(letteraChiusa(recente, "scelto", nessuna, adesso), true);
   assert.equal(letteraChiusa(recente, "non_scelto", nessuna, adesso), true);
@@ -43,4 +43,17 @@ test("le lettere: solo le risposte, recenti, non ancora aperte", () => {
   const aperte = new Set([chiaveLettera("a", "scelto")]);
   assert.equal(letteraChiusa(recente, "scelto", aperte, adesso), false);
   assert.equal(letteraChiusa(recente, "non_scelto", aperte, adesso), true);
+});
+
+test("le lettere viste nel database: esito_visto = lo stato di adesso", () => {
+  const nessuna = new Set<string>();
+  const vista = { id: "c", updated_at: "2026-11-28T12:00:00Z", status: "accepted", esito_visto: "accepted" };
+  assert.equal(letteraChiusa(vista, "scelto", nessuna, adesso), false);
+  // L'attività cambia idea dopo: la risposta nuova è una lettera da aprire.
+  const cambiata = { ...vista, status: "rejected" };
+  assert.equal(letteraChiusa(cambiata, "non_scelto", nessuna, adesso), true);
+  // Prima della migration la colonna non c'è (undefined): conta il telefono.
+  const senza = { id: "d", updated_at: "2026-11-28T12:00:00Z", status: "rejected" };
+  assert.equal(letteraChiusa(senza, "non_scelto", nessuna, adesso), true);
+  assert.equal(letteraChiusa(senza, "non_scelto", new Set([chiaveLettera("d", "non_scelto")]), adesso), false);
 });
