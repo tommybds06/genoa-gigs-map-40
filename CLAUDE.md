@@ -1119,7 +1119,12 @@ Market. Piano B se non rispondono: **Gabarito**, licenza SIL aperta.
 
 - ⚠️ **Il remote git contiene il Personal Access Token in chiaro.** Non
   condividere l'output di `git remote -v` né `.git/config`.
-- `.env` in locale, non committato: chiavi Supabase e Mapbox.
+- ⚠️ `.env` È NEL REPO (corretto il 30 novembre: qui c'era scritto «non
+  committato»): lo scrive Lovable, e ci stanno solo chiavi PUBBLICHE (la
+  publishable key di Supabase e il token pubblico di Mapbox, che finiscono
+  comunque nel bundle). Il 30 novembre Lovable ha cambiato la publishable
+  key in un suo commit «Work in progress». Non modificarlo a mano e non
+  stamparne i valori; le chiavi segrete stanno nel pannello di Lovable.
 - I font **sono committati di proposito** perché il repo è **privato** e senza i
   file Lovable non li ha al build. ⚠️ Se il repo torna pubblico vanno tolti
   **prima**, e non basta cancellarli: restano nella storia.
@@ -3643,8 +3648,9 @@ filtrano su `nascosto_il`; senza la colonna la lettura fallisce (mappa vuota).
   proprie). Chiunque sia iscritto.
 - **`components/segnala/SchedaSegnala.tsx`**: «Cosa non va?», sei motivi
   (`lib/segnalazioni.ts`, `MOTIVI`), nota facoltativa (obbligatoria per
-  «Altro», ≥ 10 caratteri: lo controlla anche il database), «La
-  segnalazione è anonima». Toast, non timbro. `z-[80]`: sopra la scheda
+  «Altro», ≥ 10 caratteri: lo controlla anche il database) (c'era «La
+  segnalazione è anonima» — riga tolta il 30 novembre su richiesta di
+  Tommaso). Toast, non timbro. `z-[80]`: sopra la scheda
   dell'annuncio e sopra la chat (provato col tocco: si apre sopra la
   scheda senza chiuderla).
 - **Il database decide i fatti** (`prepara_segnalazione`): autore, persona

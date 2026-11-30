@@ -142,10 +142,7 @@ export function SchedaSegnala({
             </div>
           )}
 
-          <p className="mt-4 text-[13px] text-ink-soft">
-            La segnalazione è anonima: chi la riceve non sa chi l'ha fatta.
-          </p>
-          <Button size="lg" className={cn("mt-3 w-full", theme.btnFilled)} disabled={!pronta} onClick={invia}>
+          <Button size="lg" className={cn("mt-5 w-full", theme.btnFilled)} disabled={!pronta} onClick={invia}>
             {invio ? <Ventose className="h-5" etichetta="Invio in corso" /> : "Invia segnalazione"}
           </Button>
         </div>
