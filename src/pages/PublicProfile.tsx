@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GalleryDialog } from "@/components/profile/GalleryDialog";
 import { JobDetailsSheet } from "@/components/map/JobDetailsSheet";
-import { OrologioIcon, IndietroIcon, StellaIcon, DocumentoIcon, FotoIcon, AnnunciAttiviIcon, MappaIcon, StoricoLavoriIcon } from "@/components/icons/uiIcons";
+import { OrologioIcon, IndietroIcon, StellaIcon, DocumentoIcon, FotoIcon, AnnunciAttiviIcon, MappaIcon, StoricoLavoriIcon, SegnalaIcon } from "@/components/icons/uiIcons";
 import { useCuoriWorker } from "@/hooks/useCuoriWorker";
 import { GenericoIcon } from "@/components/icons/roleIcons";
 import { useAppTheme } from "@/hooks/useAppTheme";
@@ -17,6 +17,8 @@ import { getJobIconFromTags } from "@/lib/jobIcons";
 import { TesseraIcona, TesseraIndietro } from "@/components/ui/Tessera";
 import { LinkSocial } from "@/components/profile/LinkSocial";
 import { Foglietto } from "@/components/ui/Foglietto";
+import { SchedaSegnala } from "@/components/segnala/SchedaSegnala";
+import { useAuth } from "@/hooks/useAuth";
 import { RecensioniRicevute } from "@/components/reviews/RecensioniRicevute";
 import { mediaRecensioni, useRecensioniRicevute } from "@/hooks/useRecensioni";
 import { FotoStampata } from "@/components/ui/FotoStampata";
@@ -67,6 +69,9 @@ const PublicProfile = () => {
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [isJobDetailsOpen, setIsJobDetailsOpen] = useState(false);
+  const { user } = useAuth();
+  /** Cosa si sta segnalando da qui: il profilo o una recensione (30 novembre). */
+  const [segnala, setSegnala] = useState<{ tipo: "profilo" | "recensione"; id: string; descrizione: string } | null>(null);
 
   const nextPhoto = () => {
     if (profile?.photos && profile.photos.length > 1) {
@@ -390,7 +395,11 @@ const PublicProfile = () => {
                   <StellaIcon className="w-5 h-5 text-employer-800" />
                   <h3 className="titolo-mini">Recensioni</h3>
                 </div>
-                <RecensioniRicevute recensioni={reviews} />
+                <RecensioniRicevute
+                  recensioni={reviews}
+                  mioId={user?.id}
+                  onSegnala={(r) => setSegnala({ tipo: "recensione", id: r.id, descrizione: `una recensione di ${r.worker_name}` })}
+                />
               </CartaCard>
               </Foglietto>
             </div>
@@ -463,6 +472,29 @@ const PublicProfile = () => {
             </div>
           </>
         )}
+
+        {/* Segnala: in fondo, discreta (30 novembre). Non sul proprio profilo. */}
+        {user && userId && userId !== user.id && (
+          <div className="px-4 pb-8">
+            <button
+              type="button"
+              onClick={() =>
+                setSegnala({ tipo: "profilo", id: userId, descrizione: `il profilo di ${profile.full_name || "questa persona"}` })
+              }
+              className="flex min-h-[44px] items-center gap-2 text-[14px] text-ink-soft active:opacity-60"
+            >
+              <SegnalaIcon className="h-4 w-4 shrink-0" />
+              Segnala il profilo
+            </button>
+          </div>
+        )}
+        <SchedaSegnala
+          aperta={!!segnala}
+          onChiudi={() => setSegnala(null)}
+          tipo={segnala?.tipo ?? "profilo"}
+          oggettoId={segnala?.id ?? ""}
+          descrizione={segnala?.descrizione ?? ""}
+        />
 
         {/* Job Details Sheet */}
         <JobDetailsSheet 

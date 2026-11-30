@@ -10,6 +10,9 @@ import {
   VerificatoIcon,
   NotificheIcon,
   PennaIcon,
+  SegnalaIcon,
+  SpuntaIcon,
+  AvvisoIcon,
 } from "@/components/icons/uiIcons";
 import { GenericoIcon } from "@/components/icons/roleIcons";
 import type { TipoNotifica } from "./notifiche";
@@ -30,6 +33,10 @@ const ICONE: Record<TipoNotifica, ComponentType<SVGProps<SVGSVGElement>>> = {
   verifica_piva: VerificatoIcon,
   prova: NotificheIcon,
   annuncio_modificato: PennaIcon,
+  segnalazione: SegnalaIcon,
+  segnalazione_esito: SpuntaIcon,
+  in_revisione: OrologioIcon,
+  contenuto_tolto: AvvisoIcon,
 };
 
 export const iconaNotifica = (tipo: string) => ICONE[tipo as TipoNotifica] ?? NotificheIcon;

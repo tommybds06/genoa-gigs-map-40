@@ -1,4 +1,5 @@
-import { CopiaIcon, FreccettaIcon, RispondiIcon, SpuntaIcon } from "@/components/icons/uiIcons";
+import { CopiaIcon, FreccettaIcon, RispondiIcon, SegnalaIcon, SpuntaIcon } from "@/components/icons/uiIcons";
+import { SchedaSegnala } from "@/components/segnala/SchedaSegnala";
 import { Fragment, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { srcLogo } from "@/lib/gerarchia";
 import { Campanella } from "@/components/notifiche/Campanella";
@@ -99,6 +100,8 @@ const Messaggi = () => {
      cosa premuta, non più una scheda dal basso (`ui/MenuContestuale`, 15
      novembre). L'àncora è il rettangolo della cosa premuta. */
   const [menuMessaggio, setMenuMessaggio] = useState<{ msg: Message; ancora: AncoraMenu } | null>(null);
+  /** Il messaggio che si sta segnalando (30 novembre). */
+  const [segnalaMessaggio, setSegnalaMessaggio] = useState<Message | null>(null);
   const [menuChat, setMenuChat] = useState<{ chat: Chat; ancora: AncoraMenu } | null>(null);
   const [cercaAperta, setCercaAperta] = useState(false);
   const premiChat = usePressioneLunga<Chat>((chat, el) =>
@@ -1131,7 +1134,18 @@ const Messaggi = () => {
             ...(menuMessaggio?.msg.content && !eSegnaposto(menuMessaggio.msg.content)
               ? [{ chiave: 'copia', testo: 'Copia', icona: <CopiaIcon className="h-5 w-5" />, onScegli: () => copiaMessaggio(menuMessaggio.msg) }]
               : []),
+            // Segnala: solo i messaggi dell'altro, scritti da una persona.
+            ...(menuMessaggio && menuMessaggio.msg.sender_id !== user?.id && !menuMessaggio.msg.is_system && !menuMessaggio.msg.nascosto_il
+              ? [{ chiave: 'segnala', testo: 'Segnala', icona: <SegnalaIcon className="h-5 w-5" />, onScegli: () => setSegnalaMessaggio(menuMessaggio.msg) }]
+              : []),
           ]}
+        />
+        <SchedaSegnala
+          aperta={!!segnalaMessaggio}
+          onChiudi={() => setSegnalaMessaggio(null)}
+          tipo="messaggio"
+          oggettoId={segnalaMessaggio?.id ?? ''}
+          descrizione={`un messaggio di ${selectedChat.other_user?.full_name || 'questa persona'}`}
         />
 
         {/* Dialog: Hire confirmation */}

@@ -84,6 +84,9 @@ export const MessageBubble = ({
   const [, setShowReplyIcon] = useState(false);
   const tipo = tipoAllegato(message.attachment_url);
   const documento = tipo === "documento";
+  /** Tolto dalla moderazione dopo una segnalazione (30 novembre): niente
+      testo né allegato, solo la riga che lo dice. */
+  const tolto = !!message.nascosto_il;
   const vocale = tipo === "vocale";
   // Un documento o un vocale si firmano così come sono; una foto si chiede
   // già ridimensionata. ⚠️ Un vocale MIO appena registrato si carica mentre
@@ -224,7 +227,9 @@ export const MessageBubble = ({
             </div>
           )}
 
-          {vocale ? (
+          {tolto ? (
+            <p className="text-[14px] italic leading-snug opacity-80">Messaggio tolto dopo una segnalazione</p>
+          ) : vocale ? (
             <VocaleInBolla
               percorso={message.attachment_url!}
               url={attachmentUrl}
@@ -267,7 +272,7 @@ export const MessageBubble = ({
             )
           )}
 
-          {message.content && !eSegnaposto(message.content) && (
+          {!tolto && message.content && !eSegnaposto(message.content) && (
             <p className="message-content text-[15px] leading-snug md:select-text">{message.content}</p>
           )}
 

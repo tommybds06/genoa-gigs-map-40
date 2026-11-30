@@ -7,6 +7,8 @@ export interface Recensione {
   comment: string | null;
   created_at: string;
   worker_name: string;
+  /** Chi l'ha scritta: la propria recensione non si segnala. */
+  worker_id: string;
 }
 
 export const CHIAVE_RECENSIONI = "recensioni";
@@ -28,8 +30,10 @@ export function useRecensioniRicevute(employerId: string | undefined) {
     queryFn: async (): Promise<Recensione[]> => {
       const { data, error } = await supabase
         .from("reviews")
-        .select("id, rating, comment, created_at, profiles!reviews_worker_id_fkey ( full_name )")
+        .select("id, rating, comment, created_at, worker_id, profiles!reviews_worker_id_fkey ( full_name )")
         .eq("employer_id", employerId!)
+        // Nascoste dopo tre segnalazioni, o tolte dalla moderazione (30 novembre).
+        .is("nascosto_il", null)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []).map((r) => ({
@@ -37,6 +41,7 @@ export function useRecensioniRicevute(employerId: string | undefined) {
         rating: r.rating,
         comment: r.comment,
         created_at: r.created_at,
+        worker_id: r.worker_id,
         worker_name: (r.profiles as unknown as { full_name: string | null } | null)?.full_name || "Utente",
       }));
     },

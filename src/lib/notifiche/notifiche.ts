@@ -37,7 +37,13 @@ export type TipoNotifica =
   /** La prova da Impostazioni: solo push, non sta nel centro notifiche. */
   | "prova"
   /** Un annuncio a cui ti sei candidato è cambiato (29 novembre). */
-  | "annuncio_modificato";
+  | "annuncio_modificato"
+  /** Segnalazioni (30 novembre): ai moderatori, l'esito a chi ha segnalato,
+      e a chi è segnalato se il suo annuncio va in revisione o viene tolto. */
+  | "segnalazione"
+  | "segnalazione_esito"
+  | "in_revisione"
+  | "contenuto_tolto";
 
 export const CAMPI_NOTIFICA =
   "id, tipo, categoria, titolo, testo, azione, riferimento, conteggio, creata_il, aggiornata_il, mostra_dal, letta_il";

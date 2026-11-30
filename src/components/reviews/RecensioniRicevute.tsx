@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MessaggiIcon, MezzaStellaIcon, StellaIcon, StellaVuotaIcon } from "@/components/icons/uiIcons";
+import { MessaggiIcon, MezzaStellaIcon, SegnalaIcon, StellaIcon, StellaVuotaIcon } from "@/components/icons/uiIcons";
 import { formatTempoTrascorso } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { Recensione } from "@/hooks/useRecensioni";
@@ -19,10 +19,15 @@ const PASSO = 3;
 export function RecensioniRicevute({
   recensioni,
   vuoto = "Nessuna recensione ancora",
+  onSegnala,
+  mioId,
 }: {
   recensioni: Recensione[];
   /** Il testo quando non ce n'è nessuna. */
   vuoto?: string;
+  /** «Segnala» sotto ogni recensione (30 novembre), tranne le proprie. */
+  onSegnala?: (r: Recensione) => void;
+  mioId?: string;
 }) {
   const [visibili, setVisibili] = useState(PASSO);
 
@@ -60,7 +65,19 @@ export function RecensioniRicevute({
             </div>
           </div>
           {review.comment && <p className="text-sm text-muted-foreground">{review.comment}</p>}
-          <p className="mt-1 text-xs text-muted-foreground/60">{formatTempoTrascorso(review.created_at)}</p>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground/60">{formatTempoTrascorso(review.created_at)}</p>
+            {onSegnala && review.worker_id !== mioId && (
+              <button
+                type="button"
+                onClick={() => onSegnala(review)}
+                className="-my-2 flex min-h-[36px] items-center gap-1 text-xs text-ink-soft active:opacity-60"
+              >
+                <SegnalaIcon className="h-3 w-3" />
+                Segnala
+              </button>
+            )}
+          </div>
         </div>
       ))}
 

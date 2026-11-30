@@ -1,4 +1,5 @@
-import { FreccettaIcon } from "@/components/icons/uiIcons";
+import { FreccettaIcon, SegnalaIcon } from "@/components/icons/uiIcons";
+import { SchedaSegnala } from "@/components/segnala/SchedaSegnala";
 import { SpuntaIcon } from "@/components/icons/uiIcons";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -55,6 +56,8 @@ interface Job {
   scade_il?: string | null;
   /** Cambiato dopo che qualcuno si era già candidato (29 novembre). */
   modificato_il?: string | null;
+  /** Nascosto dopo una segnalazione (30 novembre). */
+  nascosto_il?: string | null;
   /** Annuncio di un privato: area invece del pin (24 ottobre). */
   area_raggio?: number | null;
   profiles?: JobProfile | null;
@@ -158,6 +161,7 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
   const queryClient = useQueryClient();
 
   const [hasApplied, setHasApplied] = useState(false);
+  const [segnala, setSegnala] = useState(false);
   const [isApplying, setIsApplying] = useState(false);
   const [checkingStatus, setCheckingStatus] = useState(false);
 
@@ -459,6 +463,13 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
                   <SpuntaIcon className="w-5 h-5" />
                   Candidatura inviata
                 </Button>
+              ) : job.nascosto_il ? (
+                /* Nascosto dopo una segnalazione (30 novembre): ci si arriva
+                   solo da una chat o da una notifica. */
+                <Button size="lg" className={STATO_SPENTO} disabled>
+                  <SegnalaIcon className="w-5 h-5" />
+                  Annuncio in revisione
+                </Button>
               ) : scaduto ? (
                 /* Scaduto (lib/scadenzaAnnunci.ts): si arriva qui solo da un
                    link diretto, una chat o un profilo — dalla mappa è sparito.
@@ -583,9 +594,29 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
                 </div>
               )}
             </div>
+
+            {/* Segnala: discreta, in fondo, dove chi la cerca la trova e chi
+                legge l'annuncio non ci inciampa. Non sui propri annunci. */}
+            {user && job.owner_id !== user.id && (
+              <button
+                type="button"
+                onClick={() => setSegnala(true)}
+                className="linea-divisoria-sottile flex min-h-[44px] w-full items-center gap-2 pt-3 text-[14px] text-ink-soft active:opacity-60"
+              >
+                <SegnalaIcon className="h-4 w-4 shrink-0" />
+                Segnala l'annuncio
+              </button>
+            )}
             </div>
           </div>
         </div>
+        <SchedaSegnala
+          aperta={segnala}
+          onChiudi={() => setSegnala(false)}
+          tipo="annuncio"
+          oggettoId={job.id}
+          descrizione={`l'annuncio «${job.title}»`}
+        />
       </DrawerContent>
     </Drawer>
   );

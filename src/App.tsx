@@ -24,6 +24,7 @@ import PublicProfile from "./pages/PublicProfile";
 import Settings from "./pages/Settings";
 import Notifiche from "./pages/Notifiche";
 import EditProfile from "./pages/EditProfile";
+import Moderazione from "./pages/Moderazione";
 import Auth from "./pages/Auth";
 import ReimpostaPassword from "./pages/ReimpostaPassword";
 import Onboarding from "./pages/Onboarding";
@@ -111,6 +112,12 @@ function AnimatedRoutes() {
           <Route path="/settings" element={
             <PageTransition variant="slide">
               <ProtectedRoute><Settings /></ProtectedRoute>
+            </PageTransition>
+          } />
+          {/* Le segnalazioni, solo per i moderatori (30 novembre). */}
+          <Route path="/moderazione" element={
+            <PageTransition variant="slide">
+              <ProtectedRoute><Moderazione /></ProtectedRoute>
             </PageTransition>
           } />
           <Route path="/settings/edit-profile" element={

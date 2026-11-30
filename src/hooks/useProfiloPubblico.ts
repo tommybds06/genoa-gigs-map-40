@@ -74,6 +74,7 @@ async function leggi(userId: string): Promise<DatiProfiloPubblico> {
       .eq("owner_id", userId)
       .eq("status", "open")
       .gt("scade_il", adessoISO())
+      .is("nascosto_il", null)
       .order("created_at", { ascending: false }),
     supabase
       .from("applications")

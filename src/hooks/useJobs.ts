@@ -29,6 +29,8 @@ export interface Job {
   neighborhood: string | null;
   /** Quando smette di essere visibile (vedi lib/scadenzaAnnunci.ts). */
   scade_il?: string | null;
+  /** Nascosto dopo tre segnalazioni, o tolto dalla moderazione (30 novembre). */
+  nascosto_il?: string | null;
   /** Annuncio di un privato: il raggio dell'area (lat/lng = centro già
       spostato). NULL = annuncio di un'attività, con il pin. */
   area_raggio?: number | null;
@@ -49,8 +51,10 @@ export function useOpenJobs(userTags?: string[]) {
         .from("jobs")
         .select("*, profiles(full_name, avatar_url, address_text, photos, tipo_employer, piva_verificata, identita_verificata)")
         .eq("status", "open")
-        // Visibili = non ancora scaduti (lib/scadenzaAnnunci.ts).
+        // Visibili = non ancora scaduti (lib/scadenzaAnnunci.ts) e non
+        // nascosti dopo una segnalazione.
         .gt("scade_il", adessoISO())
+        .is("nascosto_il", null)
         .order("created_at", { ascending: false });
 
       // If user has tags, filter by overlap
@@ -100,7 +104,8 @@ export function useMapJobs() {
         .from("jobs")
         .select("*, profiles(full_name, avatar_url, address_text, photos, tipo_employer, piva_verificata, identita_verificata)")
         .eq("status", "open")
-        .gt("scade_il", adessoISO());
+        .gt("scade_il", adessoISO())
+        .is("nascosto_il", null);
 
       if (error) throw error;
 

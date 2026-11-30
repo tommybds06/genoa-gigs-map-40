@@ -3627,3 +3627,56 @@ bandierina (segnala) e il divieto (blocca).
 - Menu della chat che si apriva scorrendo (`MessageBubble`: niente pressione
   lunga entro 250 ms da uno scorrimento; `MenuContestuale` si chiude se si
   scorre); card in cima tagliata nei cassetti della mappa (`pt-2`).
+
+---
+
+# 34. Segnala — Fase A di Segnala/Blocca (30 novembre)
+
+Migration `20261130140000_segnalazioni.sql` (provata su PGlite, 31 casi,
+due giri). ⚠️ **Prima la migration, poi il push**: mappa, Lista e profili
+filtrano su `nascosto_il`; senza la colonna la lettura fallisce (mappa vuota).
+
+- **Cosa si segnala e da dove**: l'ANNUNCIO (riga discreta in fondo alla
+  scheda), il PROFILO (in fondo al profilo pubblico), il MESSAGGIO (pressione
+  lunga, solo quelli dell'altro, non i timbri), la RECENSIONE (sotto
+  ciascuna, sul profilo pubblico e su quello proprio dell'attività; non le
+  proprie). Chiunque sia iscritto.
+- **`components/segnala/SchedaSegnala.tsx`**: «Cosa non va?», sei motivi
+  (`lib/segnalazioni.ts`, `MOTIVI`), nota facoltativa (obbligatoria per
+  «Altro», ≥ 10 caratteri: lo controlla anche il database), «La
+  segnalazione è anonima». Toast, non timbro. `z-[80]`: sopra la scheda
+  dell'annuncio e sopra la chat (provato col tocco: si apre sopra la
+  scheda senza chiuderla).
+- **Il database decide i fatti** (`prepara_segnalazione`): autore, persona
+  segnalata e COPIA del contenuto (se poi cambia o sparisce, la prova
+  resta); una per persona per oggetto; un messaggio solo da chi è nella chat;
+  non sé stessi. Chi segnala legge solo le sue, il moderatore tutte.
+- **Tre persone diverse** su un annuncio o una recensione → nascosti subito
+  (`nascosto_il`), e l'autore dell'annuncio avvisato («in revisione»). Solo i
+  contenuti PUBBLICI: un messaggio lo vede solo chi l'ha ricevuto, e
+  nascondere un profilo per tre segnalazioni sarebbe un'arma per i dispetti.
+- **Moderazione**: tabella `moderatori` (nessuna policy: la leggono le
+  funzioni), `sono_moderatore()`, pagina `/moderazione` (voce in
+  Impostazioni solo per i moderatori). Una card per oggetto con la copia, i
+  motivi, le note e chi ha segnalato; «Va bene così» (ricompare) o «Togli»
+  (annuncio chiuso e nascosto, recensione e messaggio nascosti; per un
+  profilo «Avvisa»: solo una notifica), con conferma. `decidi_segnalazione`
+  avvisa chi ha segnalato (esito) e, se si toglie, chi è segnalato.
+- **In chat** un messaggio tolto diventa «Messaggio tolto dopo una
+  segnalazione». Un annuncio nascosto aperto da chat o notifica ha il
+  bottone spento «Annuncio in revisione»; in Annunci di chi l'ha pubblicato
+  è fra i passati, «In revisione dopo alcune segnalazioni» o «Tolto dopo una
+  segnalazione».
+- Notifiche nuove (categoria `account`, non si spengono): `segnalazione`
+  (ai moderatori, raggruppate), `segnalazione_esito`, `in_revisione`,
+  `contenuto_tolto`. `crea_notifica` ridefinita identica + quattro righe.
+- **Il moderatore lo aggiunge Tommaso** in Lovable, con la sua email scritta
+  da lui (la riga è nel commento della migration): l'email non sta nei file.
+- Sul banco: Caffè Marea è moderatore (`sono_moderatore`,
+  `decidi_segnalazione` finti in `Guida.tsx`; FK di `segnalazioni` in
+  `postgrest.ts`).
+- ⚠️ Non fatto: l'anteprima dell'ultimo messaggio nella lista delle chat
+  (vista `chat_overview`) mostra ancora il testo di un messaggio tolto; un
+  annuncio nascosto riceve ancora candidature chiamando il server a mano
+  (`candidatura_su_annuncio_attivo` non guarda `nascosto_il`). La
+  sospensione degli account è per dopo. **Fase B, Blocca**: da fare.

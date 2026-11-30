@@ -11,6 +11,7 @@ import { mediaRecensioni, useRecensioniRicevute } from "@/hooks/useRecensioni";
 import { PilaPolaroid } from "@/components/profile/PilaPolaroid";
 import { srcLogo } from "@/lib/gerarchia";
 import { SalvaIcon } from "@/components/icons/uiIcons";
+import { SchedaSegnala } from "@/components/segnala/SchedaSegnala";
 import { ImpostazioniIcon, ProfiloIcon, CuoreIcon, InfoIcon, StellaIcon, MappaIcon } from "@/components/icons/uiIcons";
 import { GenericoIcon } from "@/components/icons/roleIcons";
 import { useAuth } from "@/hooks/useAuth";
@@ -32,6 +33,8 @@ const Profilo = () => {
   const { theme, isEmployer } = useAppTheme();
   const navigate = useNavigate();
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  /** Una recensione ricevuta da segnalare (30 novembre). */
+  const [segnalaRecensione, setSegnalaRecensione] = useState<{ id: string; nome: string } | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const [editMode, setEditMode] = useState(false);
@@ -255,6 +258,8 @@ const Profilo = () => {
             <RecensioniRicevute
               recensioni={recensioni}
               vuoto="Ancora nessuna. Arrivano quando un lavoro si conclude."
+              mioId={profile?.id}
+              onSegnala={(r) => setSegnalaRecensione({ id: r.id, nome: r.worker_name })}
             />
           </CartaCard>
           </Foglietto>
@@ -325,6 +330,13 @@ const Profilo = () => {
 
            {/* "Esci" vive solo in Impostazioni: era duplicato qui e lì, e le
                azioni distruttive non vanno offerte in due posti diversi. */}
+         <SchedaSegnala
+           aperta={!!segnalaRecensione}
+           onChiudi={() => setSegnalaRecensione(null)}
+           tipo="recensione"
+           oggettoId={segnalaRecensione?.id ?? ""}
+           descrizione={`una recensione di ${segnalaRecensione?.nome ?? "qualcuno"}`}
+         />
          </main>
        </div>
      </div>

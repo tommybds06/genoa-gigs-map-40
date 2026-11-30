@@ -24,6 +24,8 @@ export interface Messaggio {
   reply_to_id: string | null;
   attachment_url: string | null;
   is_system?: boolean;
+  /** Tolto dalla moderazione dopo una segnalazione (30 novembre). */
+  nascosto_il?: string | null;
   reply_to?: Messaggio | null;
   stato?: StatoInvio;
 }

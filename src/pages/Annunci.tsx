@@ -62,6 +62,8 @@ interface Job {
   status: string;
   scade_il: string | null;
   tags: string[] | null;
+  /** Nascosto dopo tre segnalazioni, o tolto dalla moderazione (30 novembre). */
+  nascosto_il?: string | null;
 }
 
 interface Annuncio extends Job {
@@ -86,8 +88,8 @@ interface Application {
 const PASSATI_ALLA_VOLTA = 5;
 const ORE_URGENTE = 6;
 
-/** Sulla mappa adesso: aperto e non scaduto. */
-const attivo = (j: Job) => j.status === 'open' && !annuncioScaduto(j);
+/** Sulla mappa adesso: aperto, non scaduto, non nascosto dopo una segnalazione. */
+const attivo = (j: Job) => j.status === 'open' && !annuncioScaduto(j) && !j.nascosto_il;
 
 const data = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }).replace('.', '') : '';
@@ -100,9 +102,14 @@ const ilGiorno = (iso: string | null) => {
 
 /** La riga sotto il titolo di un annuncio passato. */
 const quandoPassato = (j: Job) =>
-  j.status !== 'open'
-    ? `Chiuso · pubblicato ${ilGiorno(j.created_at)}`
-    : `Scaduto ${ilGiorno(scadenzaDi(j)?.toISOString() ?? null)}`;
+  // Segnalato (30 novembre): in attesa della moderazione, o tolto.
+  j.nascosto_il && j.status === 'open'
+    ? 'In revisione dopo alcune segnalazioni'
+    : j.nascosto_il
+      ? 'Tolto dopo una segnalazione'
+      : j.status !== 'open'
+        ? `Chiuso · pubblicato ${ilGiorno(j.created_at)}`
+        : `Scaduto ${ilGiorno(scadenzaDi(j)?.toISOString() ?? null)}`;
 
 const candidature = (n: number) => `${n} candidatur${n === 1 ? 'a' : 'e'}`;
 

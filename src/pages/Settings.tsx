@@ -4,7 +4,8 @@ import { Foglietto } from "@/components/ui/Foglietto";
 import { srcLogo } from "@/lib/gerarchia";
 import { TesseraIcona, TesseraIndietro } from "@/components/ui/Tessera";
 import { useNavigate } from "react-router-dom";
-import { MailIcon, DocumentoIcon, EsciIcon, BidoneIcon, ProfiloIcon, InfoIcon } from "@/components/icons/uiIcons";
+import { MailIcon, DocumentoIcon, EsciIcon, BidoneIcon, ProfiloIcon, InfoIcon, SegnalaIcon } from "@/components/icons/uiIcons";
+import { useSonoModeratore } from "@/hooks/useModerazione";
 import { useAuth } from "@/hooks/useAuth";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { ImpostazioniNotifiche } from "@/components/notifiche/ImpostazioniNotifiche";
@@ -30,6 +31,7 @@ const Settings = () => {
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const { data: moderatore } = useSonoModeratore();
   const [eliminando, setEliminando] = useState(false);
 
   const handleBack = () => {
@@ -113,7 +115,7 @@ const Settings = () => {
             {/* Edit Profile */}
             <button 
               onClick={() => navigate("/settings/edit-profile")}
-              className="w-full flex items-center justify-between p-4 hover:bg-muted/50 active:bg-muted/70 transition-colors"
+              className={`w-full flex items-center justify-between p-4 hover:bg-muted/50 active:bg-muted/70 transition-colors ${moderatore ? "linea-sotto-sottile" : ""}`}
             >
               <div className="flex items-center gap-3">
                 <ProfiloIcon className={`w-5 h-5 ${theme.primaryText}`} />
@@ -121,6 +123,19 @@ const Settings = () => {
               </div>
               <FreccettaIcon className="w-5 h-5 text-muted-foreground" />
             </button>
+            {/* Solo per i moderatori: le segnalazioni (30 novembre). */}
+            {moderatore && (
+              <button
+                onClick={() => navigate("/moderazione")}
+                className="w-full flex items-center justify-between p-4 hover:bg-muted/50 active:bg-muted/70 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <SegnalaIcon className={`w-5 h-5 ${theme.primaryText}`} />
+                  <span className="titolo-mini">Moderazione</span>
+                </div>
+                <FreccettaIcon className="w-5 h-5 text-muted-foreground" />
+              </button>
+            )}
           </CartaCard>
         </div>
 
