@@ -367,6 +367,7 @@ export type Database = {
           lat: number | null
           lng: number | null
           modificato_il: string | null
+          nascosto_il: string | null
           neighborhood: string | null
           opzione: string
           ore_giorno: number | null
@@ -402,6 +403,7 @@ export type Database = {
           lat?: number | null
           lng?: number | null
           modificato_il?: string | null
+          nascosto_il?: string | null
           neighborhood?: string | null
           opzione?: string
           ore_giorno?: number | null
@@ -437,6 +439,7 @@ export type Database = {
           lat?: number | null
           lng?: number | null
           modificato_il?: string | null
+          nascosto_il?: string | null
           neighborhood?: string | null
           opzione?: string
           ore_giorno?: number | null
@@ -478,6 +481,7 @@ export type Database = {
           id: string
           is_read: boolean
           is_system: boolean
+          nascosto_il: string | null
           reply_to_id: string | null
           sender_id: string
         }
@@ -489,6 +493,7 @@ export type Database = {
           id?: string
           is_read?: boolean
           is_system?: boolean
+          nascosto_il?: string | null
           reply_to_id?: string | null
           sender_id: string
         }
@@ -500,6 +505,7 @@ export type Database = {
           id?: string
           is_read?: boolean
           is_system?: boolean
+          nascosto_il?: string | null
           reply_to_id?: string | null
           sender_id?: string
         }
@@ -529,6 +535,29 @@ export type Database = {
             foreignKeyName: "messages_sender_id_fkey"
             columns: ["sender_id"]
             isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      moderatori: {
+        Row: {
+          creato_il: string
+          utente_id: string
+        }
+        Insert: {
+          creato_il?: string
+          utente_id: string
+        }
+        Update: {
+          creato_il?: string
+          utente_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "moderatori_utente_id_fkey"
+            columns: ["utente_id"]
+            isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -820,6 +849,7 @@ export type Database = {
           employer_id: string
           id: string
           job_id: string
+          nascosto_il: string | null
           rating: number
           worker_id: string
         }
@@ -829,6 +859,7 @@ export type Database = {
           employer_id: string
           id?: string
           job_id: string
+          nascosto_il?: string | null
           rating: number
           worker_id: string
         }
@@ -838,6 +869,7 @@ export type Database = {
           employer_id?: string
           id?: string
           job_id?: string
+          nascosto_il?: string | null
           rating?: number
           worker_id?: string
         }
@@ -866,6 +898,73 @@ export type Database = {
           {
             foreignKeyName: "reviews_worker_id_fkey"
             columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      segnalazioni: {
+        Row: {
+          autore_id: string | null
+          copia: Json
+          creata_il: string
+          decisa_il: string | null
+          deciso_da: string | null
+          id: string
+          motivo: string
+          nota: string | null
+          oggetto_id: string
+          segnalato_id: string | null
+          stato: string
+          tipo: string
+        }
+        Insert: {
+          autore_id?: string | null
+          copia?: Json
+          creata_il?: string
+          decisa_il?: string | null
+          deciso_da?: string | null
+          id?: string
+          motivo: string
+          nota?: string | null
+          oggetto_id: string
+          segnalato_id?: string | null
+          stato?: string
+          tipo: string
+        }
+        Update: {
+          autore_id?: string | null
+          copia?: Json
+          creata_il?: string
+          decisa_il?: string | null
+          deciso_da?: string | null
+          id?: string
+          motivo?: string
+          nota?: string | null
+          oggetto_id?: string
+          segnalato_id?: string | null
+          stato?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "segnalazioni_autore_id_fkey"
+            columns: ["autore_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "segnalazioni_deciso_da_fkey"
+            columns: ["deciso_da"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "segnalazioni_segnalato_id_fkey"
+            columns: ["segnalato_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -997,15 +1096,21 @@ export type Database = {
         Returns: string
       }
       cuori_del_worker: { Args: { p_worker: string }; Returns: string[] }
+      decidi_segnalazione: {
+        Args: { p_esito: string; p_oggetto: string; p_tipo: string }
+        Returns: number
+      }
       distanza_m: {
         Args: { lat1: number; lat2: number; lng1: number; lng2: number }
         Returns: number
       }
+      e_moderatore: { Args: { p_utente?: string }; Returns: boolean }
       elimina_dati_account: { Args: { p_utente: string }; Returns: undefined }
       get_user_role: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["user_role"]
       }
+      motivo_segnalazione: { Args: { p_motivo: string }; Returns: string }
       nome_di: { Args: { p_utente: string }; Returns: string }
       notifica_di_prova: { Args: never; Returns: string }
       notifiche_a_orario: { Args: never; Returns: undefined }
@@ -1038,6 +1143,7 @@ export type Database = {
         Args: { p_motivo: string }
         Returns: undefined
       }
+      sono_moderatore: { Args: never; Returns: boolean }
       testo_paga: {
         Args: { p_importo: number; p_lorda: boolean; p_tipo: string }
         Returns: string

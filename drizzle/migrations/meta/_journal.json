@@ -141,6 +141,13 @@
       "when": 1796004032424,
       "tag": "0019_lettere_esito_visto",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796069353468,
+      "tag": "0020_segnalazioni_moderazione",
+      "breakpoints": true
     }
   ]
 }
