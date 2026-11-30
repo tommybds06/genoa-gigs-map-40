@@ -148,6 +148,13 @@
       "when": 1796069353468,
       "tag": "0020_segnalazioni_moderazione",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796071648941,
+      "tag": "0021_segnalazioni_motivo_inappropriato",
+      "breakpoints": true
     }
   ]
 }
