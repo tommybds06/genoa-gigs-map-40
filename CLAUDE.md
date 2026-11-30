@@ -2943,6 +2943,25 @@ no. Nel video: le animazioni scorrevano a 60, i difetti erano altri tre.
    56 px, dove i quattro angoli si toccano al centro: una croce sottile.
    Ora `.sagoma-tessera`, la stessa forma in un pezzo solo (§6).
 
+## 9. Avanti e indietro fra due dettagli (30 novembre) — `PageTransition`
+
+Tommaso (video): fra Impostazioni e Modifica profilo «leggermente scattoso
+e con una logica strana». Ogni dettaglio entrava SEMPRE da destra e usciva
+SEMPRE verso destra: andando avanti la vecchia se ne andava a destra mentre
+la nuova entrava, e a metà corsa si vedeva il Profilo sotto (misurato sul
+banco: fino a 186 px scoperti); tornando, Impostazioni rientrava da destra
+come se si andasse avanti. Ora, come nelle app native:
+- AVANTI verso un altro dettaglio: la nuova copre, la vecchia resta sotto e
+  scivola a −25%; INDIETRO o verso una scheda: quella in cima esce a destra
+  SOPRA (`z-index 51`) e la precedente rientra da −25%. 0 px scoperti.
+- ⚠️ `useNavigationType()` DENTRO `<Routes location={…}>` dice sempre «POP»
+  (react-router 6 forza il tipo quando la location è esplicita): il tipo vero
+  e «verso una scheda» li calcola App e li passa col contesto `Navigazione`
+  (`layout/versoScheda.ts`), che arriva anche alla pagina che esce.
+- Misura: `requestAnimationFrame` che registra a ogni fotogramma la
+  posizione delle pagine e quanta larghezza non è coperta da nessun
+  dettaglio; la versione vecchia la faceva fallire (184–186 px).
+
 ## 8. L'uscita che non usciva (15 novembre) — `lib/uscita.ts`
 
 Tommaso: «quando esci carica, ti porta un attimo al login e poi torna sulla
@@ -3172,6 +3191,10 @@ PGlite: raggruppamenti, preferenze, silenzio, RLS, due giri), edge function
   di nuovo dopo 7 giorni. iPhone nel browser: niente push, la scheda e il
   **`BannerIphone`** (sopra la barra, finché non è installata) spiegano
   «Condividi › Aggiungi a schermata Home».
+- **Aprire il centro notifiche le segna lette** (30 novembre, Tommaso: «non
+  basta aprirle e vederle?»): come Instagram e Facebook la campanella si
+  spegne entrando; le nuove restano evidenziate per quella visita
+  (`nuoveVisita`). Via «Segna tutte come lette».
 - **Centro notifiche** `/notifiche` (`pages/Notifiche.tsx`), **campanella**
   (`Campanella`) in Header, Messaggi e Profilo. `hooks/useNotifiche`: le
   ultime 100, rilette ogni 5 minuti e al ritorno in primo piano (⚠️ quelle

@@ -1,5 +1,6 @@
 import { PresenceContext, usePresence } from "framer-motion";
 import { ReactNode, useContext, useLayoutEffect, useRef } from "react";
+import { Navigazione } from "./versoScheda";
 
 interface PageTransitionProps {
   children: ReactNode;
@@ -53,10 +54,26 @@ interface PageTransitionProps {
  * finito; e intanto la pagina che esce si nasconde, così non prende tocchi.
  * - Se la stessa pagina torna mentre sta uscendo (avanti e indietro veloci),
  *   AnimatePresence la ripresenta: si annulla l'uscita e rientra.
+ *
+ * ⚠️ AVANTI E INDIETRO FRA DUE DETTAGLI (30 novembre, Tommaso: «fra le
+ * impostazioni e la modifica profilo scorre leggermente scattoso e con una
+ * logica strana»). Prima ogni dettaglio entrava SEMPRE da destra e usciva
+ * SEMPRE verso destra. Da Impostazioni a Modifica profilo uscivano verso
+ * destra tutte e due: a metà corsa, a sinistra, si vedeva il Profilo sotto.
+ * Tornando, Impostazioni rientrava da destra come se si andasse avanti.
+ * Ora, come nelle app native:
+ * - AVANTI (PUSH/REPLACE verso un altro dettaglio): la nuova entra da
+ *   destra e copre; la vecchia resta SOTTO e scivola appena a sinistra
+ *   (`SOTTO`), poi si toglie.
+ * - INDIETRO (POP), o verso una scheda della barra: la pagina in cima esce
+ *   a destra SOPRA (`z-[51]`: AnimatePresence mette la nuova dopo nel DOM)
+ *   e scopre quella prima, che rientra da sinistra.
  */
 const DURATA = 300;
 const CURVA = "cubic-bezier(0.32, 0.72, 0, 1)";
 const FUORI = "translateX(100%)";
+/** Dove sta la pagina coperta da quella che entra sopra: un po' a sinistra. */
+const SOTTO = "translateX(-25%)";
 
 const riduciMovimento = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -73,11 +90,16 @@ export function PageTransition({ children, variant = "fade" }: PageTransitionPro
   const rimuoviRif = useRef(rimuovi);
   rimuoviRif.current = rimuovi;
   const uscitaRif = useRef<Animation | null>(null);
+  // Avanti o indietro, e verso dove: letti al momento dell'uscita.
+  const navigazione = useContext(Navigazione);
+  const navRif = useRef(navigazione);
+  navRif.current = navigazione;
 
   useLayoutEffect(() => {
     const el = rif.current;
     if (!isSlide || !el || !animaIngresso.current || riduciMovimento()) return;
-    el.animate([{ transform: FUORI }, { transform: "translateX(0)" }], {
+    // Indietro: la pagina era sotto, si scopre rientrando da sinistra.
+    el.animate([{ transform: navRif.current.indietro ? SOTTO : FUORI }, { transform: "translateX(0)" }], {
       duration: DURATA,
       easing: CURVA,
       fill: "backwards",
@@ -92,6 +114,7 @@ export function PageTransition({ children, variant = "fade" }: PageTransitionPro
       if (!el) return;
       el.style.visibility = "";
       el.style.pointerEvents = "";
+      el.style.zIndex = "";
       const uscita = uscitaRif.current;
       uscitaRif.current = null;
       if (uscita) {
@@ -114,7 +137,11 @@ export function PageTransition({ children, variant = "fade" }: PageTransitionPro
     // Da dove si trova adesso (anche a metà dell'ingresso), poi via.
     const da = getComputedStyle(el).transform;
     el.getAnimations().forEach((a) => a.cancel());
-    const uscita = el.animate([{ transform: da === "none" ? "translateX(0)" : da }, { transform: FUORI }], {
+    // Avanti verso un altro dettaglio: resta sotto la nuova e scivola appena
+    // a sinistra. Indietro, o verso una scheda: esce a destra, SOPRA.
+    const indietro = navRif.current.indietro || navRif.current.versoScheda;
+    if (indietro) el.style.zIndex = "51";
+    const uscita = el.animate([{ transform: da === "none" ? "translateX(0)" : da }, { transform: indietro ? FUORI : SOTTO }], {
       duration: DURATA,
       easing: CURVA,
       fill: "forwards",

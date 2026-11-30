@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { TesseraIcona, TesseraIndietro } from "@/components/ui/Tessera";
 import { NotificheIcon } from "@/components/icons/uiIcons";
@@ -18,13 +18,31 @@ import { CartaCard } from "@/components/ui/CartaCard";
  * (`apriNotifica`: chat, annuncio, candidature, recensione…).
  *
  * Righe piatte, non card, come la lista delle chat: sono avvisi da scorrere,
- * non oggetti da scegliere. Una non letta: tessera nel pieno del ruolo,
- * titolo in grassetto e il pallino; letta: tessera incavata e tenue.
+ * non oggetti da scegliere. Una nuova: tessera nel pieno del ruolo, titolo
+ * sottolineato e il pallino; già vista: tessera incavata e tenue.
+ *
+ * APRIRE IL CENTRO LE SEGNA LETTE (30 novembre, Tommaso: «per risultare
+ * lette pretendono che tu ci clicchi sopra; non basta aprirle e vederle?»).
+ * Come Instagram, Facebook, LinkedIn: entrando la campanella si spegne,
+ * perché le hai viste. Quelle nuove restano EVIDENZIATE per tutta la visita
+ * (`nuoveVisita`), così si capisce cosa c'è di nuovo; alla visita dopo sono
+ * normali. Anche quelle che arrivano mentre la pagina è aperta. Via il
+ * bottone «Segna tutte come lette», che non serve più.
  */
 const Notifiche = () => {
   const navigate = useNavigate();
   const { isEmployer } = useAppTheme();
-  const { notifiche, nonLette, caricate, segnaLetta, segnaTutteLette } = useNotifiche();
+  const { notifiche, caricate, segnaTutteLette } = useNotifiche();
+  /** Le non lette che si sono viste in questa visita: restano evidenziate. */
+  const [nuoveVisita, setNuoveVisita] = useState<ReadonlySet<string>>(() => new Set());
+
+  useEffect(() => {
+    const nonLette = notifiche.filter((n) => !n.letta_il).map((n) => n.id);
+    if (nonLette.length === 0) return;
+    setNuoveVisita((prima) => new Set([...prima, ...nonLette]));
+    segnaTutteLette();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `segnaTutteLette` cambia a ogni giro: conta la lista
+  }, [notifiche]);
 
   const giorni = useMemo(() => {
     const gruppi: { chiave: string; etichetta: string; righe: Notifica[] }[] = [];
@@ -38,10 +56,7 @@ const Notifiche = () => {
     return gruppi;
   }, [notifiche]);
 
-  const apri = (n: Notifica) => {
-    if (!n.letta_il) segnaLetta(n.id);
-    apriNotifica(n, navigate);
-  };
+  const apri = (n: Notifica) => apriNotifica(n, navigate);
 
   return (
     <div className="flex h-full flex-col bg-background">
@@ -49,18 +64,6 @@ const Notifiche = () => {
         <div className="flex items-center gap-3">
           <TesseraIndietro onClick={() => navigate(-1)} />
           <h1 className="titolo-sezione min-w-0 flex-1 truncate text-2xl">Notifiche</h1>
-          {nonLette > 0 && (
-            <button
-              type="button"
-              onClick={segnaTutteLette}
-              className={cn(
-                "shrink-0 py-2 text-sm font-semibold transition-opacity active:opacity-60",
-                isEmployer ? "text-employer-800" : "text-primary-strong"
-              )}
-            >
-              Segna tutte come lette
-            </button>
-          )}
         </div>
       </header>
 
@@ -82,7 +85,7 @@ const Notifiche = () => {
             <section key={g.chiave} className="mb-2">
               <h2 className="titolo-mini pb-1 pt-3 first-letter:uppercase">{g.etichetta}</h2>
               {g.righe.map((n) => {
-                const nuova = !n.letta_il;
+                const nuova = !n.letta_il || nuoveVisita.has(n.id);
                 const Icona = iconaNotifica(n.tipo);
                 return (
                   <button

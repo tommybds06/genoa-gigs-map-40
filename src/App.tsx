@@ -3,7 +3,8 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Timbratore } from "@/components/ui/Timbratore";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom";
+import { useMemo } from "react";
 import { AnimatePresence } from "framer-motion";
 import { AuthProvider } from "@/hooks/useAuth";
 import { UserProvider } from "@/contexts/UserContext";
@@ -18,6 +19,7 @@ import { ChiediPermesso } from "@/components/notifiche/ChiediPermesso";
 import { BannerIphone } from "@/components/notifiche/BannerIphone";
 import { Schede } from "@/components/layout/Schede";
 import { TAB_ROUTES } from "@/lib/schede";
+import { Navigazione } from "@/components/layout/versoScheda";
 import CreateJob from "./pages/CreateJob";
 import OpzioniAnnuncio from "./pages/OpzioniAnnuncio";
 import PublicProfile from "./pages/PublicProfile";
@@ -44,6 +46,13 @@ const queryClient = new QueryClient({
 function AnimatedRoutes() {
   const location = useLocation();
   const isTabRoute = TAB_ROUTES.includes(location.pathname);
+  // Avanti o indietro: letto QUI, fuori da <Routes location>, dove il tipo
+  // di navigazione è quello vero (vedi layout/versoScheda.ts).
+  const tipoNavigazione = useNavigationType();
+  const navigazione = useMemo(
+    () => ({ indietro: tipoNavigazione === "POP", versoScheda: isTabRoute }),
+    [tipoNavigazione, isTabRoute]
+  );
 
   return (
     <MainLayout hideBottomNav={!isTabRoute}>
@@ -65,6 +74,7 @@ function AnimatedRoutes() {
 
           Qui restano solo le pagine FUORI dalle schede: il dettaglio che
           esce verso destra scopre la scheda sotto, che non si è mai smontata. */}
+      <Navigazione.Provider value={navigazione}>
       <AnimatePresence initial={false}>
         {!isTabRoute && (
         <Routes location={location} key={location.pathname}>
@@ -140,6 +150,7 @@ function AnimatedRoutes() {
         </Routes>
         )}
       </AnimatePresence>
+      </Navigazione.Provider>
     </MainLayout>
   );
 }
