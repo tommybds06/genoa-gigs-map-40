@@ -19,6 +19,7 @@ export type Database = {
           applicant_id: string
           created_at: string
           employer_name: string | null
+          esito_visto: string | null
           id: string
           is_reviewed: boolean
           job_id: string
@@ -30,6 +31,7 @@ export type Database = {
           applicant_id: string
           created_at?: string
           employer_name?: string | null
+          esito_visto?: string | null
           id?: string
           is_reviewed?: boolean
           job_id: string
@@ -41,6 +43,7 @@ export type Database = {
           applicant_id?: string
           created_at?: string
           employer_name?: string | null
+          esito_visto?: string | null
           id?: string
           is_reviewed?: boolean
           job_id?: string
