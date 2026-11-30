@@ -3,7 +3,7 @@ import { useStileMappa } from "@/hooks/useStileMappa";
 import type { StyleSpecification } from "mapbox-gl";
 import { useState, useEffect, useCallback } from "react";
 import Map, { Marker } from "react-map-gl";
-import { AlertTriangle } from "lucide-react";
+import { AvvisoIcon } from "@/components/icons/uiIcons";
 import { MappaIcon } from "@/components/icons/uiIcons";
 import { supabase } from "@/integrations/supabase/client";
 import { isWithinGenovaBounds, GEOFENCING_ERROR_MESSAGE, GENOVA_CENTER } from "@/constants/geofencing";
@@ -103,7 +103,7 @@ export function LocationPicker({ lat, lng, onLocationChange }: LocationPickerPro
           dello stato «errore», senza bordo CSS (25 ottobre). */}
       {isOutOfBounds && (
         <div className="sagoma-quartiere flex items-center gap-2.5 rounded-[19px] bg-danger-soft px-4 py-3 text-sm text-danger-soft-foreground">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <AvvisoIcon className="h-4 w-4 shrink-0" />
           <span>{GEOFENCING_ERROR_MESSAGE}</span>
         </div>
       )}

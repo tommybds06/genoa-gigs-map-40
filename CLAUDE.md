@@ -733,11 +733,17 @@ preso il posto di `Check`/`CheckCircle`/`CheckCheck` di lucide in 9 punti
 quartieri, opzioni dell'annuncio, menu a tendina, «letto» in chat). Tommaso:
 «non avevi setacciato…?» — a ottobre le avevo lasciate di proposito (§21,
 nessun disegno), ed era sbagliato lasciarle così in vista.
-⚠️ **Lucide rimaste, servono i disegni di Tommaso**: `Reply` e `Copy` (menu
-della pressione lunga su un messaggio, e il «rispondi» della bolla su
-desktop), `AlertTriangle` (posizione fuori Genova in `LocationPicker`),
-`GripVertical` (riordino foto). `Share` (BannerIphone, ChiediPermesso) resta
-quello di Apple di proposito, come i marchi Google e Apple.
+✅ **30 novembre, i disegni di Tommaso per le ultime** (originali in
+`brand/icone/`): `RispondiIcon`, `CopiaIcon` (menu del messaggio, bolla),
+`AvvisoIcon` (fuori Genova in `LocationPicker`), `ManigliaIcon` (riordino
+foto), più `SegnalaIcon` (bandierina) e `BloccaIcon` (divieto). Le tavole
+non quadrate stanno centrate in un `viewBox` quadrato. Di lucide restano
+solo `Share` (BannerIphone, ChiediPermesso: il simbolo di Apple, di
+proposito, come i marchi Google e Apple), `MapPlaceholder` (si vede solo
+senza token) e i componenti shadcn che nessuno usa.
+L'icona dell'app a 1000×1000 (fondo `#F4EEE2`, tentacolo `#A7531B`, alto il
+77,5% del lato come nella 512): `brand/_logo/politask-icona-1000.png`, fuori
+dal repo, rifatta dal tracciato 7 di `logo-worker-scuro-v1.svg`.
 
 Aggiunte a ottobre: **`EuroIcon`** (in `uiIcons.tsx`) e le **tre puntine**
 della bacheca in `icons/puntine.tsx` (§16). Le puntine non sono mono: la testa

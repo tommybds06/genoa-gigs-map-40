@@ -1,4 +1,4 @@
-import { FreccettaIcon, SpuntaIcon } from "@/components/icons/uiIcons";
+import { CopiaIcon, FreccettaIcon, RispondiIcon, SpuntaIcon } from "@/components/icons/uiIcons";
 import { Fragment, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { srcLogo } from "@/lib/gerarchia";
 import { Campanella } from "@/components/notifiche/Campanella";
@@ -59,7 +59,6 @@ import { JobDetailsSheet } from "@/components/map/JobDetailsSheet";
 import type { Job } from "@/hooks/useJobs";
 import { GenericoIcon } from "@/components/icons/roleIcons";
 import { OrologioIcon, InfoIcon } from "@/components/icons/uiIcons";
-import { Copy, Reply } from "lucide-react";
 import { useAttachmentUrl } from "@/hooks/useAttachmentUrl";
 import { useMessaggi, inserisciMessaggio, aggiornaMessaggio, type Messaggio, precaricaMessaggi } from "@/hooks/useMessaggi";
 import { CartaCard } from "@/components/ui/CartaCard";
@@ -1125,12 +1124,12 @@ const Messaggi = () => {
             {
               chiave: 'rispondi',
               testo: 'Rispondi',
-              icona: <Reply className="h-5 w-5" />,
+              icona: <RispondiIcon className="h-5 w-5" />,
               onScegli: () => menuMessaggio && handleReply(menuMessaggio.msg),
             },
             // Copia solo se c'è del testo scritto (non il segnaposto di una foto).
             ...(menuMessaggio?.msg.content && !eSegnaposto(menuMessaggio.msg.content)
-              ? [{ chiave: 'copia', testo: 'Copia', icona: <Copy className="h-5 w-5" />, onScegli: () => copiaMessaggio(menuMessaggio.msg) }]
+              ? [{ chiave: 'copia', testo: 'Copia', icona: <CopiaIcon className="h-5 w-5" />, onScegli: () => copiaMessaggio(menuMessaggio.msg) }]
               : []),
           ]}
         />

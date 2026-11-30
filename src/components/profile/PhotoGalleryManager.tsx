@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { PiuIcon, XIcon } from "@/components/icons/uiIcons";
-import { GripVertical } from "lucide-react";
+import { ManigliaIcon } from "@/components/icons/uiIcons";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -222,7 +222,7 @@ export function PhotoGalleryManager({
               {/* Maniglia: solo col mouse, dove il trascinamento c'è davvero. */}
               <div className="absolute left-1 top-1 opacity-0 transition-opacity group-hover:opacity-100">
                 <div className="rounded bg-ink/50 p-1">
-                  <GripVertical className="h-3 w-3 text-paper-sheet" />
+                  <ManigliaIcon className="h-3 w-3 text-paper-sheet" />
                 </div>
               </div>
 

@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { motion, useMotionValue, useTransform, useAnimation, PanInfo } from "framer-motion";
-import { Reply } from "lucide-react";
-import { DoppiaSpuntaIcon } from "@/components/icons/uiIcons";
+import { DoppiaSpuntaIcon, RispondiIcon } from "@/components/icons/uiIcons";
 import { DocumentoIcon, OrologioIcon } from "@/components/icons/uiIcons";
 import { eSegnaposto, etichettaMessaggio, nomeAllegato, tipoAllegato } from "@/lib/allegati";
 import { useAllegato } from "@/hooks/useAttachmentUrl";
@@ -179,7 +178,7 @@ export const MessageBubble = ({
         className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-muted p-2"
         style={{ opacity: replyIconOpacity, scale: replyIconScale }}
       >
-        <Reply className="h-4 w-4 text-muted-foreground" />
+        <RispondiIcon className="h-4 w-4 text-muted-foreground" />
       </motion.div>
 
       {/* ⚠️ Si trascina TUTTA LA RIGA, non la bolla (13 novembre, Tommaso:
@@ -306,7 +305,7 @@ export const MessageBubble = ({
             aria-label="Rispondi"
             className="absolute -left-10 top-1/2 hidden -translate-y-1/2 rounded-full p-2 opacity-0 transition-colors hover:bg-muted group-hover:opacity-100 md:block"
           >
-            <Reply className="h-4 w-4 text-muted-foreground" />
+            <RispondiIcon className="h-4 w-4 text-muted-foreground" />
           </button>
         </div>
 
