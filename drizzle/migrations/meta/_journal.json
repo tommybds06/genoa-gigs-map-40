@@ -127,6 +127,13 @@
       "when": 1795971898336,
       "tag": "0017_recensioni_solo_iscritti",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795999573027,
+      "tag": "0018_quartiere_dalla_posizione",
+      "breakpoints": true
     }
   ]
 }

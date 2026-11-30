@@ -1012,6 +1012,10 @@ export type Database = {
         Returns: boolean
       }
       prova_gratuita: { Args: never; Returns: boolean }
+      quartiere_vicino: {
+        Args: { p_lat: number; p_lng: number }
+        Returns: string
+      }
       registra_apertura: { Args: { annuncio: string }; Returns: undefined }
       registra_dispositivo: {
         Args: {
