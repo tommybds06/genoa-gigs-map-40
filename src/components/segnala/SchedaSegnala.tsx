@@ -4,7 +4,7 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } f
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Ventose } from "@/components/ui/Ventose";
-import { SpuntaIcon } from "@/components/icons/uiIcons";
+import { SceltaTonda } from "@/components/ui/SceltaTonda";
 import { useAuth } from "@/hooks/useAuth";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import {
@@ -25,6 +25,14 @@ import { cn } from "@/lib/utils";
  * fine un toast, non un timbro: segnalare non è un momento da festeggiare.
  * `z-[80]`: si apre anche sopra la scheda dell'annuncio e sopra la chat.
  */
+/** Il suggerimento nella nota, per ogni cosa che si segnala. */
+const SUGGERIMENTO: Record<TipoSegnalato, string> = {
+  annuncio: "Per esempio cosa ti hanno chiesto",
+  profilo: "Per esempio cosa è successo",
+  messaggio: "Per esempio cosa era successo prima",
+  recensione: "Per esempio perché non è vera",
+};
+
 export function SchedaSegnala({
   aperta,
   onChiudi,
@@ -89,7 +97,7 @@ export function SchedaSegnala({
           </DrawerHeader>
 
           <div role="radiogroup" aria-label="Il motivo" className="mt-2">
-            {MOTIVI.map((m, i) => {
+            {MOTIVI[tipo].map((m, i) => {
               const scelto = motivo === m.chiave;
               return (
                 <button
@@ -109,15 +117,7 @@ export function SchedaSegnala({
                     </span>
                     <span className="block text-[13px] leading-snug text-ink-soft">{m.riga}</span>
                   </span>
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px]",
-                      scelto ? cn(theme.btnFilled, "border-transparent") : "border-paper-edge"
-                    )}
-                  >
-                    {scelto && <SpuntaIcon className="h-3.5 w-3.5" />}
-                  </span>
+                  <SceltaTonda scelta={scelto} seme={`motivo-${m.chiave}`} employer={isEmployer} />
                 </button>
               );
             })}
@@ -133,7 +133,7 @@ export function SchedaSegnala({
                 value={nota}
                 maxLength={NOTA_MASSIMA}
                 onChange={(e) => setNota(e.target.value)}
-                placeholder={altro ? "Almeno due parole" : "Per esempio cosa ti ha scritto"}
+                placeholder={altro ? "Almeno due parole" : SUGGERIMENTO[tipo]}
                 className="min-h-[88px]"
               />
               {altro && nota.trim().length < NOTA_MINIMA && (

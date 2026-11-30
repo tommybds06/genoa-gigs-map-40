@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS public.moderatori (
   utente_id uuid PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE,
   creato_il timestamptz NOT NULL DEFAULT now()
 );
+GRANT ALL ON public.moderatori TO service_role; -- aggiunta da Lovable (drizzle 0020)
 -- Nessuna policy: la legge solo il database (le funzioni qui sotto).
 ALTER TABLE public.moderatori ENABLE ROW LEVEL SECURITY;
 
@@ -104,6 +105,7 @@ CREATE POLICY "Chi segnala legge le sue, i moderatori tutte" ON public.segnalazi
   FOR SELECT TO authenticated USING (autore_id = auth.uid() OR public.e_moderatore());
 -- Niente UPDATE né DELETE dall'app: le decisioni passano da `decidi_segnalazione`.
 GRANT SELECT, INSERT ON public.segnalazioni TO authenticated;
+GRANT ALL ON public.segnalazioni TO service_role; -- aggiunta da Lovable (drizzle 0020)
 
 -- La copia e la persona segnalata, dal database.
 CREATE OR REPLACE FUNCTION public.prepara_segnalazione()

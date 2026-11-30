@@ -195,11 +195,10 @@ const Onboarding = () => {
         </p>
       </IntestazioneAMano>
 
-      {/* pb-28 e non pb-24: il footer e' fisso e alto ~76px, e con pb-24
-          l'ultima sezione ci finiva sotto. In compenso non serve piu' spazio
-          extra dopo i tag durata, che qui non ci sono: la durata si sceglie
-          creando un annuncio, non compilando il profilo. */}
-      <div className="px-6 py-6 space-y-8 pb-24">
+      {/* In fondo 16 px fra l'ultima sezione e la pulsantiera fissa, come in
+          Profilo e Modifica profilo (30 novembre: con `pb-24` restavano 72 px
+          vuoti, «uno spazietto», Tommaso). Misurato sul banco a 390 px. */}
+      <div className="px-6 py-6 space-y-8 pb-10">
         {/* Section A: Chi sei / Descrizione attività */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 text-lg font-semibold">

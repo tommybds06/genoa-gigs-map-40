@@ -3675,6 +3675,25 @@ filtrano su `nascosto_il`; senza la colonna la lettura fallisce (mappa vuota).
 - Sul banco: Caffè Marea è moderatore (`sono_moderatore`,
   `decidi_segnalazione` finti in `Guida.tsx`; FK di `segnalazioni` in
   `postgrest.ts`).
+- **Il secondo giro (30 novembre, sera, Tommaso dal telefono):**
+  - ⚠️ **«Si bugga l'annuncio e scorre in maniera sbagliata»**: vaul segue la
+    tastiera di QUALUNQUE campo a fuoco, anche di un'altra scheda. Scrivendo
+    la nota in «Segnala» (aperta sopra), la scheda dell'annuncio sotto si
+    prendeva un'altezza in px e non la lasciava più. `repositionInputs={false}`
+    su `JobDetailsSheet` (non ha campi). Riprodotto sul banco accorciando la
+    finestra mentre si scrive (`page.setViewportSize`): prima 442 px dopo
+    l'invio, ora torna a 776. ⚠️ Una scheda che ne può avere un'altra con
+    campi sopra va spenta così. Anche «Segnala» ora sta FUORI dalla scheda
+    dell'annuncio nell'albero React (§12), per sicurezza.
+  - **Motivi diversi per tipo** (`MOTIVI[tipo]`): un profilo non è «lavoro
+    irregolare». Una chiave nuova, `inappropriato` (migration
+    `20261130150000_motivo_inappropriato.sql`, PRIMA del push).
+  - **I pallini delle scelte disegnati**: `ui/SceltaTonda` (cerchio
+    imperfetto col filo delle card, pieno dell'inchiostro del ruolo, la
+    spunta della casella che si posa a scatti). Erano cerchi CSS.
+  - **Lo spazio in fondo**: 16 px fra l'ultimo elemento e la barra, come in
+    Profilo e Modifica profilo. Profilo pubblico ne aveva 36 (con «Segnala il
+    profilo» ~60 a schermo), la configurazione 72. Misurati sul banco.
 - ⚠️ Non fatto: l'anteprima dell'ultimo messaggio nella lista delle chat
   (vista `chat_overview`) mostra ancora il testo di un messaggio tolto; un
   annuncio nascosto riceve ancora candidature chiamando il server a mano

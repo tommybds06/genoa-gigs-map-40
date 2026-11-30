@@ -353,6 +353,7 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
   };
 
   return (
+    <>
     <Drawer
       open={isOpen}
       onOpenChange={(open) => !open && onClose()}
@@ -365,6 +366,12 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
       // ⚠️ Confronto col valore DI QUESTO giro: l'aggancio alto ora cambia
       // con la misura (px o 1), non è più una costante.
       setActiveSnapPoint={(p) => setAlta(p === agganci[1])}
+      /* ⚠️ Qui non ci sono campi da scrivere, ma vaul segue la tastiera di
+         QUALUNQUE campo a fuoco: scrivendo la nota in «Segnala», che si apre
+         sopra, accorciava questa scheda (height in px) e non la rimetteva
+         più (Tommaso, 30 novembre: «si bugga l'annuncio e scorre in maniera
+         sbagliata»). Riprodotto sul banco accorciando la finestra. */
+      repositionInputs={false}
     >
       <DrawerContent className={cn("h-[92vh]", sopraChat && "z-[70]")} overlayClassName={sopraChat ? "z-[70]" : undefined}>
         <div className="flex flex-col h-full min-h-0">
@@ -610,14 +617,19 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
             </div>
           </div>
         </div>
-        <SchedaSegnala
-          aperta={segnala}
-          onChiudi={() => setSegnala(false)}
-          tipo="annuncio"
-          oggettoId={job.id}
-          descrizione={`l'annuncio «${job.title}»`}
-        />
       </DrawerContent>
     </Drawer>
+    {/* FUORI dalla scheda dell'annuncio, non dentro: in React gli eventi
+        risalgono l'albero dei COMPONENTI (§12), e scorrere i motivi
+        trascinava anche la scheda sotto (Tommaso, 30 novembre: «si bugga
+        l'annuncio e scorre in maniera sbagliata»). */}
+    <SchedaSegnala
+      aperta={segnala}
+      onChiudi={() => setSegnala(false)}
+      tipo="annuncio"
+      oggettoId={job.id}
+      descrizione={`l'annuncio «${job.title}»`}
+    />
+    </>
   );
 }

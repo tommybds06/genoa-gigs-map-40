@@ -10,19 +10,59 @@ import { supabase } from "@/integrations/supabase/client";
  */
 
 export type TipoSegnalato = "annuncio" | "profilo" | "messaggio" | "recensione";
-export type Motivo = "truffa" | "molestie" | "irregolare" | "falso" | "spam" | "altro";
+export type Motivo = "truffa" | "molestie" | "irregolare" | "falso" | "inappropriato" | "spam" | "altro";
 export type EsitoSegnalazione = "tolta" | "va_bene";
 
-export const MOTIVI: { chiave: Motivo; testo: string; riga: string }[] = [
-  { chiave: "truffa", testo: "Truffa o richiesta di soldi", riga: "Chiede soldi, dati della carta, un pagamento per lavorare" },
-  { chiave: "molestie", testo: "Molestie o offese", riga: "Insulti, avances, parole che mettono a disagio" },
-  { chiave: "irregolare", testo: "Lavoro irregolare o pericoloso", riga: "Senza regole, rischioso, o per minorenni" },
-  { chiave: "falso", testo: "Informazioni false", riga: "Chi è, la paga o il lavoro non sono quelli scritti" },
-  { chiave: "spam", testo: "Spam o pubblicità", riga: "Non è un lavoro: promuove altro" },
-  { chiave: "altro", testo: "Altro", riga: "Raccontaci in due righe" },
-];
+interface VoceMotivo {
+  chiave: Motivo;
+  testo: string;
+  riga: string;
+}
 
-export const testoMotivo = (m: string) => MOTIVI.find((x) => x.chiave === m)?.testo ?? m;
+/**
+ * I MOTIVI, DIVERSI PER OGNI COSA (30 novembre, Tommaso: «la segnalazione di
+ * un profilo ha gli stessi campi di quella di un annuncio… lavoro irregolare
+ * o informazioni false per un profilo non è tanto convincente»). Le chiavi
+ * sono le stesse per tutti (il database ne conosce sette, e le dice per
+ * esteso nelle notifiche: `motivo_segnalazione`); cambia come si chiamano e
+ * quali si offrono.
+ */
+export const MOTIVI: Record<TipoSegnalato, VoceMotivo[]> = {
+  annuncio: [
+    { chiave: "truffa", testo: "Truffa o richiesta di soldi", riga: "Chiede soldi, dati della carta, un pagamento per lavorare" },
+    { chiave: "irregolare", testo: "Lavoro irregolare o pericoloso", riga: "Senza regole, rischioso, o per minorenni" },
+    { chiave: "falso", testo: "Informazioni false", riga: "La paga, il lavoro o chi lo offre non sono quelli scritti" },
+    { chiave: "inappropriato", testo: "Testi o foto inappropriati", riga: "Offensivi, volgari o fuori luogo" },
+    { chiave: "spam", testo: "Spam o pubblicità", riga: "Non è un lavoro: promuove altro" },
+    { chiave: "altro", testo: "Altro", riga: "Raccontaci in due righe" },
+  ],
+  profilo: [
+    { chiave: "falso", testo: "Profilo falso", riga: "Si spaccia per un'altra persona o attività" },
+    { chiave: "inappropriato", testo: "Foto o testi inappropriati", riga: "Offensivi, volgari o fuori luogo" },
+    { chiave: "molestie", testo: "Comportamento molesto", riga: "Insulti, avances, insistenze che mettono a disagio" },
+    { chiave: "truffa", testo: "Truffa o richiesta di soldi", riga: "Chiede soldi o i dati della carta" },
+    { chiave: "spam", testo: "Spam o pubblicità", riga: "Usa il profilo per promuovere altro" },
+    { chiave: "altro", testo: "Altro", riga: "Raccontaci in due righe" },
+  ],
+  messaggio: [
+    { chiave: "molestie", testo: "Molestie o offese", riga: "Insulti, avances, parole che mettono a disagio" },
+    { chiave: "truffa", testo: "Truffa o richiesta di soldi", riga: "Chiede soldi, dati della carta, un pagamento per lavorare" },
+    { chiave: "inappropriato", testo: "Foto o contenuti inappropriati", riga: "Immagini o testi fuori luogo" },
+    { chiave: "spam", testo: "Spam o pubblicità", riga: "Messaggi in serie, o che promuovono altro" },
+    { chiave: "altro", testo: "Altro", riga: "Raccontaci in due righe" },
+  ],
+  recensione: [
+    { chiave: "molestie", testo: "Offensiva o volgare", riga: "Insulti o parole fuori luogo" },
+    { chiave: "falso", testo: "Falsa", riga: "Chi l'ha scritta non ha lavorato qui" },
+    { chiave: "inappropriato", testo: "Dati personali o contenuti inappropriati", riga: "Nomi, numeri, informazioni private" },
+    { chiave: "spam", testo: "Spam o pubblicità", riga: "Non parla del lavoro" },
+    { chiave: "altro", testo: "Altro", riga: "Raccontaci in due righe" },
+  ],
+};
+
+/** Il motivo come lo ha visto chi ha segnalato quel tipo di cosa. */
+export const testoMotivo = (m: string, tipo: TipoSegnalato) =>
+  MOTIVI[tipo].find((x) => x.chiave === m)?.testo ?? MOTIVI.annuncio.find((x) => x.chiave === m)?.testo ?? m;
 
 /** «Altro» senza due parole non dice niente a chi deve decidere (lo
     controlla anche il database: `altro_con_nota`). */

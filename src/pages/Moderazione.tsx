@@ -174,7 +174,7 @@ function CartaSegnalazione({
       <div className="mt-3 space-y-1">
         {g.motivi.map((m) => (
           <p key={m.motivo} className="text-[14px]">
-            <span className="font-semibold">{testoMotivo(m.motivo)}</span>
+            <span className="font-semibold">{testoMotivo(m.motivo, g.tipo)}</span>
             {m.quante > 1 && <span className="text-ink-soft"> · {m.quante} persone</span>}
           </p>
         ))}

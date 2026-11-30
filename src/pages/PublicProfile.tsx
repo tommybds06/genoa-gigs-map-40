@@ -473,9 +473,11 @@ const PublicProfile = () => {
           </>
         )}
 
-        {/* Segnala: in fondo, discreta (30 novembre). Non sul proprio profilo. */}
+        {/* Segnala: in fondo, discreta (30 novembre). Non sul proprio profilo.
+            Niente margine sotto: lo spazio sopra la barra lo dà già il `pb-20`
+            della pagina (con `pb-8` restavano ~60 px vuoti, Tommaso). */}
         {user && userId && userId !== user.id && (
-          <div className="px-4 pb-8">
+          <div className="-mt-2 px-4">
             <button
               type="button"
               onClick={() =>
