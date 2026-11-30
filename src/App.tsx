@@ -1,5 +1,6 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
+import { Timbratore } from "@/components/ui/Timbratore";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
@@ -144,6 +145,7 @@ const App = () => (
            <div className="safe-area-wrapper min-h-screen min-h-[100dvh]">
              <Toaster />
              <Sonner />
+            <Timbratore />
              <ReviewPrompt />
              <PromemoriaScadenza />
              <BrowserRouter>

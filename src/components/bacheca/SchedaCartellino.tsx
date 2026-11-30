@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { timbra } from "@/lib/timbro";
 import {
   Drawer,
   DrawerContent,
@@ -272,7 +273,7 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
     try {
       if (conferma === "assumi") {
         await assumi(c, user.id);
-        toast.success("Assunzione fatta: compila il cartellino", { duration: 1900 });
+        timbra("assunzione", "Assunzione fatta");
         // Come dalla chat: dopo l'assunzione si compila il cartellino.
         setModoCompila(true);
       } else if (conferma === "stacca") {

@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { motion, useMotionValue, useTransform, useAnimation, PanInfo } from "framer-motion";
-import { CheckCheck, Reply } from "lucide-react";
+import { Reply } from "lucide-react";
+import { DoppiaSpuntaIcon } from "@/components/icons/uiIcons";
 import { DocumentoIcon, OrologioIcon } from "@/components/icons/uiIcons";
 import { eSegnaposto, etichettaMessaggio, nomeAllegato, tipoAllegato } from "@/lib/allegati";
 import { useAllegato } from "@/hooks/useAttachmentUrl";
@@ -29,6 +30,23 @@ interface MessageBubbleProps {
 
 const SWIPE_THRESHOLD = 50; // px per far scattare la risposta
 const PRESSIONE_LUNGA = 450; // ms
+
+/* ⚠️ IL MENU APERTO MENTRE LA CHAT SCORRE (29 novembre, Tommaso: «se scorri
+   e riesci a selezionare un messaggio, non evidenzia quel messaggio ma una
+   casella della sua dimensione a caso, nel punto in cui stavi scorrendo»).
+   Il buco chiaro del velo si calcola su dove sta la bolla quando il menu si
+   apre: se la chat sta ancora correndo per lo slancio del dito, la bolla se
+   ne va e il buco resta lì. Quindi niente menu se qualcosa ha scorso negli
+   ultimi `QUIETE` ms. Un ascoltatore solo per tutta la chat, messo alla
+   prima pressione (in cattura: lo scorrimento di un contenitore non sale). */
+const QUIETE = 250;
+let ultimoScorrimento = 0;
+let ascoltoScorrimento = false;
+function ascoltaScorrimento() {
+  if (ascoltoScorrimento) return;
+  ascoltoScorrimento = true;
+  window.addEventListener("scroll", () => (ultimoScorrimento = Date.now()), { capture: true, passive: true });
+}
 const TOLLERANZA_DITO = 10; // px: oltre, è uno scorrimento e non una pressione
 
 /**
@@ -86,6 +104,7 @@ export const MessageBubble = ({
   const apriMenu = () => {
     if (!onMenu || message.stato) return;
     if (Date.now() - menuAperto.current < 800) return;
+    if (Date.now() - ultimoScorrimento < QUIETE) return;
     menuAperto.current = Date.now();
     const bolla = ref.current?.getBoundingClientRect();
     if (!bolla) return;
@@ -98,6 +117,7 @@ export const MessageBubble = ({
   };
   const iniziaPressione = (e: PointerEvent) => {
     if (e.pointerType === "mouse" || (e.target as HTMLElement).closest("a, button")) return;
+    ascoltaScorrimento();
     annullaPressione();
     pressione.current = { x: e.clientX, y: e.clientY, timer: window.setTimeout(apriMenu, PRESSIONE_LUNGA) };
   };
@@ -193,6 +213,7 @@ export const MessageBubble = ({
           onPointerCancel={annullaPressione}
           onContextMenu={(e) => {
             if (!onMenu) return;
+            ascoltaScorrimento();
             e.preventDefault();
             annullaPressione();
             apriMenu();
@@ -262,7 +283,7 @@ export const MessageBubble = ({
                    tinte sono quelle che reggono 3:1 su quella bolla: il blu
                    inchiostro (3,29) e un arancio chiaro (3,18); i colori di
                    brand pieni darebbero 2,30. Non letto: la spunta tenue. */
-                <CheckCheck
+                <DoppiaSpuntaIcon
                   className={cn(
                     "h-4 w-4",
                     message.is_read

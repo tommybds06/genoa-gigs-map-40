@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { NeighborhoodSelect } from "@/components/ui/NeighborhoodSelect";
+import { quartiereVicino } from "@/lib/quartiere";
 import { PhotoGalleryManager } from "@/components/profile/PhotoGalleryManager";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -98,6 +99,11 @@ const EditProfile = () => {
     }
   }, [profileData]);
 
+  const quartiereDalPin =
+    isEmployer && profileData?.lat != null && profileData?.lng != null
+      ? quartiereVicino(profileData.lat, profileData.lng)
+      : null;
+
   const handleBack = () => {
     navigate(-1);
   };
@@ -120,7 +126,7 @@ const EditProfile = () => {
         bio: bio.trim(),
         // Un privato non ha indirizzo (24 ottobre).
         address_text: privato ? null : addressText.trim(),
-        neighborhood: neighborhood || null,
+        neighborhood: quartiereDalPin ?? (neighborhood || null),
         photos: photos,
         social_links: social.valori,
       };
@@ -216,12 +222,25 @@ const EditProfile = () => {
               <MappaIcon className="h-4 w-4 shrink-0" />
               Quartiere / Zona
             </Label>
-            <NeighborhoodSelect
-              value={neighborhood}
-              onValueChange={setNeighborhood}
-              placeholder="Seleziona il tuo quartiere"
-              variant={isEmployer ? "employer" : "worker"}
-            />
+            {/* Chi offre lavoro ha un pin sulla mappa: il quartiere lo dice
+                il pin (lo impone anche il database, `quartiere_profilo`).
+                Sceglierlo a mano lasciava «Oregina» a un'attività di Albaro,
+                e i suoi annunci uscivano col filtro sbagliato (30 novembre). */}
+            {quartiereDalPin ? (
+              <div className="campo-guscio flex h-12 items-center rounded-xl bg-field px-4">
+                <span className="text-[15px] text-foreground">{quartiereDalPin}</span>
+                <span className="ml-auto text-[13px] text-ink-soft">
+                  {privato ? "dalla tua zona" : "dalla posizione sulla mappa"}
+                </span>
+              </div>
+            ) : (
+              <NeighborhoodSelect
+                value={neighborhood}
+                onValueChange={setNeighborhood}
+                placeholder="Seleziona il tuo quartiere"
+                variant={isEmployer ? "employer" : "worker"}
+              />
+            )}
           </div>
 
           {/* Address Field - solo per le ATTIVITÀ: un privato non lo dà mai. */}

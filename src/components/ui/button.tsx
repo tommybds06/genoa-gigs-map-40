@@ -23,7 +23,12 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        // L'hover SCHIARISCE, non cambia colore (30 novembre): i pieni di
+        // ruolo passano `theme.btnFilled` nel className, che cambia il fondo
+        // ma non toccava `hover:bg-primary/90`. Sul telefono il tocco lascia
+        // il bottone in hover: «Accetta» blu diventava arancione mentre
+        // caricava (screenshot di Tommaso).
+        default: "bg-primary text-primary-foreground hover:opacity-90",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         // `accent` segue il ruolo (vedi [data-ruolo="employer"] in index.css):
         // prima l'hover di outline e ghost virava all'arancio anche in blu.

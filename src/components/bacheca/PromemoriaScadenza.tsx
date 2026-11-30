@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { timbra } from "@/lib/timbro";
 import {
   Dialog,
   DialogContent,
@@ -283,7 +284,9 @@ export function PromemoriaScadenza() {
         queryClient.invalidateQueries({ queryKey: ["chats"] });
         queryClient.invalidateQueries({ queryKey: ["jobs"] });
       }
-      toast.success(messaggio, { duration: 1500 });
+      // Il cuore è un momento: un timbro, non un toast (29 novembre).
+      if (chiave === "cuore") timbra("cuore", messaggio);
+      else toast.success(messaggio, { duration: 1500 });
     } catch (e) {
       console.error("Promemoria:", e);
       toast.error("Qualcosa è andato storto, riprova");

@@ -42,6 +42,8 @@ type Props = HTMLAttributes<HTMLElement> &
   Pick<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "disabled"> & {
     seme: string;
     raggio?: number;
+    /** Gli angoli in basso, se diversi (la lettera piegata: §32). */
+    raggioBasso?: number;
     /** ± px sugli angoli, dal seme (provata: a misura di telefono non si vede). */
     variazione?: number;
     ritaglia?: boolean;
@@ -59,6 +61,7 @@ export const CartaCard = forwardRef<HTMLElement, Props>(function CartaCard(
   {
     seme,
     raggio: base = 20,
+    raggioBasso,
     variazione = 0,
     ritaglia = false,
     fondo = "fill-card",
@@ -72,7 +75,7 @@ export const CartaCard = forwardRef<HTMLElement, Props>(function CartaCard(
 ) {
   const { ref, misure } = useMisure<HTMLElement>();
   const raggio = base + (((semeDa(seme) % 1000) / 1000) * 2 - 1) * variazione;
-  const d = misure && misure.w > 0 ? formaStampa(misure.w, misure.h, seme, raggio) : null;
+  const d = misure && misure.w > 0 ? formaStampa(misure.w, misure.h, seme, raggio, raggioBasso ?? raggio) : null;
   const sotto = d ? spostaGiu(d, SPESSORE) : null;
   const Tag = come;
 

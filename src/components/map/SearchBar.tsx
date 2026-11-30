@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { SpuntaIcon } from "@/components/icons/uiIcons";
 import { SearchIcon, FiltriIcon, CalendarioIcon, MappaIcon, XIcon } from "@/components/icons/uiIcons";
 import { GenericoIcon } from "@/components/icons/roleIcons";
 import { Input } from "@/components/ui/input";
@@ -230,7 +230,7 @@ export function SearchBar({
                       )}
                     >
                       <span className="truncate">{neighborhood}</span>
-                      {isSelected && <Check className="w-4 h-4 flex-shrink-0 ml-2" />}
+                      {isSelected && <SpuntaIcon className="w-4 h-4 flex-shrink-0 ml-2" />}
                     </button>
                   );
                 })}

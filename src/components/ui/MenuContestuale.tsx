@@ -180,6 +180,21 @@ export function MenuContestuale({
     if (!attiva && ancora) onChiudi();
   }, [attiva, ancora, onChiudi]);
 
+  // Il buco del velo è disegnato dove stava la cosa premuta: se sotto la
+  // pagina scorre (lo slancio di uno scorrimento), il buco resterebbe vuoto
+  // in un punto a caso. Si chiude, come i menu di iOS.
+  useEffect(() => {
+    if (!ancora) return;
+    const aperto = Date.now();
+    const scorre = () => {
+      // I primi istanti li lascia passare: aprendo, il browser può ancora
+      // consegnare l'ultimo evento di uno scorrimento appena finito.
+      if (Date.now() - aperto > 120) onChiudi();
+    };
+    window.addEventListener("scroll", scorre, { capture: true, passive: true });
+    return () => window.removeEventListener("scroll", scorre, { capture: true });
+  }, [ancora, onChiudi]);
+
   if (!mostrato) return null;
   const { rett, lato, raggio = 16 } = mostrato.ancora;
   const chiudendo = !ancora;

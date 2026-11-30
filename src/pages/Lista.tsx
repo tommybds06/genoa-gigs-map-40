@@ -1,5 +1,4 @@
 import { Header } from "@/components/layout/Header";
-import { MapPin, Clock, Euro, SearchX, Tag, Briefcase, FileText } from "lucide-react";
 import { XIcon, DocumentoIcon, AnnunciIcon, CuoreIcon } from "@/components/icons/uiIcons";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -12,7 +11,11 @@ import { useOpenJobs, useEmployerJobs, Job } from "@/hooks/useJobs";
 import { useUserApplications } from "@/hooks/useApplications";
 import { JobCardSkeletonList } from "@/components/skeletons/JobCardSkeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { ApplicationCard, ApplicationCardSkeleton } from "@/components/applications/ApplicationCard";
+import { ApplicationCardSkeleton } from "@/components/applications/ApplicationCard";
+import { CartaCandidatura, LetteraRisposta } from "@/components/applications/LetteraCandidatura";
+import { SEZIONE, chiaveLettera, letteraChiusa, statoBusta, type Sezione, type StatoBusta } from "@/lib/statoCandidatura";
+import { lettereAperte, segnaAperta } from "@/lib/lettere";
+import { quartiereDi } from "@/lib/quartiere";
 import { CartaCard } from "@/components/ui/CartaCard";
 import { TesseraIcona } from "@/components/ui/Tessera";
 import { inEvidenza, ordinaAnnunci, type Pertinenza } from "@/lib/potenziamento";
@@ -256,7 +259,7 @@ export function JobsList({ jobs, loading, isEmployer, hasTags, onJobClick, sotto
             ? job.profiles?.full_name || null
             : sottoTitolo === "orario"
               ? job.schedule || null
-              : job.neighborhood || ((job.lat && job.lng) ? "Genova" : null);
+              : quartiereDi(job) || ((job.lat && job.lng) ? "Genova" : null);
 
         return (
           <CartaCard
@@ -335,13 +338,78 @@ function ApplicationsList({ applications, loading, userId }: ApplicationsListPro
     );
   }
 
+  return <SezioniBuste applications={applications} userId={userId} />;
+}
+
+/** Le candidature in mucchi (29 novembre). In cima le RISPOSTE appena
+ *  arrivate, come lettere chiuse (`LetteraRisposta`): aperte, restano lì
+ *  aperte finché si resta nella pagina. Poi chi ti ha scelto — l'unica cosa
+ *  che chiede di fare qualcosa —, quelle in attesa, le chiuse (piegate dopo
+ *  le prime tre). Dentro, dalla più recente. */
+type Application = import("@/hooks/useApplications").Application;
+
+function SezioniBuste({ applications, userId }: { applications: Application[]; userId: string }) {
+  const [tutteChiuse, setTutteChiuse] = useState(false);
+  const [aperteOra, setAperteOra] = useState<ReadonlySet<string>>(() => new Set());
+  const adesso = new Date();
+  const giaAperte = lettereAperte();
+  const lettere: { a: Application; stato: StatoBusta }[] = [];
+  const per: Record<Sezione, { a: Application; stato: StatoBusta }[]> = { scelte: [], attesa: [], chiuse: [] };
+  for (const a of applications) {
+    const stato = statoBusta(a, adesso);
+    if (aperteOra.has(chiaveLettera(a.id, stato)) || letteraChiusa(a, stato, giaAperte, adesso)) lettere.push({ a, stato });
+    else per[SEZIONE[stato]].push({ a, stato });
+  }
+  const chiuseVisibili = tutteChiuse ? per.chiuse : per.chiuse.slice(0, 3);
+  const titoli: Record<Sezione, string> = { scelte: "Ti hanno scelto", attesa: "In attesa", chiuse: "Chiuse" };
+
+  const apri = (a: Application, stato: StatoBusta) => {
+    segnaAperta(a.id, stato);
+    setAperteOra((prima) => new Set(prima).add(chiaveLettera(a.id, stato)));
+  };
+
   return (
-    <div className="space-y-3 card-tilt">
-      {applications.map((application) => (
-        <div key={application.id}>
-          <ApplicationCard application={application} userId={userId} />
-        </div>
-      ))}
+    <div className="space-y-7">
+      {lettere.length > 0 && (
+        <section className="space-y-4">
+          <h3 className="titolo-mini px-1">
+            Ti hanno risposto <span className="text-ink-soft">· {lettere.length}</span>
+          </h3>
+          {lettere.map(({ a, stato }) => (
+            <LetteraRisposta
+              key={a.id}
+              application={a}
+              userId={userId}
+              stato={stato}
+              giaAperta={aperteOra.has(chiaveLettera(a.id, stato))}
+              onAperta={() => apri(a, stato)}
+            />
+          ))}
+        </section>
+      )}
+      {(["scelte", "attesa", "chiuse"] as Sezione[]).map((sezione) => {
+        const elenco = sezione === "chiuse" ? chiuseVisibili : per[sezione];
+        if (per[sezione].length === 0) return null;
+        return (
+          <section key={sezione} className="space-y-3">
+            <h3 className="titolo-mini px-1">
+              {titoli[sezione]} <span className="text-ink-soft">· {per[sezione].length}</span>
+            </h3>
+            {elenco.map(({ a, stato }) => (
+              <CartaCandidatura key={a.id} application={a} userId={userId} stato={stato} />
+            ))}
+            {sezione === "chiuse" && per.chiuse.length > 3 && (
+              <button
+                type="button"
+                onClick={() => setTutteChiuse((v) => !v)}
+                className="w-full py-2 text-center text-sm font-semibold text-primary-strong active:opacity-60"
+              >
+                {tutteChiuse ? "Mostra meno" : per.chiuse.length - 3 === 1 ? "Mostra l'ultima" : `Mostra altre ${per.chiuse.length - 3}`}
+              </button>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }

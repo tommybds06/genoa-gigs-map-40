@@ -14,20 +14,23 @@ import { aMano, generatore, lungoEllisse, lungoSegmento, semeDa, tracciato } fro
 /** Il tremolio sta dentro il riquadro, così il filo non esce dall'SVG. */
 const RIENTRO = 0.6;
 
-export function formaStampa(w: number, h: number, seme: string, raggio: number): string {
+/** `raggioBasso`: gli angoli in basso, se diversi (la falda della lettera
+    piegata: in alto gli angoli della card, in basso la piega, quasi viva). */
+export function formaStampa(w: number, h: number, seme: string, raggio: number, raggioBasso = raggio): string {
   const caso = generatore(semeDa(seme));
   const s = RIENTRO;
   const r = Math.min(raggio, (h - 2 * s) / 2, (w - 2 * s) / 2);
+  const rb = Math.min(raggioBasso, (h - 2 * s) / 2, (w - 2 * s) / 2);
   const x0 = s, y0 = s, x1 = w - s, y1 = h - s;
   // Giro orario dall'angolo in alto a sinistra (normali verso l'esterno).
   const ideale = [
     ...lungoSegmento(x0 + r, y0, x1 - r, y0),
     ...lungoEllisse(x1 - r, y0 + r, r, r, -Math.PI / 2, 0),
-    ...lungoSegmento(x1, y0 + r, x1, y1 - r),
-    ...lungoEllisse(x1 - r, y1 - r, r, r, 0, Math.PI / 2),
-    ...lungoSegmento(x1 - r, y1, x0 + r, y1),
-    ...lungoEllisse(x0 + r, y1 - r, r, r, Math.PI / 2, Math.PI),
-    ...lungoSegmento(x0, y1 - r, x0, y0 + r),
+    ...lungoSegmento(x1, y0 + r, x1, y1 - rb),
+    ...lungoEllisse(x1 - rb, y1 - rb, rb, rb, 0, Math.PI / 2),
+    ...lungoSegmento(x1 - rb, y1, x0 + rb, y1),
+    ...lungoEllisse(x0 + rb, y1 - rb, rb, rb, Math.PI / 2, Math.PI),
+    ...lungoSegmento(x0, y1 - rb, x0, y0 + r),
     ...lungoEllisse(x0 + r, y0 + r, r, r, Math.PI, Math.PI * 1.5),
   ];
   return tracciato(aMano(ideale, caso));

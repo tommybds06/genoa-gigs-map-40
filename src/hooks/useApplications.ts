@@ -6,9 +6,16 @@ interface ApplicationJob {
   title: string;
   owner_id: string;
   tags: string[] | null;
+  // Per la busta (29 novembre): paga, zona e se l'annuncio è ancora sulla mappa.
+  price: string | null;
+  neighborhood: string | null;
+  scade_il: string | null;
+  status: string | null;
   profiles: {
     full_name: string | null;
     avatar_url: string | null;
+    photos: string[] | null;
+    piva_verificata: boolean | null;
   } | null;
 }
 
@@ -43,7 +50,11 @@ export function useUserApplications(userId: string | undefined) {
             title,
             owner_id,
             tags,
-            profiles(full_name, avatar_url)
+            price,
+            neighborhood,
+            scade_il,
+            status,
+            profiles(full_name, avatar_url, photos, piva_verificata)
           )
         `)
         .eq("applicant_id", userId)

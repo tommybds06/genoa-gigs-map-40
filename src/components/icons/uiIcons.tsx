@@ -276,3 +276,18 @@ export const PausaSimbolo = (props: IconProps) => (
 export const FreccettaIcon = (props: IconProps) => (
   <svg width={24} height={24} viewBox="-3.74 0 23.324 23.324" fill="currentColor" xmlns="http://www.w3.org/2000/svg" {...props}><path d="M15.47422,12.26085c.18046-.24951.36361-.51587.36513-.80672.00187-.35918-.27109-.67446-.53317-.96064Q11.27171,6.08803,6.89044,1.91061C5.84882.9175,4.51615-.15699,2.94213.01909,1.86155.13997,1.01599.83225.31548,1.52435.16937,1.6687.01923,1.82756.00173,2.01538c-.02212.23746.17153.44731.35455.63101q3.81551,3.8297,7.63102,7.6594c.29533.29642.60605.62649.60684,1.01081.0006.29595-.18518.56784-.37351.81935-2.28713,3.05436-5.7858,5.51165-7.30079,8.87959-.2785.61912-.4499,1.39414.09602,1.87588.30349.26781.76243.37266,1.20342.41139,3.04025.26697,4.95168-2.04603,6.731-3.69738C11.39732,17.33441,13.58559,14.87212,15.47422,12.26085Z"/></svg>
 );
+
+/**
+ * La SPUNTA (30 novembre): quella della casella disegnata (`ui/checkbox`,
+ * due tratti con un gomito, un filo in salita), fatta icona. Prende il posto
+ * della `Check` di lucide in pillole, bottoni e scelte. È un tratto, non un
+ * pieno: `currentColor` sul contorno.
+ */
+export const SpuntaIcon = (props: IconProps) => (
+  <svg width={24} height={24} viewBox="2.6 3.9 17 14" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg" {...props}><path d="M5.6 11.6 L9.3 15.4 L16.6 6.9" /></svg>
+);
+
+/** La DOPPIA spunta del «letto» in chat: la seconda copre la gamba corta. */
+export const DoppiaSpuntaIcon = (props: IconProps) => (
+  <svg width={24} height={24} viewBox="0.2 3.9 22.4 14" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg" {...props}><path d="M2.8 11.6 L6.5 15.4 L13.8 6.9" /><path d="M10.6 14.1 L11.8 15.4 L19.1 6.9" /></svg>
+);

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { quartiereDi } from "@/lib/quartiere";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { useUser } from "@/contexts/UserContext";
 import { JobsList } from "@/pages/Lista";
@@ -43,7 +44,7 @@ export function ZonaAnnunciDrawer({ isOpen, onClose, annunci, onJobSelect, evide
   const ordinati = useMemo(() => ordinaAnnunci(annunci, pertinenza), [annunci, pertinenza]);
   if (annunci.length === 0) return null;
 
-  const quartieri = new Set(annunci.map((j) => j.neighborhood).filter(Boolean));
+  const quartieri = new Set(annunci.map((j) => quartiereDi(j)).filter(Boolean));
   const titolo = quartieri.size === 1 ? [...quartieri][0]! : "In questa zona";
 
   const scegli = (job: Job) => {
@@ -67,7 +68,7 @@ export function ZonaAnnunciDrawer({ isOpen, onClose, annunci, onJobSelect, evide
               {annunci.length} annunci
             </DrawerDescription>
           </DrawerHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-1">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">
             {/* Quartiere unico → è già nel titolo: sotto ogni annuncio, chi lo offre. */}
             <JobsList
               jobs={ordinati}

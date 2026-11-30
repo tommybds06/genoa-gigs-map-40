@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { quartiereDi } from "@/lib/quartiere";
 import { Header } from "@/components/layout/Header";
 import { InteractiveMap } from "@/components/map/InteractiveMap";
 import { SearchBar } from "@/components/map/SearchBar";
@@ -101,7 +102,8 @@ const Index = () => {
 
     if (selectedNeighborhoods.length > 0) {
       filtered = filtered.filter((job) => {
-        const jobNeighborhood = (job as { neighborhood?: string }).neighborhood;
+        // Dal PIN, non dall'etichetta scelta a mano (30 novembre, §6).
+        const jobNeighborhood = quartiereDi(job);
         if (!jobNeighborhood) return false;
         return selectedNeighborhoods.includes(jobNeighborhood);
       });

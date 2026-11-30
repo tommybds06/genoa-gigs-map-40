@@ -1,6 +1,5 @@
 import type { ComponentType } from "react";
-import { Check, CheckCircle } from "lucide-react";
-import { VerificatoIcon } from "@/components/icons/uiIcons";
+import { SpuntaIcon, VerificatoIcon } from "@/components/icons/uiIcons";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -42,17 +41,17 @@ const CONFIG: Record<
   hired: {
     label: "Assunto",
     className: "bg-success text-success-foreground border-transparent",
-    icon: CheckCircle,
+    icon: SpuntaIcon,
   },
   accepted: {
     label: "Accettato",
     className: "bg-employer-700 text-employer-foreground border-transparent",
-    icon: CheckCircle,
+    icon: SpuntaIcon,
   },
   completed: {
     label: "Concluso",
     className: "bg-neutral-soft text-neutral-soft-foreground border-transparent",
-    icon: Check,
+    icon: SpuntaIcon,
   },
   pending: {
     label: "In attesa",

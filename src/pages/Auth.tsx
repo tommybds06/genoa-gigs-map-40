@@ -15,14 +15,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NeighborhoodSelect } from '@/components/ui/NeighborhoodSelect';
-import {
-  GraduationCap,
-  Store,
-  User,
-  MapPin,
-  ArrowRight
-} from 'lucide-react';
-import { MailIcon, AnnunciIcon, ProfiloIcon, MappaIcon } from '@/components/icons/uiIcons';
+import { MailIcon, AnnunciIcon, ProfiloIcon, MappaIcon, FrecciaDestraIcon } from '@/components/icons/uiIcons';
 import { GenericoIcon } from '@/components/icons/roleIcons';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -637,7 +630,7 @@ const Auth = () => {
               ) : (
                 <>
                   {isLogin ? 'Accedi' : 'Prosegui'}
-                  <ArrowRight className="w-5 h-5 ml-2" />
+                  <FrecciaDestraIcon className="w-5 h-5 ml-2" />
                 </>
               )}
             </Button>

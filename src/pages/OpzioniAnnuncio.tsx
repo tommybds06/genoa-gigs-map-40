@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
+import { SpuntaIcon } from "@/components/icons/uiIcons";
+import { quartiereVicino } from "@/lib/quartiere";
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { useUser } from '@/contexts/UserContext';
@@ -131,7 +132,8 @@ const OpzioniAnnuncio = () => {
         tags: [bozza.tagDurata, bozza.ruolo],
         lat: profile.lat,
         lng: profile.lng,
-        neighborhood: profile.neighborhood || null,
+        // Dal pin, non dall'etichetta del profilo (lo rifà anche il database).
+        neighborhood: quartiereVicino(profile.lat, profile.lng),
         status: 'open',
         paga_tipo: bozza.pagaTipo,
         paga_importo: bozza.pagaImporto,
@@ -228,7 +230,7 @@ const OpzioniAnnuncio = () => {
                       attiva ? 'border-employer-800 bg-employer-800 text-paper-sheet' : 'border-paper-edge'
                     )}
                   >
-                    {attiva && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                    {attiva && <SpuntaIcon className="h-3.5 w-3.5" />}
                   </span>
                 </div>
               </CartaCard>

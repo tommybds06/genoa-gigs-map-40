@@ -1,9 +1,8 @@
-import { FreccettaIcon } from "@/components/icons/uiIcons";
+import { FreccettaIcon, SpuntaIcon } from "@/components/icons/uiIcons";
 import { Fragment, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { srcLogo } from "@/lib/gerarchia";
 import { Campanella } from "@/components/notifiche/Campanella";
 import { impostaChatAperta, segnaLetteDellaChat } from "@/lib/notifiche/notifiche";
-import { MessageCircle, ArrowLeft, Send, ImagePlus, CheckCircle, Check } from "lucide-react";
 import { InvioIcon, ImmaginiIcon, MessaggiIcon, DocumentoIcon, XIcon } from "@/components/icons/uiIcons";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { cn } from "@/lib/utils";
@@ -20,6 +19,7 @@ import { AvatarPreview } from "@/components/profile/AvatarPreview";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from 'sonner';
+import { timbra } from "@/lib/timbro";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { SchedaAllega, type TipoScelta } from "@/components/chat/SchedaAllega";
 import { BarraRegistrazione, TastoMicrofono, registrazioneDisponibile, useVocale, type Registrazione } from "@/components/chat/Vocale";
@@ -656,7 +656,7 @@ const Messaggi = () => {
          togliere l'annuncio dalla mappa: ora quella domanda sta nel modulo. */
       await queryClient.invalidateQueries({ queryKey: [CHIAVE_CARTELLINI] });
       setCompilaPer({ jobId, workerId });
-      toast.success('Assunzione fatta: compila il cartellino', { duration: 1900 });
+      timbra('assunzione', 'Assunzione fatta');
     } catch (e) {
       console.error('Error hiring:', e);
       setApplicationStatus('accepted');
@@ -883,7 +883,7 @@ const Messaggi = () => {
               `theme.btnFilled`: fondo e testo del ruolo insieme (§5). */}
           {isEmployer && applicationStatus === 'accepted' && (
             <Button size="sm" className={cn('shrink-0', theme.btnFilled)} onClick={() => setShowHireDialog(true)}>
-              <CheckCircle className="mr-1 h-4 w-4" />
+              <SpuntaIcon className="mr-1 h-4 w-4" />
               <span>Assumi</span>
             </Button>
           )}
@@ -896,7 +896,7 @@ const Messaggi = () => {
               className="shrink-0 bg-success-soft text-success-soft-foreground hover:bg-success-soft/80"
               onClick={() => setShowCompleteDialog(true)}
             >
-              <Check className="mr-1 h-4 w-4" />
+              <SpuntaIcon className="mr-1 h-4 w-4" />
               <span>Concludi</span>
             </Button>
           )}
@@ -924,10 +924,13 @@ const Messaggi = () => {
               </p>
             </div>
           ) : (
-            /* `mt-auto`: la conversazione sta IN FONDO, vicino a dove si
-               scrive, e lo spazio vuoto va sopra — come in ogni app di chat.
-               Prima partiva dall'alto e lasciava mezzo schermo vuoto in mezzo. */
-            <div ref={contenutoChatRef} className="mt-auto pb-3 pt-1">
+            /* La conversazione parte dall'ALTO (Tommaso, 30 novembre: «i
+               messaggi quando la chat è vuota vengono scritti in basso invece
+               che in alto»). Da ottobre stava in fondo (`mt-auto`), come
+               WhatsApp e Telegram; dall'alto è come iMessage. Quando i
+               messaggi riempiono lo schermo non cambia niente: si resta
+               incollati al fondo (`incollato`). */
+            <div ref={contenutoChatRef} className="pb-3 pt-1">
               {messages.map((msg, i) => {
                 const prec = messages[i - 1];
                 const succ = messages[i + 1];

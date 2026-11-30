@@ -1,4 +1,5 @@
 import { FreccettaIcon } from "@/components/icons/uiIcons";
+import { SpuntaIcon } from "@/components/icons/uiIcons";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -9,7 +10,6 @@ import {
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Check } from "lucide-react";
 import { MappaIcon, OrologioIcon, InfoIcon } from "@/components/icons/uiIcons";
 import { annuncioScaduto } from "@/lib/scadenzaAnnunci";
 import { useUser } from "@/contexts/UserContext";
@@ -18,6 +18,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { timbra } from "@/lib/timbro";
 import { cn } from "@/lib/utils";
 import { getTagClasses } from "@/lib/tagColors";
 import { LocationMiniMap } from "./LocationMiniMap";
@@ -335,7 +336,7 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
         setHasApplied(true);
         // Invalidate applications cache for instant UI refresh
         await queryClient.invalidateQueries({ queryKey: ['applications'] });
-        toast.success('Candidatura inviata!', { duration: 1500 });
+        timbra('candidatura', 'Candidatura inviata');
         // Dopo la candidatura: «ti avvisiamo quando ti scelgono» (§28).
         chiediPermessoDopo('candidatura');
       }
@@ -455,7 +456,7 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
                 </Button>
               ) : hasApplied ? (
                 <Button size="lg" className={STATO_SPENTO} disabled>
-                  <Check className="w-5 h-5" />
+                  <SpuntaIcon className="w-5 h-5" />
                   Candidatura inviata
                 </Button>
               ) : scaduto ? (

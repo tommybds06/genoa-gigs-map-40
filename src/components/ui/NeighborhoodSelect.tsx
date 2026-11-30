@@ -1,7 +1,7 @@
 import { FreccettaIcon } from "@/components/icons/uiIcons";
+import { SpuntaIcon } from "@/components/icons/uiIcons";
 import { useMemo, useState } from "react";
 import { useTastiera } from "@/hooks/useTastiera";
-import { Check } from "lucide-react";
 import { GENOA_NEIGHBORHOODS } from "@/constants/geofencing";
 import { MappaIcon, SearchIcon } from "@/components/icons/uiIcons";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
@@ -154,7 +154,7 @@ export function NeighborhoodSelect({
                           )}
                         >
                           {n}
-                          {scelto && <Check className="h-5 w-5 shrink-0" />}
+                          {scelto && <SpuntaIcon className="h-5 w-5 shrink-0" />}
                         </button>
                       );
                     })}

@@ -107,7 +107,9 @@ export function EmployerJobsDrawer({
               le stesse per tutti) e la paga a destra, in colonna. Ordine: i
               potenziati pertinenti, poi chi corrisponde alla ricerca, poi gli
               altri, come nella lista di una zona. */}
-          <div className="flex-1 overflow-y-auto px-4 pb-6">
+          {/* `pt-2`: le card sono un po' storte (`card-tilt`) e la prima, a filo
+              dello scorrimento, perdeva l'angolo alto (29 novembre). */}
+          <div className="flex-1 overflow-y-auto px-4 pb-6 pt-2">
             <JobsList
               jobs={ordinaAnnunci(jobs, pertinenza)}
               loading={false}

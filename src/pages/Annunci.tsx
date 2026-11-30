@@ -1,11 +1,11 @@
 import { FreccettaIcon } from "@/components/icons/uiIcons";
+import { SpuntaIcon } from "@/components/icons/uiIcons";
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Header } from '@/components/layout/Header';
 import { useAuth } from '@/hooks/useAuth';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { supabase } from '@/integrations/supabase/client';
-import { Check } from 'lucide-react';
 import { PennaIcon, BidoneIcon, XIcon, AnnunciIcon, PiuIcon, OrologioIcon } from "@/components/icons/uiIcons";
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -450,7 +450,7 @@ const Annunci = () => {
                             <Ventose className="h-4 w-4" />
                           ) : (
                             <>
-                              <Check className="h-4 w-4" />
+                              <SpuntaIcon className="h-4 w-4" />
                               Accetta
                             </>
                           )}

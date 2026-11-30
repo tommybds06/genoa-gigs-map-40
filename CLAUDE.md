@@ -726,6 +726,19 @@ lavori sono tutti uguali, il generico se sono mischiati.
 ⚠️ Restano lucide in `MapPlaceholder.tsx`, che però si vede solo se il token
 Mapbox non arriva.
 
+**La SPUNTA (30 novembre)**: `SpuntaIcon` e `DoppiaSpuntaIcon` in
+`uiIcons.tsx`, dalla spunta della casella disegnata (`ui/checkbox`). Hanno
+preso il posto di `Check`/`CheckCircle`/`CheckCheck` di lucide in 9 punti
+(pillole di stato, «Candidatura inviata», Accetta, Assumi, Concludi, filtri,
+quartieri, opzioni dell'annuncio, menu a tendina, «letto» in chat). Tommaso:
+«non avevi setacciato…?» — a ottobre le avevo lasciate di proposito (§21,
+nessun disegno), ed era sbagliato lasciarle così in vista.
+⚠️ **Lucide rimaste, servono i disegni di Tommaso**: `Reply` e `Copy` (menu
+della pressione lunga su un messaggio, e il «rispondi» della bolla su
+desktop), `AlertTriangle` (posizione fuori Genova in `LocationPicker`),
+`GripVertical` (riordino foto). `Share` (BannerIphone, ChiediPermesso) resta
+quello di Apple di proposito, come i marchi Google e Apple.
+
 Aggiunte a ottobre: **`EuroIcon`** (in `uiIcons.tsx`) e le **tre puntine**
 della bacheca in `icons/puntine.tsx` (§16). Le puntine non sono mono: la testa
 è `currentColor`, l'**ago resta in inchiostro**. Poi **`SalvaIcon`** (il
@@ -1012,6 +1025,13 @@ di react-map-gl non lo dichiarano e il typecheck fallisce (successo due volte).
   classe. Il valore va scritto come proprietà: `[transition-duration:240ms]`,
   `[transition-timing-function:cubic-bezier(…)]`. L'avviso si vede con
   `npx tailwindcss -i src/index.css -o /dev/null`.
+- ⚠️ **L'HOVER APPICCICATO sul telefono.** Dopo un tocco l'elemento resta in
+  `:hover` finché non si tocca altrove. Il `variant="default"` del Button
+  aveva `hover:bg-primary/90`, e `theme.btnFilled` nel className cambiava il
+  fondo ma non l'hover: «Accetta» blu diventava ARANCIONE mentre caricava
+  (30 novembre). Ora `future.hoverOnlyWhenSupported` in `tailwind.config.ts`
+  (gli `hover:` solo dove c'è un puntatore) e l'hover del default è
+  `opacity-90`, che non cambia colore.
 - **Nel pannello browser con l'emulazione mobile i clic a coordinate
   sbagliano bersaglio** (il viewport emulato viene rimpicciolito per entrare
   nel pannello). Se un clic «non fa niente», riprovare senza emulazione prima
@@ -1820,9 +1840,12 @@ Rifatti in tre fasi, tutte e tre approvate.
   destra (280 ms, decelera) ed esce dallo stesso lato (200 ms, accelera).
   Animazione nativa: framer qui non anima gli ingressi (§12). Misurato: 390 →
   0 px in entrata, 0 → 339 in uscita, lista ancora lì sotto.
-- **Conversazione in fondo** (`mt-auto`), non in alto con mezzo schermo vuoto.
-  Si scorre in fondo anche quando l'ultimo messaggio NON parte, se no la riga
-  «Non inviato» restava sotto il bordo.
+- ~~Conversazione in fondo (`mt-auto`)~~ — dal 30 novembre la conversazione
+  parte dall'ALTO (Tommaso: «i messaggi quando la chat è vuota vengono
+  scritti in basso invece che in alto»). In fondo è WhatsApp e Telegram,
+  dall'alto iMessage; quando i messaggi riempiono lo schermo non cambia
+  niente. Si scorre in fondo anche quando l'ultimo messaggio NON parte, se no
+  la riga «Non inviato» restava sotto il bordo.
 
 ## Struttura
 - **Lista: righe piatte, non card**, divise dalla linea disegnata in versione
@@ -3483,6 +3506,102 @@ della paga di `testo_paga` identico a `testoPaga` in 110 combinazioni).
   (`avvisa_modifica_annuncio`, raggruppata se non letta). `crea_notifica`
   ridefinita IDENTICA a quella dell'11 novembre + una riga nel CASE.
 
-**Decisi, da fare:** Fase 3 «Stato candidature» come BUSTE con TIMBRO
-(prima una prova a 390 px); Fase 4 Segnala + Blocca + nascondi dopo 3
+**Decisi, da fare:** ~~Fase 3 «Stato candidature» come BUSTE con TIMBRO~~
+(fatta in un altro modo: §33); Fase 4 Segnala + Blocca + nascondi dopo 3
 segnalazioni + pagina di moderazione; Fase 5 privacy (dopo).
+
+---
+
+# 33. Le lettere e i timbri d'inchiostro — 29/30 novembre
+
+**La busta postale è stata BOCCIATA** (francobollo dentellato, annullo, timbro
+di gomma: «sembra una cartolina da viaggio»). Tommaso: «mi aspettavo uno
+schizzo d'inchiostro… inchiostro della penna e del polpo», e «lo stato a mo'
+di lettera, che se apri ti porta al profilo employer».
+
+## Gli schizzi
+Tre disegni di Tommaso (`brand/icone/inchiostro-{2,3,4}.svg` →
+`icons/inchiostro.ts`, la macchia + le gocce come tracciati separati). Per
+ognuno è misurato il **centro della macchia** e il raggio del cerchio che ci
+sta tutto dentro (~0,22 della larghezza): lì va l'icona, e si gira attorno a
+quel punto, non al centro della tavola (le gocce la sbilanciano).
+`ui/Schizzo.tsx`: disegno e rotazione dal SEME, colore `currentColor`.
+
+## Le candidature del worker (Lista → Candidature)
+`components/applications/LetteraCandidatura.tsx`, logica in
+`lib/statoCandidatura.ts` (con i test): lo stato conta anche l'annuncio (una
+`pending` su un annuncio scaduto è «Scaduto», non «In attesa» per sempre).
+- **`CartaCandidatura`**: tessera del mestiere, titolo, attività con foto e
+  segno, paga · zona, e lo STATO in Shinjo 18 accanto a un piccolo schizzo del
+  suo colore (verde «Ti ha scelto»/«Assunto», ocra «In attesa», terracotta
+  «Non scelto», grigio le chiuse). Sezioni: Ti hanno scelto, In attesa, Chiuse
+  (piegate dopo tre).
+- **`LetteraRisposta`**: quando l'attività RISPONDE (scelto / non scelto),
+  in cima («Ti hanno risposto») arriva una lettera piegata, sigillata con lo
+  schizzo nell'inchiostro bruno. L'esito si legge solo aprendola. Aperta: un
+  foglio con la PIEGA — carta intestata (tocco → profilo dell'attività), la
+  risposta con lo schizzo dell'esito, il lavoro, «Scrivi a …» se scelto.
+  - Apertura a scatti: il sigillo si crepa (le due metà si separano), la
+    falda si stacca e si alza verso chi guarda (`rotateX` sulla piega in
+    alto, con la sua OMBRA sulla carta sotto), quasi di taglio; dall'altra
+    parte scende la carta intestata, che posandosi rimbalza (−7°). Poi i due
+    pezzi diventano un foglio solo.
+  - ⚠️ Il mezzo sigillo che resta aveva il taglio dritto: da aperta sembrava
+    un errore di disegno. Nella lettera aperta non c'è.
+  - ⚠️ La falda e la carta intestata sono `CartaCard` con angoli diversi in
+    alto e in basso (`raggioBasso`, anche in `formaStampa`): la piega ha gli
+    angoli vivi, il bordo libero quelli della card.
+  - Una lettera per ogni risposta (chiave candidatura + stato), solo le
+    risposte degli ultimi 14 giorni (`GIORNI_LETTERA`).
+  - ⚠️ **PROVVISORIO: «aperta» sta in localStorage** (`lib/lettere.ts`), cioè
+    vale solo su quel telefono. Lettera approvata: serve una colonna
+    `applications.esito_visto_il` che il worker può scrivere
+    (`proteggi_candidatura` oggi gli lascia solo `is_reviewed`).
+- **«Accettato» o «Ti ha scelto»?** Il mio parere: tutti e due promettono più
+  di quello che è (a quel punto c'è solo la chat aperta, l'assunzione viene
+  dopo); proposto «Vuole conoscerti», bocciato («inquietante»). Restano «Ti ha
+  scelto» per il worker e «Accettato» nella pillola lato employer.
+
+## Il timbro al posto del toast
+`ui/Timbratore.tsx` (montato in App e nel banco) + `lib/timbro.ts`
+(`timbra(tipo, testo)`, un evento). Solo i momenti che contano: candidatura
+inviata (inchiostro arancio, aeroplanino), assunzione (blu, valigetta), cuore
+(blu, cuore — Tommaso: «meglio blu»). Gli altri avvisi restano toast.
+- Arriva a scatti: una goccia cade allungandosi, tocca e si schiaccia, la
+  macchia si allarga oltre e le gocce volano più lontane del loro posto
+  (sulla retta dal centro), rientra, si posa; l'icona per ultima. Resta un
+  secondo. Se ne va COLANDO: scivola giù sempre più veloce, si allunga,
+  escono due colature, sbiadisce.
+- ⚠️ La prima versione «compare e va» (una scala sola): bocciata.
+- ⚠️ Le colature erano bastoncini dritti allungati con `scaleY`: «una linea
+  dritta brutta». Ora sono gocce che colano (gambo storto + goccia,
+  `COLATURA`), che scorrono fuori da una finestra che parte da DENTRO la
+  macchia (il taglio dritto resta coperto dall'inchiostro).
+- Un alone di carta dietro: senza, sopra una lista o un modulo la scritta si
+  impastava col testo.
+- ⚠️ Con `steps(1, end)`, l'ULTIMA chiave arriva solo a fine animazione: una
+  posa messa lì dura un istante. Ogni posa da vedere va seguita da un'altra
+  chiave (l'ultima ripetuta, o lo stato naturale).
+
+## Come si guarda un'animazione a scatti
+Le pose sono ferme: si fotografano una per una. CDP
+`Animation.setPlaybackRate` a 0,05 (ogni posa ~1,7 s), e si scatta ogni volta
+che cambia la «firma» degli stili (transform, opacità, altezze) della zona.
+Poi un FLIPBOOK HTML che le ripassa a 83 ms l'una: è esattamente l'animazione
+(il registratore video di Playwright qui non è installato). Esempi in
+`atlante/2026-11-29-lettera/`.
+
+## Lo stesso giro (30 novembre)
+- **Il quartiere lo dice il PIN** (`lib/quartiere.ts`, test; migration
+  `20261130120000_quartiere_dalla_posizione.sql`, applicata: drizzle 0018).
+  Un'attività «Oregina» col pin ad Albaro usciva col filtro Oregina. Ora: il
+  quartiere il cui centro è più vicino, per annunci e profili degli
+  employer (trigger `quartiere_annuncio`, `quartiere_profilo`), e nell'app per
+  filtro ed etichette (`quartiereDi`). In Modifica profilo un employer col
+  pin vede il quartiere in sola lettura. App e database: stesso risultato su
+  403 punti. ⚠️ Vicino al confine fra due quartieri può prendere quello
+  accanto (centri, non poligoni).
+- Recensioni leggibili solo dagli iscritti (`20261129130000`, drizzle 0017).
+- Menu della chat che si apriva scorrendo (`MessageBubble`: niente pressione
+  lunga entro 250 ms da uno scorrimento; `MenuContestuale` si chiude se si
+  scorre); card in cima tagliata nei cassetti della mappa (`pt-2`).

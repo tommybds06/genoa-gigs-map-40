@@ -1,6 +1,9 @@
 import type { Config } from "tailwindcss";
 
 export default {
+  // `hover:` solo dove c'è un puntatore vero: sul telefono il tocco lasciava
+  // gli elementi in hover («appiccicato») finché non si toccava altrove.
+  future: { hoverOnlyWhenSupported: true },
   darkMode: ["class"],
   content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
   prefix: "",
