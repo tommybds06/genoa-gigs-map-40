@@ -27,6 +27,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           applicant_id: string
           created_at?: string
@@ -95,6 +96,7 @@ export type Database = {
           updated_at: string
           worker_id: string
         }
+        ComputedFields: never
         Insert: {
           application_id: string
           assunto_il?: string | null
@@ -178,6 +180,7 @@ export type Database = {
           nascosta_il: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           chat_id: string
           fissata_il?: string | null
@@ -218,6 +221,7 @@ export type Database = {
           updated_at: string
           worker_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           employer_id: string
@@ -302,6 +306,7 @@ export type Database = {
           chiave: string
           valore: string
         }
+        ComputedFields: never
         Insert: {
           chiave: string
           valore: string
@@ -323,6 +328,7 @@ export type Database = {
           usata_il: string
           utente_id: string
         }
+        ComputedFields: never
         Insert: {
           auth?: string | null
           creata_il?: string
@@ -390,6 +396,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           area_raggio?: number | null
           category?: string | null
@@ -485,6 +492,7 @@ export type Database = {
           reply_to_id: string | null
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           attachment_url?: string | null
           chat_id: string
@@ -545,6 +553,7 @@ export type Database = {
           creato_il: string
           utente_id: string
         }
+        ComputedFields: never
         Insert: {
           creato_il?: string
           utente_id: string
@@ -586,6 +595,7 @@ export type Database = {
           titolo: string
           utente_id: string
         }
+        ComputedFields: never
         Insert: {
           aggiornata_il?: string
           azione?: string | null
@@ -650,6 +660,7 @@ export type Database = {
           utente_id: string
           vicini: boolean
         }
+        ComputedFields: never
         Insert: {
           aggiornate_il?: string
           candidature?: boolean
@@ -709,6 +720,7 @@ export type Database = {
           username: string | null
           xp_points: number
         }
+        ComputedFields: never
         Insert: {
           address_text?: string | null
           area_raggio?: number | null
@@ -786,6 +798,7 @@ export type Database = {
           spostamento_nord_m: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           area_lat?: number | null
           area_lng?: number | null
@@ -830,6 +843,7 @@ export type Database = {
           lng: number
           nome: string
         }
+        ComputedFields: never
         Insert: {
           lat: number
           lng: number
@@ -853,6 +867,7 @@ export type Database = {
           rating: number
           worker_id: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -907,7 +922,7 @@ export type Database = {
       segnalazioni: {
         Row: {
           autore_id: string | null
-          copia: Json
+          copia: NonNullable<Json>
           creata_il: string
           decisa_il: string | null
           deciso_da: string | null
@@ -919,9 +934,10 @@ export type Database = {
           stato: string
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           autore_id?: string | null
-          copia?: Json
+          copia?: NonNullable<Json>
           creata_il?: string
           decisa_il?: string | null
           deciso_da?: string | null
@@ -935,7 +951,7 @@ export type Database = {
         }
         Update: {
           autore_id?: string | null
-          copia?: Json
+          copia?: NonNullable<Json>
           creata_il?: string
           decisa_il?: string | null
           deciso_da?: string | null
@@ -978,6 +994,7 @@ export type Database = {
           job_id: string
           viste: number
         }
+        ComputedFields: never
         Insert: {
           aggiornate_il?: string
           aperture?: number
@@ -1032,6 +1049,7 @@ export type Database = {
           worker_id: string | null
           worker_photos: string[] | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "chats_employer_id_fkey"
@@ -1070,6 +1088,7 @@ export type Database = {
           title: string | null
           viste: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -1079,8 +1098,15 @@ export type Database = {
         Args: { p_chat: string; p_job: string }
         Returns: undefined
       }
-      chiama_invio_notifiche: { Args: never; Returns: undefined }
-      chiudi_lavori_scaduti: { Args: never; Returns: number }
+      chat_da_cancellare: { Args: { p_utente: string }; Returns: string[] }
+      chiama_invio_notifiche: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      chiudi_lavori_scaduti: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       crea_notifica: {
         Args: {
           p_azione?: string
@@ -1112,14 +1138,18 @@ export type Database = {
       }
       motivo_segnalazione: { Args: { p_motivo: string }; Returns: string }
       nome_di: { Args: { p_utente: string }; Returns: string }
-      notifica_di_prova: { Args: never; Returns: string }
-      notifiche_a_orario: { Args: never; Returns: undefined }
+      notifica_di_prova: { Args: Record<PropertyKey, never>; Returns: string }
+      notifiche_a_orario: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       orario_silenzio: { Args: { t: string }; Returns: string }
       preferenza_notifiche: {
         Args: { p_categoria: string; p_utente: string }
         Returns: boolean
       }
-      prova_gratuita: { Args: never; Returns: boolean }
+      prova_gratuita: { Args: Record<PropertyKey, never>; Returns: boolean }
+      pulizia_dati: { Args: Record<PropertyKey, never>; Returns: Json }
       quartiere_vicino: {
         Args: { p_lat: number; p_lng: number }
         Returns: string
@@ -1143,7 +1173,7 @@ export type Database = {
         Args: { p_motivo: string }
         Returns: undefined
       }
-      sono_moderatore: { Args: never; Returns: boolean }
+      sono_moderatore: { Args: Record<PropertyKey, never>; Returns: boolean }
       testo_paga: {
         Args: { p_importo: number; p_lorda: boolean; p_tipo: string }
         Returns: string
