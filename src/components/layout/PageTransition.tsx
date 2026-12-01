@@ -151,7 +151,7 @@ export function PageTransition({ children, variant = "fade" }: PageTransitionPro
   }, [presente, isSlide]);
 
   return (
-    <div ref={rif} className={`absolute inset-0 bg-background flex flex-col ${isSlide ? "z-50" : "pb-16"}`}>
+    <div ref={rif} className={`absolute inset-0 bg-background flex flex-col pt-[env(safe-area-inset-top,0px)] ${isSlide ? "z-50" : "pb-16"}`}>
       {children}
     </div>
   );

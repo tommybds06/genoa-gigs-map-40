@@ -430,7 +430,7 @@ const Auth = () => {
   return (
     <div 
       className={cn(
-        "fixed inset-0 overflow-y-auto py-8 px-4 transition-colors duration-700 ease-in-out",
+        "fixed inset-0 overflow-y-auto px-4 pt-[calc(2rem+env(safe-area-inset-top,0px))] pb-[calc(2rem+env(safe-area-inset-bottom,0px))] transition-colors duration-700 ease-in-out",
         !isLogin && selectedRole ? currentTheme.bg : 'bg-background'
       )}
       style={{ 

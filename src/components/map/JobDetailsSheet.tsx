@@ -213,19 +213,44 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
   /* Dove finisce il CONTENUTO della scheda (dalla sua cima): stesso metodo
      della testa — ref a callback, ResizeObserver (la minimappa arriva dopo e
      allunga il contenuto), `offsetTop` relativo a DrawerContent. */
-  const [fondoContenuto, setFondoContenuto] = useState<number | null>(null);
+  const [altezzaContenuto, setAltezzaContenuto] = useState<number | null>(null);
   const osservatoreContenuto = useRef<ResizeObserver | null>(null);
   const refContenuto = useCallback((el: HTMLDivElement | null) => {
     osservatoreContenuto.current?.disconnect();
     osservatoreContenuto.current = null;
     if (!el) return;
-    const leggi = () => setFondoContenuto(el.offsetTop + el.offsetHeight);
+    const leggi = () => setAltezzaContenuto(el.offsetHeight);
     leggi();
     osservatoreContenuto.current = new ResizeObserver(leggi);
     osservatoreContenuto.current.observe(el);
   }, []);
 
-  const bassa = fondoTesta ?? RISERVA_PRIMA_DELLA_MISURA;
+  /* LA LINEETTA DELLA HOME (1° dicembre, §25.10). Sull'iPhone installato in
+     fondo allo schermo ci sono ~34 px riservati (`safe-area-inset-bottom`).
+     A scheda BASSA il bottone deve starne sopra: sotto la testa c'è uno
+     spazio alto così. A scheda ALTA quello spazio non serve più, e restava
+     come un buco fra il bottone e «chi lo offre», allungando il contenuto
+     di 34 px: un annuncio che su Android entrava, sull'iPhone scorreva
+     (Tommaso). Ora lo spazio si chiude quando la scheda sale (`alta`), con
+     la curva di vaul; gli agganci si calcolano già a spazio chiuso per
+     l'alto e aperto per il basso, così non cambiano durante l'animazione.
+     La misura la dà una sonda alta quanto il riquadro (0 su Android). */
+  const [margineBasso, setMargineBasso] = useState(0);
+  const osservatoreSonda = useRef<ResizeObserver | null>(null);
+  const refSonda = useCallback((el: HTMLSpanElement | null) => {
+    osservatoreSonda.current?.disconnect();
+    osservatoreSonda.current = null;
+    if (!el) return;
+    const leggi = () => setMargineBasso(el.offsetHeight);
+    leggi();
+    osservatoreSonda.current = new ResizeObserver(leggi);
+    osservatoreSonda.current.observe(el);
+  }, []);
+
+  const bassa = (fondoTesta ?? RISERVA_PRIMA_DELLA_MISURA) + margineBasso;
+  /* Dove finisce il contenuto a scheda ALTA: subito sotto la testa, perché
+     lo spazio della lineetta lì è chiuso. */
+  const fondoContenuto = fondoTesta != null && altezzaContenuto != null ? fondoTesta + altezzaContenuto : null;
   const altezzaScheda = typeof window === "undefined" ? 0 : window.innerHeight * ALTEZZA_SCHEDA;
   const contenutoCorto = fondoContenuto != null && fondoContenuto < altezzaScheda && fondoContenuto > bassa;
   /* ⚠️ Lo STESSO array finché i valori non cambiano (Tommaso, 24 ottobre:
@@ -452,7 +477,7 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
                 `size="lg"` invece di `h-14 rounded-xl shadow-material-md`
                 scritto a mano: è la size che accende la sagoma disegnata (vedi
                 compoundVariants in ui/button.tsx). */}
-            <div className="pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+            <div className="pt-3 pb-6">
               {isEmployer ? (
                 <div className="flex items-center justify-center gap-2 py-3 text-muted-foreground">
                   <InfoIcon className="w-[18px] h-[18px] shrink-0" />
@@ -509,12 +534,21 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
             </div>
           </div>
 
+          {/* Lo spazio della lineetta della Home: aperto a scheda bassa,
+              chiuso quando sale (vedi `margineBasso`). */}
+          <span ref={refSonda} aria-hidden className="pointer-events-none invisible absolute left-0 top-0 w-0 h-[env(safe-area-inset-bottom,0px)]" />
+          <div
+            aria-hidden
+            className="shrink-0 motion-safe:[transition:height_500ms_cubic-bezier(0.32,0.72,0,1)]"
+            style={{ height: alta ? 0 : margineBasso }}
+          />
+
           {/* ---- IL RESTO: scorre ---- */}
           <div className="flex-1 min-h-0 overflow-y-auto px-4">
             {/* Un contenitore solo, per misurare dove finisce il contenuto
                 (vedi `fondoContenuto`). Il fondo ha l'aria e la safe area,
                 così l'ultima riga non tocca il bordo. */}
-            <div ref={refContenuto} className="pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+            <div ref={refContenuto} className="pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]">
             {/* 2. CHI LO OFFRE — una riga, non un blocco.
                    Nessuna superficie sotto: le divisorie sopra e sotto la
                    delimitano gia', e una campitura in piu' su una schermata di

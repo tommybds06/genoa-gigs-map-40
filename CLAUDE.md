@@ -1042,6 +1042,23 @@ di react-map-gl non lo dichiarano e il typecheck fallisce (successo due volte).
   sbagliano bersaglio** (il viewport emulato viene rimpicciolito per entrare
   nel pannello). Se un clic «non fa niente», riprovare senza emulazione prima
   di cercare il bug nel codice.
+- ⚠️ **Il simulatore iOS NON si usa più di serie** (Tommaso, 1° dicembre:
+  «l'ho arrestato perché andava male, preferivo come stavamo lavorando
+  prima, ci perdevi troppo tempo»). Si lavora come prima: banco in Chrome
+  (per il riquadro sicuro dell'iPhone basta
+  `Emulation.setSafeAreaInsetsOverride`, §25.10) e il suo telefono
+  sull'indirizzo pubblicato. Il simulatore solo se lo chiede lui. Gli
+  appunti qui sotto restano per quel caso.
+- **Il SIMULATORE iOS (dal 1° dicembre, Xcode, iPhone 17)**: è il vero
+  WebKit, quindi il posto per ciò che su iPhone esce diverso (riquadro
+  sicuro, maschere, date, tastiera); NON per la fluidità (gira sul
+  processore del Mac). Server acceso (`.claude/launch.json`, «politask»),
+  poi `http://127.0.0.1:8080` — «localhost» senza porta non risponde. Se
+  `open_url` lascia lo schermo nero: tasto Home e di nuovo. Il testo dal Mac
+  non entra (niente incolla): si scrive toccando i tasti. Installata dalla
+  schermata Home è l'unico modo di vedere la barra di stato sopra la pagina
+  (§25.10). Nel simulatore ci sono due icone: «Politask» (l'app vera) e
+  «Banco» (il banco: si apre solo a banco montato).
 
 ---
 
@@ -2477,8 +2494,36 @@ bordo con lo stesso tratto. **`ui/FotoStampata.tsx`** + `lib/formaStampa.ts`.
   tratteggiata). Su tutte il pezzo lungo in alto al centro.
 - ⚠️ Modifica profilo: la X per togliere una foto era `opacity-0
   group-hover:opacity-100`, cioè sul telefono non si vedeva. Ora è sempre
-  visibile. (Il riordino col trascinamento è HTML5 drag and drop, che sul
-  telefono non va: da rifare con i tocchi, se serve.)
+  visibile.
+- **IL RIORDINO COL DITO (1° dicembre)** — `PhotoGalleryManager` (Modifica
+  profilo e configurazione), conti in `lib/riordino.ts` con i test.
+  Tommaso: «c'è scritto trascina per riordinare ma non te lo fa fare… è
+  come spiccicarla da un punto per attaccarla in un altro». Era il drag and
+  drop HTML5: col dito non esiste.
+  - Tieni premuto 350 ms → la stampa SI STACCA a scatti (si alza, si
+    inclina dal lato da cui la tieni, ombra lunga: `[data-staccata]` in
+    `index.css`); segue il dito liscia; le altre si fanno da parte in tre
+    pose; lasciata scivola al posto e SI RIATTACCA (pose da puntina). Col
+    mouse niente attesa. Su Android una vibrazione da 8 ms.
+  - Il dito che si muove PRIMA dei 350 ms scorre la pagina. Staccata, lo
+    scorrimento si ferma: `touchmove` NON passivo, a mano, sulla GRIGLIA
+    (sulla finestra farebbe aspettare il codice a ogni scorrimento).
+  - Vicino al bordo dell'area che scorre la pagina scorre da sola, ma solo
+    finché c'è griglia da raggiungere (se no correva fino in fondo al
+    modulo, oltre la griglia).
+  - Niente ridisegni durante il gesto: `translate`/`scale`/`rotate` negli
+    stili; l'ordine si scrive alla fine e gli stili si azzerano nello
+    stesso commit (`useLayoutEffect`). `-webkit-touch-callout: none` e
+    `contextmenu` fermato: la pressione lunga su un'immagine apre il menu
+    del telefono.
+  - Provato col tocco vero (CDP) in Modifica profilo e configurazione:
+    0→4, ultima→prima («Foto profilo» la segue), colpo veloce = scorre,
+    tenuta e lasciata = torna, scorrimento automatico su e giù; processore
+    4× più lento: 105 fotogrammi, il più lungo 16,8 ms. Col codice vecchio
+    la prova fallisce (ordine invariato). Poi sul simulatore iPhone.
+  - ⚠️ Sul banco le foto finte NEL SETTER di `window.__db`: StrictMode lo
+    chiama due volte, quindi il ritocco dev'essere idempotente (la prima
+    versione al secondo giro produceva `undefined#0`: foto rotte).
 - ⚠️ Galleria: il `DialogContent` di shadcn aggiunge sempre la sua X, e la
   galleria ne disegnava un'altra: se ne vedevano due sovrapposte. Ora
   `DialogContent` ha `senzaChiudi`.
@@ -2961,6 +3006,91 @@ come se si andasse avanti. Ora, come nelle app native:
 - Misura: `requestAnimationFrame` che registra a ogni fotogramma la
   posizione delle pagine e quanta larghezza non è coperta da nessun
   dettaglio; la versione vecchia la faceva fallire (184–186 px).
+
+## 10. La barra di stato dell'iPhone (1° dicembre) — il riquadro sicuro
+
+Tommaso, dall'app INSTALLATA sul simulatore (iPhone 17): l'accesso si apriva
+col logo sotto l'isola. Su Pixel e in DevTools non succede: lì
+`env(safe-area-inset-top)` vale 0. Sull'iPhone installato (e con Despia,
+stesso WebKit) vale ~62 sopra e 34 sotto, perché `index.html` ha
+`viewport-fit=cover` + `black-translucent`: la pagina va SOTTO la barra.
+- Prima c'era un `.safe-area-wrapper` attorno all'app (padding tutto
+  intorno): spingeva giù `MainLayout`, alto `100dvh`, che così sforava in
+  basso di 62 px (fondo delle pagine irraggiungibile), e non valeva per gli
+  strati `fixed`, che finivano sotto l'isola. Tolto.
+- **Ora il margine alto lo mettono i due contenitori delle pagine**:
+  `Schede` e `PageTransition` (`pt-[env(safe-area-inset-top,0px)]`). Le
+  pagine dentro non fanno niente: `pt-8` resta 32 px SOTTO la barra.
+- **Gli strati `fixed inset-0` si arrangiano da soli**: accesso, chat
+  aperta, crea annuncio, opzioni → `pt-[env(…)]` (l'accesso `calc(2rem+…)`).
+  Uno strato nuovo così deve farlo anche lui.
+- ⚠️ **Mai `min-h-screen` su una pagina dentro i contenitori**: è 100vh,
+  più alta dello spazio sotto la barra → sfora in basso. Impostazioni,
+  Modifica profilo, Profilo pubblico ora sono `flex min-h-0 flex-1
+  flex-col`.
+- **Il fondo**: la barra delle schede cresce di `max(inset, 8px)` (era già
+  così); `Schede` riserva `4rem + max(inset, .5rem) − .5rem`: identico a
+  prima su Android, +26 px sull'iPhone. Le pulsantiere fisse in fondo
+  (configurazione, crea annuncio) ora hanno `pb-[max(1rem,env(…))]` come
+  Modifica profilo e Opzioni, e il contenuto sopra riserva la differenza
+  (`calc(Xrem + max(inset,1rem) − 1rem)`): identico a prima su Android.
+- **Configurazione**: il riquadro colorato in cima va SOTTO la barra di stato
+  (`mt-[calc(env(…)*-1)]` sul contenitore, `pt-[calc(2rem+env(…))]` sul
+  riquadro): una striscia di carta sopra un blocco blu sembrava un errore.
+- ⚠️ `-mt-[env(…)]` Tailwind NON lo genera: `mt-[calc(env(…)*-1)]`.
+- **Profilo pubblico** ha una SUA barra in basso (`<BottomNav />` dentro la
+  pagina, a z-50): il `pb-20` non bastava più sull'iPhone e «Segnala il
+  profilo» finiva sotto. Stesso conto di `Schede` (`5rem + max(…) − .5rem`).
+  ⚠️ La misura l'aveva SEGNALATO e io l'avevo scartato come falso allarme
+  («la pagina sta sopra la barra»): non era vero. Ora la prova guarda con
+  `elementFromPoint` chi sta davvero sopra, e l'ho rivista fallire col
+  codice vecchio prima di fidarmi.
+- **Scheda annuncio**: lo spazio sotto «Candidati» per la lineetta (34 px)
+  serve solo a scheda BASSA; a scheda alta era un buco fra il bottone e chi
+  offre, e allungava il contenuto. Un annuncio che su Android si fermava
+  senza scorrere, sull'iPhone scorreva (Tommaso). Ora è un distanziatore
+  che si chiude quando la scheda sale (`alta`), con la curva di vaul;
+  basso = testa + lineetta, alto = testa + contenuto (spazio chiuso), così
+  gli agganci non cambiano durante l'animazione. In fondo al contenuto
+  `max(1.5rem, lineetta)`, non più la somma. Misurato: sotto il bottone 24
+  px su tutti e due; un annuncio corto si ferma dove finisce (0 px di
+  vuoto, non scorre) sia con la barra sia senza; quelli lunghi scorrono
+  sull'iPhone solo 10 px più che su Android (erano 68).
+- **La prova**: in Chrome `Emulation.setSafeAreaInsetsOverride` (CDP) finge
+  la barra (62/34) sul banco; lo script misura cosa resta sotto la barra di
+  stato, sotto la barra delle schede o della pulsantiera a fine corsa, e se
+  la pagina intera scorre. 14 schermate, con e senza barra: tutto a zero.
+  Poi sul simulatore vero: il banco installato come app (servono in
+  `guida.html` le due meta `apple-mobile-web-app-*` e il salto dello
+  splash in `sessionStorage`, aggiunti a mano: `banco.sh giu` li butta).
+
+## 11. La griglia delle testate (1° dicembre)
+
+Tommaso: «il logo in Messaggi e Profilo è qualche pixel più a sinistra…
+controlla bene gli allineamenti in tutte le pagine». Messaggi e Profilo
+avevano una testata COPIATA a mano (logo `-ml-1`, niente margine sotto la
+riga); misurate tutte le pagine nei due ruoli, le regole ora sono:
+- **Margine laterale 16 px ovunque** (`px-4`). Crea annuncio, Opzioni e il
+  contenuto della Configurazione erano a 24 (`px-6`), con la pulsantiera in
+  fondo a 16: due margini nella stessa pagina.
+- **Schede** (Mappa, Lista, Annunci, Messaggi, Profilo, profilo pubblico):
+  SOLO `layout/Header` (la rotellina del Profilo è `azioni`). Il DISEGNO del
+  logo comincia a 16 (`-ml-0.5`: nel file c'è ~1,7 px vuoto a sinistra; era
+  a 17,7 nelle schede e a 13,7 in Messaggi/Profilo); riga da 32, alta 56,
+  centro a 60; il contenuto parte a 112 senza altro margine (la ricerca
+  della Mappa aveva `pt-2`, Messaggi `pt-2`). Il Profilo ha `pt-5`: lo
+  scotch e il post-it sporgono ~17 px sopra la prima card, e `main` (che
+  scorre) li TAGLIA se non c'è posto (provato a `pt-3`: tagliati).
+- **Dettagli** (Impostazioni, Notifiche, Modifica profilo, Moderazione,
+  Crea annuncio, Opzioni, chat): la freccia (tessera 48) a 16 × 32, centro
+  a 56; titolo a 76. Modifica profilo aveva `pt-4` (freccia 16 px più in
+  alto), Impostazioni il logo da 56 accanto alla freccia che allungava la
+  riga (freccia 4 px più in basso): ora il logo ha `-my-1`.
+- Le pulsantiere fisse in fondo hanno `z-20`: il post-it della
+  configurazione (`z-10`) scorrendo ci passava SOPRA.
+- La prova (`allinea.mjs` nella sessione): inchiostro del logo letto da un
+  canvas, icone dai tracciati, primo contenuto sotto la testata; con le
+  linee guida a 16 e 112 sovrapposte agli scatti.
 
 ## 8. L'uscita che non usciva (15 novembre) — `lib/uscita.ts`
 

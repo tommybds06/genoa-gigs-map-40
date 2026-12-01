@@ -75,7 +75,7 @@ export function GalleryDialog({
             type="button"
             onClick={onClose}
             aria-label="Chiudi"
-            className={`${COMANDO} right-4 top-[max(1rem,env(safe-area-inset-top))]`}
+            className={`${COMANDO} right-4 top-[calc(1rem+env(safe-area-inset-top,0px))]`}
           >
             <XIcon className="h-4 w-4" />
           </button>

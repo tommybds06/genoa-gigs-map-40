@@ -176,10 +176,10 @@ const Onboarding = () => {
     // `overflow-hidden` sul contenitore, quindi una pagina piu' alta dello
     // schermo veniva TAGLIATA invece che scorrere — e il bottone in fondo
     // diventava irraggiungibile.
-    <div className="h-full overflow-y-auto bg-background">
+    <div className="mt-[calc(env(safe-area-inset-top,0px)*-1)] h-[calc(100%+env(safe-area-inset-top,0px))] overflow-y-auto bg-background">
       {/* Header */}
       {/* Il bordo basso è tagliato a mano (IntestazioneAMano, 24 ottobre). */}
-      <IntestazioneAMano className={`${headerBgClass} ${headerTextClass} px-6 pb-9 pt-8 text-center`}>
+      <IntestazioneAMano className={`${headerBgClass} ${headerTextClass} px-6 pb-9 pt-[calc(2rem+env(safe-area-inset-top,0px))] text-center`}>
         <h1 className="text-2xl font-bold">
           {isEmployer ? testi.titoloConfigura : 'Completa il tuo profilo'}
         </h1>
@@ -198,7 +198,7 @@ const Onboarding = () => {
       {/* In fondo 16 px fra l'ultima sezione e la pulsantiera fissa, come in
           Profilo e Modifica profilo (30 novembre: con `pb-24` restavano 72 px
           vuoti, «uno spazietto», Tommaso). Misurato sul banco a 390 px. */}
-      <div className="px-6 py-6 space-y-8 pb-10">
+      <div className="px-4 py-6 space-y-8 pb-[calc(2.5rem+max(env(safe-area-inset-bottom,0px),1rem)-1rem)]">
         {/* Section A: Chi sei / Descrizione attività */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 text-lg font-semibold">
@@ -435,7 +435,7 @@ const Onboarding = () => {
       </div>
 
       {/* Fixed Footer */}
-      <div className="linea-a-cavallo-sottile fixed bottom-0 left-0 right-0 bg-background p-4">
+      <div className="linea-a-cavallo-sottile fixed bottom-0 left-0 right-0 z-20 bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
         <Button
           onClick={handleComplete}
           disabled={loading}

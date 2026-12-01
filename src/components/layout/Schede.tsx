@@ -354,7 +354,7 @@ const Pannello = memo(function Pannello({
 
   return (
     <div
-      className="absolute inset-0 flex flex-col bg-background pb-16"
+      className="absolute inset-0 flex flex-col bg-background pt-[env(safe-area-inset-top,0px)] pb-[calc(4rem+max(env(safe-area-inset-bottom,0px),0.5rem)-0.5rem)]"
       aria-hidden={visibile ? undefined : true}
       // Fuori vista non si raggiunge col tab della tastiera né coi lettori.
       {...(visibile ? {} : { inert: "" })}

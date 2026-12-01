@@ -1,7 +1,7 @@
 // ChevronLeft/Right rimossi: erano le frecce sul carosello foto, che su mobile
 // coprivano la foto per un gesto che si fa gia' con lo swipe. Restano i pallini.
 import { LinkSocial } from "@/components/profile/LinkSocial";
-import { Campanella } from "@/components/notifiche/Campanella";
+import { Header } from "@/components/layout/Header";
 import { Foglietto } from "@/components/ui/Foglietto";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -9,7 +9,6 @@ import { NomeConSegno } from "@/components/ui/SegnoVerificato";
 import { RecensioniRicevute } from "@/components/reviews/RecensioniRicevute";
 import { mediaRecensioni, useRecensioniRicevute } from "@/hooks/useRecensioni";
 import { PilaPolaroid } from "@/components/profile/PilaPolaroid";
-import { srcLogo } from "@/lib/gerarchia";
 import { SalvaIcon } from "@/components/icons/uiIcons";
 import { SchedaSegnala } from "@/components/segnala/SchedaSegnala";
 import { ImpostazioniIcon, ProfiloIcon, CuoreIcon, InfoIcon, StellaIcon, MappaIcon } from "@/components/icons/uiIcons";
@@ -99,16 +98,9 @@ const Profilo = () => {
   return (
      <div className="h-full">
        <div className="flex flex-col h-full bg-background">
-         {/* Header */}
-         <header className="sticky top-0 z-40 bg-background px-4 pt-8 pb-3">
-           <div className="flex items-center justify-between">
-             <img
-               src={srcLogo(isEmployer)}
-               alt="Politask"
-               className="h-14 w-auto -ml-1"
-             />
-             <div className="-mr-2 flex items-center">
-             <Campanella />
+         {/* La testata di tutte le schede (layout/Header), con la rotellina. */}
+         <Header
+           azioni={
              <button
                onClick={() => navigate("/settings")}
                aria-label="Impostazioni"
@@ -116,15 +108,14 @@ const Profilo = () => {
              >
                <ImpostazioniIcon className={`w-7 h-7 ${isEmployer ? "text-employer" : "text-primary"}`} />
              </button>
-             </div>
-           </div>
-         </header>
+           }
+         />
 
-         <main className="flex-1 px-4 py-4 pb-4 overflow-y-auto">
+         <main className="flex-1 px-4 pt-5 pb-4 overflow-y-auto">
         {/* Le foto: una pila di Polaroid (profile/PilaPolaroid), i pallini
             nel margine basso di ogni stampa come la scritta di una Polaroid. */}
         {profile?.photos && profile.photos.length > 0 && (
-          <div className="mb-6 mt-2">
+          <div className="mb-6">
             {/* Una PILA di Polaroid che si sfoglia (19 novembre): ogni foto è
                 una stampa sua, non un'immagine che scorre in una cornice. */}
             <PilaPolaroid

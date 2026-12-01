@@ -160,7 +160,7 @@ const App = () => (
     <AuthProvider>
       <UserProvider>
          <TooltipProvider>
-           <div className="safe-area-wrapper min-h-screen min-h-[100dvh]">
+           <div className="min-h-screen min-h-[100dvh]">
              <Toaster />
              <Sonner />
             <Timbratore />

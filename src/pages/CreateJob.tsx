@@ -173,7 +173,7 @@ const CreateJob = () => {
   }
   if (idModifica && (isError || !riga)) {
     return (
-      <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-background px-6 text-center">
+      <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-background px-6 pt-[env(safe-area-inset-top,0px)] text-center">
         <p className="titolo-vuoto">Annuncio non trovato</p>
         <Button variant="outline" onClick={() => navigate(-1)}>Torna indietro</Button>
       </div>
@@ -425,13 +425,13 @@ function ModuloAnnuncio({ annuncio }: { annuncio: AnnuncioDaModificare | null })
 
   return (
     <div 
-      className="fixed inset-0 bg-background overflow-y-auto"
+      className="fixed inset-0 bg-background overflow-y-auto pt-[env(safe-area-inset-top,0px)]"
       style={{ touchAction: 'pan-y', WebkitOverflowScrolling: 'touch' }}
     >
       {/* Header — era un blocco blu pieno che si interrompeva di netto sulla
           carta: l'unica schermata dell'app fatta cosi'. Ora e' carta come le
           altre, e il colore del ruolo resta sulla freccia e sul bordo. */}
-      <div className="linea-sotto-sottile bg-background px-6 pt-8 pb-4">
+      <div className="linea-sotto-sottile bg-background px-4 pt-8 pb-4">
         <div className="flex items-center gap-3 mb-1">
           <TesseraIndietro onClick={() => navigate(-1)} />
           <h1 className="titolo-sezione">{annuncio ? 'Modifica annuncio' : 'Crea annuncio'}</h1>
@@ -445,7 +445,7 @@ function ModuloAnnuncio({ annuncio }: { annuncio: AnnuncioDaModificare | null })
         </p>
       </div>
 
-      <div className="px-6 py-6 space-y-6 pb-32">
+      <div className="px-4 py-6 space-y-6 pb-[calc(8rem+max(env(safe-area-inset-bottom,0px),1rem)-1rem)]">
         {/* Title */}
         <Bloccabile bloccato={bloccato}>
         <div className="space-y-2">
@@ -656,7 +656,7 @@ function ModuloAnnuncio({ annuncio }: { annuncio: AnnuncioDaModificare | null })
 
       {/* Fixed Footer — le opzioni e la pubblicazione sono nella pagina
           dopo (OpzioniAnnuncio). */}
-      <div className="linea-a-cavallo-sottile fixed bottom-0 left-0 right-0 bg-background p-4">
+      <div className="linea-a-cavallo-sottile fixed bottom-0 left-0 right-0 z-20 bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
         <Button
           onClick={annuncio ? salva : prosegui}
           disabled={salvando}

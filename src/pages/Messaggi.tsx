@@ -1,8 +1,7 @@
 import { CopiaIcon, FreccettaIcon, RispondiIcon, SegnalaIcon, SpuntaIcon } from "@/components/icons/uiIcons";
 import { SchedaSegnala } from "@/components/segnala/SchedaSegnala";
 import { Fragment, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { srcLogo } from "@/lib/gerarchia";
-import { Campanella } from "@/components/notifiche/Campanella";
+import { Header } from "@/components/layout/Header";
 import { impostaChatAperta, segnaLetteDellaChat } from "@/lib/notifiche/notifiche";
 import { InvioIcon, ImmaginiIcon, MessaggiIcon, DocumentoIcon, XIcon } from "@/components/icons/uiIcons";
 import { useAppTheme } from "@/hooks/useAppTheme";
@@ -818,7 +817,7 @@ const Messaggi = () => {
         // Dentro la chat il trascinamento orizzontale non cambia scheda
         // (layout/Schede.tsx).
         data-senza-swipe-tab
-        className="fixed inset-0 z-50 flex flex-col bg-background"
+        className="fixed inset-0 z-50 flex flex-col bg-background pt-[env(safe-area-inset-top,0px)]"
         style={{ height: '100dvh' }}
       >
         {/* LA TESTATA (15 novembre). Tommaso: «la lente piccolina e grigia,
@@ -1387,19 +1386,11 @@ const Messaggi = () => {
     <>
      <div className="h-full">
        <div className="flex flex-col h-full bg-background">
-         {/* Simple Header with safe area */}
-         <header className="sticky top-0 z-40 bg-background px-4 pt-8 pb-3">
-           <div className="flex items-center justify-between">
-             <img
-               src={srcLogo(isEmployer)}
-               alt="Politask"
-               className="h-14 w-auto -ml-1"
-             />
-             <Campanella className="-mr-2" />
-           </div>
-         </header>
- 
-         <main className="flex-1 px-4 pt-2 pb-4 overflow-y-auto">
+         {/* La testata di tutte le schede (layout/Header): il contenuto
+             parte subito sotto, come in Lista. */}
+         <Header />
+
+         <main className="flex-1 px-4 pb-4 overflow-y-auto">
            <Tabs value={vista} onValueChange={cambiaVista} className="w-full">
                {/* Stesse schede di Lista («Esplora | Candidature»): chi le ha
                    usate là sa già come funzionano. */}

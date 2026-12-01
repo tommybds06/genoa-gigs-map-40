@@ -175,20 +175,20 @@ const EditProfile = () => {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
+    <div className="flex min-h-0 flex-1 flex-col bg-background">
       {/* Header */}
       {/* ⚠️ NIENTE `safe-top` qui — e' gia' tornato due volte e schiaccia la
-          pagina. `.safe-top` imposta `padding-top: env(safe-area-inset-top)`,
-          che nel browser vale 0 e, arrivando dopo nel CSS compilato, ANNULLA
-          il `pt-4`. La forma sotto tiene entrambe le cose: almeno 1rem, di piu'
-          se il dispositivo ha una tacca. */}
-      <header className="sticky top-0 z-40 bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 linea-sotto-sottile">
+          pagina: imposta `padding-top: env(safe-area-inset-top)`, che nel
+          browser vale 0 e, arrivando dopo nel CSS compilato, ANNULLA il
+          `pt-4`. La barra di stato dell'iPhone la lascia gia' fuori
+          `PageTransition` (1 dicembre, §25.10): qui solo il margine. */}
+      <header className="sticky top-0 z-40 bg-background px-4 pt-8 pb-3 linea-sotto-sottile">
         <div className="flex items-center gap-3">
           <TesseraIndietro onClick={handleBack} />
           <h1 className="text-xl font-bold text-foreground">Modifica profilo</h1>
         </div>
       </header>
-      <main className="flex-1 px-4 py-6 pb-24 overflow-y-auto">
+      <main className="flex-1 px-4 py-6 pb-[calc(6rem+max(env(safe-area-inset-bottom,0px),1rem)-1rem)] overflow-y-auto">
         {/* Photo Gallery Section */}
         <div className="mb-6">
           {user?.id && (
@@ -406,7 +406,7 @@ const EditProfile = () => {
           regola di §5. `theme.btnFilled` porta fondo e testo in coppia, e
           `size="lg"` accende la sagoma disegnata. Niente `safe-bottom`, che
           azzera il padding dove l'inset vale 0 (§15). */}
-      <div className="fixed bottom-0 left-0 right-0 bg-background px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="fixed bottom-0 left-0 right-0 z-20 bg-background px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <Button
           onClick={handleSave}
           disabled={isSaving}

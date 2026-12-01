@@ -87,9 +87,9 @@ const PublicProfile = () => {
 
   if (loading) {
     return (
-      <div className="flex flex-col min-h-screen bg-background">
+      <div className="flex min-h-0 flex-1 flex-col bg-background">
         <Header showSearch={false} campanella={false} />
-        <main className="flex-1 pb-20 px-4">
+        <main className="flex-1 pb-[calc(5rem+max(env(safe-area-inset-bottom,0px),0.5rem)-0.5rem)] px-4">
           <div className="py-4 space-y-6">
             {/* Loading skeleton */}
             <div className="flex justify-center">
@@ -112,7 +112,7 @@ const PublicProfile = () => {
   // il suo profilo non ha più niente da mostrare.
   if (!profile || profile.eliminato_il) {
     return (
-      <div className="flex flex-col min-h-screen bg-background">
+      <div className="flex min-h-0 flex-1 flex-col bg-background">
         <Header showSearch={false} campanella={false} />
         <main className="flex-1 flex items-center justify-center px-4">
           <div className="text-center">
@@ -152,10 +152,10 @@ const PublicProfile = () => {
         : null;
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
+    <div className="flex min-h-0 flex-1 flex-col bg-background">
       <Header showSearch={false} campanella={false} />
 
-      <main className="flex-1 pb-20 overflow-y-auto">
+      <main className="flex-1 pb-[calc(5rem+max(env(safe-area-inset-bottom,0px),0.5rem)-0.5rem)] overflow-y-auto">
         {/* Back Button */}
         <div className="px-4 py-2">
           <TesseraIndietro onClick={() => navigate(-1)} />
