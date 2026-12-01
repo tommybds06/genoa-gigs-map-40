@@ -173,7 +173,7 @@ const OpzioniAnnuncio = () => {
   return (
     <div className="fixed inset-0 overflow-y-auto bg-background pt-[env(safe-area-inset-top,0px)]" style={{ touchAction: 'pan-y' }}>
       <div className="linea-sotto-sottile bg-background px-4 pb-4 pt-8">
-        <div className="mb-1 flex items-center gap-3">
+        <div className="mb-1 flex min-h-14 items-center gap-3">
           <TesseraIndietro onClick={() => navigate(-1)} />
           <h1 className="titolo-sezione">Prima di pubblicare</h1>
         </div>

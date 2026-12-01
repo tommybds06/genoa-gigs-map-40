@@ -833,7 +833,7 @@ const Messaggi = () => {
             la persona, con la sua azione. Prima stavano tutti in una riga, e
             al titolo restavano ~120 px («cameriere per sab…»). */}
         <header className="shrink-0 bg-background px-4 pb-2 pt-8">
-          <div className="flex items-center gap-3">
+          <div className="flex min-h-14 items-center gap-3">
             <TesseraIndietro onClick={chiudiChat} />
             <button
               type="button"

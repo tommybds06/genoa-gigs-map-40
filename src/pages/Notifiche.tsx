@@ -61,7 +61,7 @@ const Notifiche = () => {
   return (
     <div className="flex h-full flex-col bg-background">
       <header className="sticky top-0 z-40 bg-background px-4 pb-3 pt-8">
-        <div className="flex items-center gap-3">
+        <div className="flex min-h-14 items-center gap-3">
           <TesseraIndietro onClick={() => navigate(-1)} />
           <h1 className="titolo-sezione min-w-0 flex-1 truncate text-2xl">Notifiche</h1>
         </div>

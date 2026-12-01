@@ -80,15 +80,15 @@ const Settings = () => {
     <div className="flex min-h-0 flex-1 flex-col bg-background">
       {/* Header */}
       <header className="linea-sotto-sottile sticky top-0 z-40 bg-background px-4 pt-8 pb-3">
-        <div className="flex items-center gap-3">
+        <div className="flex min-h-14 items-center gap-3">
           <TesseraIndietro onClick={handleBack} />
-          {/* `-my-1`: il logo (56) non deve allungare la riga oltre la
-              freccia (48), se no la freccia scende di 4 px rispetto a tutte
-              le altre pagine di dettaglio (§25.11). */}
+          {/* Il logo alla stessa altezza che ha in Profilo, da cui si arriva:
+              la riga è alta 56 in tutte le pagine (§25.11). `-ml-0.5` come
+              in Header: il disegno comincia dove comincerebbe un titolo. */}
           <img
             src={srcLogo(isEmployer)}
             alt="Politask"
-            className="-my-1 h-14 w-auto"
+            className="-ml-0.5 h-14 w-auto"
           />
         </div>
       </header>

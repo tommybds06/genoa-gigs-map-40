@@ -249,7 +249,7 @@ const Moderazione = () => {
   return (
     <div className="flex h-full flex-col bg-background">
       <header className="linea-sotto-sottile sticky top-0 z-40 bg-background px-4 pb-3 pt-8">
-        <div className="flex items-center gap-3">
+        <div className="flex min-h-14 items-center gap-3">
           <TesseraIndietro onClick={() => navigate(-1)} />
           <h1 className="titolo-sezione text-[24px] leading-tight">Moderazione</h1>
         </div>

@@ -432,7 +432,7 @@ function ModuloAnnuncio({ annuncio }: { annuncio: AnnuncioDaModificare | null })
           carta: l'unica schermata dell'app fatta cosi'. Ora e' carta come le
           altre, e il colore del ruolo resta sulla freccia e sul bordo. */}
       <div className="linea-sotto-sottile bg-background px-4 pt-8 pb-4">
-        <div className="flex items-center gap-3 mb-1">
+        <div className="flex min-h-14 items-center gap-3 mb-1">
           <TesseraIndietro onClick={() => navigate(-1)} />
           <h1 className="titolo-sezione">{annuncio ? 'Modifica annuncio' : 'Crea annuncio'}</h1>
         </div>

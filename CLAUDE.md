@@ -3082,10 +3082,14 @@ riga); misurate tutte le pagine nei due ruoli, le regole ora sono:
   scotch e il post-it sporgono ~17 px sopra la prima card, e `main` (che
   scorre) li TAGLIA se non c'è posto (provato a `pt-3`: tagliati).
 - **Dettagli** (Impostazioni, Notifiche, Modifica profilo, Moderazione,
-  Crea annuncio, Opzioni, chat): la freccia (tessera 48) a 16 × 32, centro
-  a 56; titolo a 76. Modifica profilo aveva `pt-4` (freccia 16 px più in
-  alto), Impostazioni il logo da 56 accanto alla freccia che allungava la
-  riga (freccia 4 px più in basso): ora il logo ha `-my-1`.
+  Crea annuncio, Opzioni, chat): la riga è la STESSA delle schede, `min-h-14`
+  da 32, centro a 60; la freccia (tessera 48) a 16, il titolo a 76, il logo
+  di Impostazioni a 32 come in Profilo (`-ml-0.5`, niente `-my-1`).
+  ⚠️ Il primo giro (1° dicembre) li aveva messi col centro a 56: passando da
+  Profilo a Impostazioni il logo saliva di 4 px e la freccia non stava sulla
+  riga del logo da cui si arriva (Tommaso: «non sono ancora perfettamente
+  allineati… perché cambia in base a dove la guardi?»). Non cambiava col
+  posto: erano due righe diverse. UNA riga per tutte le pagine.
 - Le pulsantiere fisse in fondo hanno `z-20`: il post-it della
   configurazione (`z-10`) scorrendo ci passava SOPRA.
 - La prova (`allinea.mjs` nella sessione): inchiostro del logo letto da un

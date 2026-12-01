@@ -183,7 +183,7 @@ const EditProfile = () => {
           `pt-4`. La barra di stato dell'iPhone la lascia gia' fuori
           `PageTransition` (1 dicembre, §25.10): qui solo il margine. */}
       <header className="sticky top-0 z-40 bg-background px-4 pt-8 pb-3 linea-sotto-sottile">
-        <div className="flex items-center gap-3">
+        <div className="flex min-h-14 items-center gap-3">
           <TesseraIndietro onClick={handleBack} />
           <h1 className="text-xl font-bold text-foreground">Modifica profilo</h1>
         </div>
