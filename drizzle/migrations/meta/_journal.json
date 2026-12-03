@@ -176,6 +176,13 @@
       "when": 1796293629745,
       "tag": "0024_accettazioni",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796293683518,
+      "tag": "0025_quartiere_worker_riservato",
+      "breakpoints": true
     }
   ]
 }

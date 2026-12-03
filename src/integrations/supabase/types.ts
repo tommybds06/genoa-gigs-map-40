@@ -830,6 +830,7 @@ export type Database = {
           maggiorenne_confermato_il: string | null
           partita_iva: string | null
           piva_nome_vies: string | null
+          quartiere: string | null
           spostamento_est_m: number | null
           spostamento_nord_m: number | null
           updated_at: string
@@ -845,6 +846,7 @@ export type Database = {
           maggiorenne_confermato_il?: string | null
           partita_iva?: string | null
           piva_nome_vies?: string | null
+          quartiere?: string | null
           spostamento_est_m?: number | null
           spostamento_nord_m?: number | null
           updated_at?: string
@@ -859,6 +861,7 @@ export type Database = {
           maggiorenne_confermato_il?: string | null
           partita_iva?: string | null
           piva_nome_vies?: string | null
+          quartiere?: string | null
           spostamento_est_m?: number | null
           spostamento_nord_m?: number | null
           updated_at?: string
