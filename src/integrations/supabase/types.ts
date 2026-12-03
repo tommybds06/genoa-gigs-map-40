@@ -1121,7 +1121,6 @@ export type Database = {
         }
         Returns: string
       }
-      cuori_del_worker: { Args: { p_worker: string }; Returns: string[] }
       decidi_segnalazione: {
         Args: { p_esito: string; p_oggetto: string; p_tipo: string }
         Returns: number

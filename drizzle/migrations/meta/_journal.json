@@ -162,6 +162,13 @@
       "when": 1796166679694,
       "tag": "0022_pulizia_dati",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796293506532,
+      "tag": "0023_via_i_cuori",
+      "breakpoints": true
     }
   ]
 }
