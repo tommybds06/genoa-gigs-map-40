@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { CHIAVE_RECENSIONI } from "@/hooks/useRecensioni";
 import { useAuth } from "@/hooks/useAuth";
+import { useDocumentiInPrimoPiano } from "@/hooks/useDocumenti";
 import { useUser } from "@/contexts/UserContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -30,6 +31,7 @@ export function ReviewPrompt() {
   const queryClient = useQueryClient();
   const [pendingReview, setPendingReview] = useState<PendingReview | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const documenti = useDocumentiInPrimoPiano();
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState("");
@@ -264,7 +266,8 @@ export function ReviewPrompt() {
   if (!pendingReview) return null;
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+    // Termini da accettare o un avviso dei documenti: prima quelli (3 dicembre).
+    <Dialog open={isOpen && !documenti} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="text-center">
           <DialogTitle className="text-2xl">Complimenti!</DialogTitle>

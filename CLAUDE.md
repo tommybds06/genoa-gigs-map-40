@@ -1154,7 +1154,28 @@ Market. Piano B se non rispondono: **Gabarito**, licenza SIL aperta.
   pannello Supabase e non dà service role key né accesso diretto. Per questo le
   migration si applicano da Lovable. Si può migrare su un progetto proprio dalle
   impostazioni Lovable — **il momento buono è adesso**, con pochi dati dentro.
+  ⚠️ **Cosa comporta (letto il 2 dicembre, guide di terzi e la copia della
+  doc Lovable «self-hosting»)**: nessun passaggio automatico. Esportazione
+  del database da Lovable (file Postgres, max 5 GB, una ogni 24 h; le guide
+  discordano sulle password: se non passano, recupero per tutti), poi a mano
+  file dello Storage, funzioni (`supabase functions deploy`), segreti,
+  impostazioni di accesso, `.env` e callback di Google. Il progetto Lovable
+  RESTA collegato a Lovable Cloud: il suo agente lavorerebbe sul database
+  vecchio. Lovable Cloud si mette in PAUSA (Advanced settings), «Remove»
+  cancella tutto senza ritorno. ⚠️ Il servizio email di serie di Supabase
+  spedisce solo ai membri del progetto: insieme serve Resend col dominio
+  verificato (§24). Migration poi con `supabase db push` e tipi con
+  `supabase gen types`, niente più drizzle. Serve anche per l'accordo art. 28
+  (il DPA di Lovable vale solo per Business, §31). Proposto a Tommaso come
+  fase a sé prima del lancio.
 - Deploy: `git push origin main` → Lovable ricostruisce.
+- ⚠️ **L'indirizzo pubblicato è https://politask.app** (politask.lovable.app
+  ci rimanda). Il push aggiorna il PROGETTO di Lovable, non il sito:
+  per metterlo online serve «Publish → Update» in Lovable. Il 3 dicembre
+  politask.app era fermo al 30 novembre (niente Segnala, niente correzioni
+  dell'iPhone): l'amico di Tommaso vedeva il logo sotto la barra di stato,
+  difetto già corretto il 1° dicembre. Per sapere che versione è online:
+  scaricare il CSS da politask.app e cercarci una classe nuova.
 
 ## ⚠️ Ordine di deploy obbligatorio per le migration
 
@@ -1668,7 +1689,15 @@ fine → recensione del worker + **cuore** dell'employer.
   «è ancora attivo?». `assunto_il` lo scrive il trigger all'assunzione, non
   si vede in interfaccia; `ultimo_controllo` ricorda solo l'ultima risposta.
   ⚠️ **Senza risposta NON si chiude**: un lavoro può durare più di tre mesi.
-- **Il cuore**: a lavoro concluso (da lui, dalla chat, o automaticamente)
+- ⚠️ **IL CUORE NON C'È PIÙ (1° dicembre)**: tolto su indicazione dei legali
+  (un giudizio pubblico di chi offre lavoro su chi lo fa). L'app non lo
+  chiede e non lo mostra (via `useCuoriWorker`, la domanda in
+  `PromemoriaScadenza`, il segno nello storico, il timbro); la migration
+  `20261201120000_via_i_cuori.sql` cancella i cuori già messi, le notifiche
+  «Lavoro confermato» e la funzione `cuori_del_worker` (ordine
+  indifferente rispetto al codice). Le colonne restano, vuote. Quello che
+  segue è la storia.
+- **Il cuore** (storia): a lavoro concluso (da lui, dalla chat, o automaticamente)
   l'employer vede «Com'è andata con…?» → **Metti il cuore** o **Salta**.
   `cuore` true/false + `esito_il`; la card resta finché `esito_il` è NULL. I
   lavori già conclusi prima della migration non la chiedono (recupero).
@@ -2701,8 +2730,10 @@ risponde 200 ma con `[]`: le RLS non gli danno righe).
 ## Dove nell'app
 - Registrazione (Auth) e Scegli ruolo: «Offro impiego» → seconda scelta
   `SceltaTipoEmployer` (tessere piccole con puntina). Privato: niente
-  indirizzo, «Nome e cognome», «In che zona ti trovi?». Worker:
-  `CampoMaggiorenne` (data + «Confermo di avere almeno 18 anni»). Testi in
+  indirizzo, «Nome e cognome», «In che zona ti trovi?». TUTTI (dal 1°
+  dicembre, Termini art. 3.1; prima solo i worker): `CampoMaggiorenne`
+  (data + «Confermo di avere almeno 18 anni»); agli employer dopo la scelta
+  del tipo, all'Attività con la nota «di chi gestisce l'account». Testi in
   `lib/registrazione.ts` (`testiEmployer`).
 - Configurazione (Onboarding): titolo per tipo; riquadro colorato con il
   bordo basso tagliato a mano (`IntestazioneAMano`: tratto calcolato sulla
@@ -3028,6 +3059,12 @@ stesso WebKit) vale ~62 sopra e 34 sotto, perché `index.html` ha
   più alta dello spazio sotto la barra → sfora in basso. Impostazioni,
   Modifica profilo, Profilo pubblico ora sono `flex min-h-0 flex-1
   flex-col`.
+- **L'accesso** (3 dicembre): centrato in verticale con `my-auto` dentro la
+  colonna che scorre (`justify-center` taglierebbe la cima della
+  registrazione), margini `1.25rem + riquadro` sopra e `max(1.5rem,
+  riquadro)` sotto, card un po' più stretta in verticale: con la riga
+  «Termini d'uso · Informativa privacy» sta tutto su un iPhone 393 × 852 e
+  390 × 844 senza scorrere (prima sforava di 117 px).
 - **Il fondo**: la barra delle schede cresce di `max(inset, 8px)` (era già
   così); `Schede` riserva `4rem + max(inset, .5rem) − .5rem`: identico a
   prima su Android, +26 px sull'iPhone. Le pulsantiere fisse in fondo
@@ -3640,6 +3677,104 @@ anonime, come su WhatsApp.
   intestati all'utente (allegati della chat). Se succede, la funzione
   risponde `utente` e lo scrive nel registro.
 
+**Termini d'uso v0.9 (1° dicembre)** — il testo dei legali, rivisto con
+Tommaso sull'app vera: sorgente `brand/legale/termini.html` (con `<ins>` e
+`<del>`), PDF finale e PDF con le modifiche evidenziati nella stessa
+cartella (`node` + Playwright, `page.pdf`). Decisioni prese leggendolo:
+- **Provvisoria (0.9)**: la S.r.l. si costituisce a gennaio; l'art. 1.1 dice
+  che i dati della società arriveranno a breve. Va bene per provare
+  l'implementazione; per aprire al pubblico serve il gestore identificato
+  (da chiedere ai legali se prima di gennaio: Tommaso + subentro).
+- **Via i cuori** (§16) e **via la zona del worker dal profilo pubblico**
+  (`PublicProfile`, `luogo` null per i worker): il quartiere del worker
+  serve solo a ordinare e alle notifiche (art. 6.3). ⚠️ Nel database
+  `profiles.neighborhood` lo legge ancora chiunque sia iscritto (le RLS sono
+  per riga): da chiudere con l'informativa privacy.
+- **L'età a tutti** (art. 3.1).
+- Nessun limite di account («un solo account» tolto: nessuno lo vieta).
+- Informativa privacy SEPARATA (non «fa parte dei Termini»); la seconda
+  casella per le Attività con le clausole elencate per esteso accanto.
+- Le opzioni (art. 7.5) sono gratuite in fase di avvio: le Condizioni di
+  vendita servono solo con Stripe.
+- Aggiunte che descrivono l'app com'è: la modifica di un annuncio con
+  candidature (4.5), il messaggio segnalato che vede chi modera (8.4), la
+  misura automatica delle tre segnalazioni e l'avviso/la contestazione
+  (11.4–11.5), Yoti «quando sarà disponibile» (9.2), la licenza anche dopo
+  la chiusura per messaggi e recensioni (10.1), le foto della chat che
+  restano (13.2). Refusi e il rimando del foro (art. 15, comma 3).
+- Prossimi passi decisi: informativa privacy, poi nell'app spunte, avvisi e
+  pagine leggibili (Termini e privacy) tutto insieme; dopo, Blocca.
+
+**Informativa privacy, bozza 0.9 (1° dicembre)** — documento Claude
+https://claude.ai/artifact/QiQSWBRU8MHjrZHoNYn4iQ (per i legali: si
+commenta lì). Ricostruita dal CODICE, non da come dovrebbe essere. In
+fondo «Punti aperti», da chiudere prima di pubblicarla; i lavori nell'app:
+- ~~`profiles.neighborhood` dei worker leggibile via API da ogni iscritto~~
+  → FATTO (1° dicembre): migration `20261201130000_quartiere_worker_riservato.sql`
+  (il quartiere dei worker in `profili_riservati.quartiere`, un trigger lo
+  sposta quando l'app lo scrive in `profiles`; «lavoro vicino» lo legge da
+  lì; provata su PGlite, due giri) + `lib/quartiereWorker.ts`
+  (`conQuartiereRiservato`) dove l'app rilegge il PROPRIO quartiere:
+  `UserContext`, Modifica profilo, percorso dopo l'accesso (Auth,
+  ReimpostaPassword). ⚠️ ORDINE AL CONTRARIO: prima il codice (che se la
+  colonna non c'è si arrangia), POI la migration. ⚠️ Il banco non passa da
+  `UserContext` (dà il profilo già fatto): quel ramo va visto coi dati veri
+  (Profilo «Genova, quartiere», ordine della Lista);
+- ~~Outfit da Google Fonts~~ → FATTO (1° dicembre): `public/fonts/outfit-v1-latin*.woff2`
+  (i file di Google v15, variabili, licenza OFL in `OFL-outfit.txt`),
+  `@font-face` in cima a `index.css` dichiarati per 400/500/700 come
+  prima (così il 600 cade ancora sul 700), preload del latino in
+  `index.html`. Verificato: larghezze del testo identiche al centesimo nei
+  quattro pesi, zero richieste a Google. ⚠️ Mai più link a
+  fonts.googleapis.com;
+- ~~nessuna cancellazione automatica~~ → FATTO (1° dicembre), tempi decisi da
+  Tommaso (informativa sez. 11): migration `20261201140000_pulizia_automatica.sql`,
+  `pulizia_dati()` ogni notte alle 03:30 UTC (pg_cron): notifiche 12 mesi;
+  segnalazioni decise 24 mesi; candidature 12 mesi dopo `scade_il` TRANNE
+  quelle diventate lavoro (hired/completed o col cartellino: lo storico);
+  annunci 24 mesi dopo `scade_il` TRANNE quelli con lavoro, cartellino o
+  recensione. ⚠️ `reviews.job_id` e `applications.job_id` sono ON DELETE
+  CASCADE: cancellare un annuncio porterebbe via recensioni e storico.
+  I MESSAGGI: quando anche la seconda persona elimina l'account,
+  `elimina-account` (passo 2b) toglie gli allegati dallo Storage e la chat
+  (`chat_da_cancellare`). Provata su PGlite, due giri. Ordine: la migration
+  quando si vuole; la funzione va ripubblicata da Lovable dopo il push;
+- email di accesso da `no-reply@auth.lovable-app.email` finché manca il
+  dominio verificato. DA FARE DOPO (Tommaso, 2 dicembre): prima del lancio,
+  quando Termini e privacy vanno online su politask.app. Senza, Resend non
+  spedisce a nessuno tranne il titolare dell'account.
+**Fornitori, controllati il 2 dicembre** (fonti nella tabella in fondo
+all'informativa): Mapbox DPF + SCC, dati in USA non limitabili all'UE;
+Resend DPF + SCC, DPA automatico; Supabase SCC (Pte. Ltd. Singapore), niente
+DPF, regione del progetto — ma il cliente di Supabase è LOVABLE; ⚠️ il DPA
+di Lovable vale solo per i piani Business/Enterprise: con un altro piano
+manca l'accordo art. 28 (strade: Business, chiederlo a privacy@lovable.dev,
+o progetto Supabase nostro — §13 lo suggeriva già). ✅ **Ricontrollato il
+2 dicembre (DPA web del 6 nov. 2025, trust.lovable.dev/subprocessors)**:
+col Business l'accordo copre gli «End users of published Lovable
+applications» (allegato 1), Supabase è sub-responsabile per «Customer
+databases, user authentication data» (EU), e l'art. 10.1 vieta di
+addestrare modelli sui dati personali. La sez. 9 («Service Data») riguarda
+l'uso di Lovable da parte NOSTRA, aggregato: non contraddice il 10.1 (lo
+avevo letto male). DECISO: piano Business (costa quanto Pro + Supabase),
+l'informativa è scritta così. ⚠️ Lovable, come hosting, conta le visite
+all'app pubblicata (Analytics: senza cookie, niente IP, dettagli 90 giorni,
+ClickHouse nel Regno Unito): descritto nella sezione 10. Il tracciamento dei
+CLIC (registra la scritta dei bottoni) va spento in Lovable, Impostazioni del
+progetto → Generale → Pubblicazione: l'informativa lo dà per spento.
+Fatti utili verificati: le statistiche degli annunci sono SOLO totali per
+annuncio (`statistiche_annunci`, nessun utente); la posizione del telefono
+resta in memoria (Index, `getCurrentPosition`, solo per centrare);
+mapbox-gl 3.18 manda `map.load`, `style.load` e turnstile a events.mapbox.com
+con un codice casuale in localStorage (`mapbox.eventData.uuid:`, rinnovato
+ogni 24 ore), non disattivabile: Tommaso (2 dicembre) lo tratta come DATO
+TECNICO, senza consenso. La parte facoltativa (`gljs.performance`: schermo,
+GPU, zoom) è SPENTA su tutte e quattro le mappe con `OPZIONI_MAPPA`
+(`hooks/useStileMappa.ts`, spread nelle prop: i tipi di react-map-gl non la
+dichiarano). Verificato sul banco registrando le richieste: senza, parte;
+con, no. Una mappa nuova deve avere `{...OPZIONI_MAPPA}`.
+`invia-notifiche` cancella le iscrizioni push 404/410.
+
 ---
 
 # 32. Giro del 29 novembre — difetti e modifica degli annunci
@@ -3862,3 +3997,96 @@ filtrano su `nascosto_il`; senza la colonna la lettura fallisce (mappa vuota).
   annuncio nascosto riceve ancora candidature chiamando il server a mano
   (`candidatura_su_annuncio_attivo` non guarda `nascosto_il`). La
   sospensione degli account è per dopo. **Fase B, Blocca**: da fare.
+
+---
+
+# 35. Termini e informativa nell'app — 3 dicembre 2026
+
+Tommaso: «inserisci finalmente nell'app i termini e l'informativa… il sistema
+di approvazione, di spunta, di avvisi e di lettura nelle impostazioni».
+
+## I testi
+- Sorgenti `brand/legale/termini.html` e `privacy.html` (quelle dei PDF).
+  `node brand/legale/esporta-app.mjs` → `src/legale/<doc>-<versione>.json`
+  (articoli, riga della versione, clausole delle Attività prese dalla
+  `ul.elenco` dei Termini: così non possono divergere dal testo). Toglie
+  `<del>` e le note di confronto, scioglie gli `<ins>`.
+- ⚠️ **Una versione pubblicata NON si riscrive**: lo script rifiuta di
+  cambiare il JSON di una versione esistente se il testo è diverso (solo
+  `--forza`, per un refuso prima del rilascio). Chi l'ha accettata ha
+  accettato QUEL testo. Una modifica = versione nuova.
+- `src/legale/versioni.ts`: il registro (`VERSIONI_LEGALI`: versione,
+  `inVigoreDal`, `novita` facoltative, il JSON in import dinamico). Una
+  versione con `inVigoreDal` nel futuro è ANNUNCIATA. Nel commento in cima:
+  come si pubblica una versione nuova.
+- Le date: `dataLunga` / `dallaData` in `lib/documenti.ts` («1° dicembre»,
+  «dall'8», «l'11»; i momenti nell'ora del telefono, non in UTC).
+
+## Il registro — migration `20261203120000_accettazioni.sql`
+- Tabella `accettazioni` (utente, documento `termini|clausole|privacy`,
+  versione, azione `accettato|visto`, data DEL SERVER). Si scrive solo con
+  `registra_accettazioni(voci)` (SECURITY DEFINER, una riga per voce, i
+  doppioni ignorati); l'utente legge le sue. `REVOKE ALL` ad anon e
+  authenticated (Supabase dà tutto alle tabelle nuove), poi `SELECT`.
+- Collegata a `profiles` (la lapide resta dopo «Elimina account»): il
+  registro serve a dimostrare l'accettazione, si tiene 10 anni dopo la
+  chiusura (`pulizia_accettazioni`, pg_cron il 1° del mese). Scritto anche
+  nell'informativa (artt. 2, 3, 11, 12). ⚠️ I 10 anni sono da confermare coi
+  legali.
+- Provata su PGlite, 20 casi, due giri. ✅ Ordine INDIFFERENTE rispetto al
+  codice: se la tabella non c'è, la lettura fallisce e l'app NON blocca
+  nessuno (fail-open, `useRegistroDocumenti` → `null`); la registrazione
+  fallisce in silenzio e la richiederà la schermata dopo.
+
+## Cosa vede chi usa l'app (`lib/documenti.ts` → `statoDocumenti`, test)
+- **Registrazione** (Auth, Scegli ruolo): casella «Ho letto e accetto i
+  Termini d'uso» obbligatoria; per le ATTIVITÀ una seconda casella con le
+  clausole scritte per esteso (artt. 1341–1342 c.c.); l'informativa SENZA
+  casella («Come trattiamo i tuoi dati lo spiega l'Informativa privacy»):
+  dice lei che non richiede accettazione, una spunta la farebbe passare per
+  un consenso revocabile. Si registra «vista». I nomi dei documenti aprono
+  il testo in una scheda (`SchedaDocumento`, z-[90]) senza spuntare.
+- **`CancelloDocumenti`** (in App): chi ha il profilo completo e NON ha
+  accettato i Termini in vigore (gli iscritti di prima, una versione nuova
+  entrata in vigore, un'Attività senza clausole) vede una schermata intera
+  (z-[85]) finché non accetta; «Esci dall'account» o «Non sei d'accordo?
+  Elimina l'account» (l'art. 14 lo promette, e da lì Impostazioni non si
+  raggiunge). Non durante il recupero password.
+- **Gli avvisi** (una finestra, «Leggi» / «Ho capito»): Termini ANNUNCIATI
+  («Dal … cambiano i Termini d'uso», almeno 30 giorni prima: art. 14) e
+  informativa nuova o aggiornata. Chiusa toccando fuori torna al prossimo
+  avvio. Intanto recensioni e scadenze aspettano
+  (`useDocumentiInPrimoPiano`).
+- ⚠️ Più severo dell'art. 14 («continuare = accettare»): all'entrata in
+  vigore si chiede la spunta. Serve comunque per le clausole delle Attività,
+  e una spunta registrata si dimostra meglio di un silenzio.
+- **Impostazioni → Supporto & info**: «Termini d'uso» («Accettati il … ·
+  versione … · clausole approvate», o «Dal … cambiano») e «Informativa
+  privacy» → `/termini` e `/privacy` (`pages/DocumentoLegale.tsx`, fuori da
+  ProtectedRoute; con una versione annunciata, «leggi la nuova versione»).
+  In accesso, in fondo, i due link. Assistenza ora scrive a
+  politaskgenova@gmail.com (c'era support@politask.com, non nostro).
+- Il testo (`components/legale/TestoLegale.tsx`, CSS `.testo-legale` in fondo
+  a `index.css`): Outfit 15, titoli Shinjo 18, «Indice» richiudibile che
+  scorre all'articolo (solo l'area della scheda, §18), tabelle
+  dell'informativa a blocchi con l'etichetta della colonna e la linea
+  disegnata fra le righe.
+- ⚠️ `label { font-family: Shinjo }` è una regola GLOBALE: la frase lunga
+  delle clausole è in `font-sans` apposta (Shinjo a 14 px su quattro righe).
+- ⚠️ Le regole di `.testo-legale` valgono per TUTTO dentro l'articolo:
+  l'indice è un `<ol>` e prendeva i numeri dei commi («4. 4 Gli annunci»,
+  numeri tagliati fuori dalla card). `.indice-legale` li azzera. Un elenco
+  nuovo dentro `.testo-legale` che non sia testo dei documenti va escluso
+  così. (Lo screenshot dell'indice c'era, non l'avevo guardato.)
+- **La casella segue il ruolo della PAGINA** (`--inchiostro-ruolo`, che si
+  ribalta sotto `[data-ruolo="employer"]`): senza `employer` la
+  `ui/checkbox` prende quella tinta. La casella dei 18 anni in registrazione
+  era arancione anche per le attività (`CampoMaggiorenne` non passava il
+  ruolo). `employer={true|false}` resta per forzarlo.
+
+## Banco
+- `?accettazioni=tutte` (di serie, così l'Atlante non si ferma) `|nessuna|
+  termini|senza-privacy`; `registra_accettazioni` finta in `Guida.tsx`.
+- Prove col tocco (390 × 844 × 2,625): 27 casi — schermata worker e
+  Attività, solo clausole, errori, il link che non spunta, indice, avviso
+  dell'informativa con «Leggi» e ritorno, Impostazioni, pagina, Auth.

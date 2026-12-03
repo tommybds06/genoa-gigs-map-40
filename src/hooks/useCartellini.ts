@@ -22,7 +22,7 @@ async function caricaCartellini(employerId: string): Promise<Cartellino[]> {
     .select(`
       id, application_id, worker_id, job_id,
       data_inizio, data_fine, paga_importo, paga_unita, giorni, orari, created_at,
-      assunto_il, ultimo_controllo, cuore, esito_il,
+      assunto_il, ultimo_controllo,
       worker:profiles!cartellini_worker_id_fkey ( full_name, avatar_url, photos ),
       job:jobs!cartellini_job_id_fkey ( title, tags, price ),
       candidatura:applications!cartellini_application_id_fkey ( status, job_title )
@@ -67,8 +67,6 @@ async function caricaCartellini(employerId: string): Promise<Cartellino[]> {
       pagaAnnuncio: r.job?.price ?? null,
       assuntoIl: r.assunto_il,
       ultimoControllo: r.ultimo_controllo,
-      cuore: r.cuore,
-      esitoIl: r.esito_il,
     }];
   });
 }

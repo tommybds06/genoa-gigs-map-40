@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { useCuoriWorker } from '@/hooks/useCuoriWorker';
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { StoricoLavoriIcon } from "@/components/icons/uiIcons";
@@ -122,7 +121,6 @@ async function caricaStorico(userId: string): Promise<CompletedJob[]> {
 export const WorkerJobHistory = ({ primaryTextClasses }: WorkerJobHistoryProps) => {
   const { user } = useAuth();
 
-  const { data: cuori } = useCuoriWorker(user?.id);
   const { data: jobs = [], isLoading: loading } = useQuery({
     queryKey: ['worker-job-history', user?.id],
     queryFn: () => caricaStorico(user!.id),
@@ -144,7 +142,7 @@ export const WorkerJobHistory = ({ primaryTextClasses }: WorkerJobHistoryProps) 
         </div>
       ) : jobs.length === 0 ? (
         <p className="py-3 text-sm text-ink-soft">
-          Qui finiranno i lavori conclusi, con il cuore di chi ti ha preso.
+          Qui finiranno i lavori che concludi tramite Politask.
         </p>
       ) : (
         <RigheStorico
@@ -154,7 +152,6 @@ export const WorkerJobHistory = ({ primaryTextClasses }: WorkerJobHistoryProps) 
             attivita: job.employer?.full_name || job.employer_name || 'Attività',
             data: job.created_at,
             tags: job.job?.tags ?? [],
-            cuore: !!cuori?.has(job.id),
             employerId: job.employer?.id ?? null,
           }))}
         />

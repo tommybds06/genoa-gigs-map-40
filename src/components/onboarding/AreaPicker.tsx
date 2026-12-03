@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { GEOFENCING_ERROR_MESSAGE, GENOVA_CENTER, isWithinGenovaBounds } from "@/constants/geofencing";
 import { useMapboxToken } from "@/hooks/useMapboxToken";
-import { STILE_MAPPA_URL, useStileMappa } from "@/hooks/useStileMappa";
+import { OPZIONI_MAPPA, STILE_MAPPA_URL, useStileMappa } from "@/hooks/useStileMappa";
 import type { StyleSpecification } from "mapbox-gl";
 import { cerchioGeo, coloreToken } from "@/lib/area";
 import { RAGGIO_AREA } from "@/lib/registrazione";
@@ -107,6 +107,7 @@ export function AreaPicker({
           style={{ width: "100%", height: "100%" }}
           mapStyle={(stileMappa ?? STILE_MAPPA_URL) as string | StyleSpecification}
           mapboxAccessToken={token || undefined}
+          {...OPZIONI_MAPPA}
           interactiveLayerIds={[LIVELLO]}
           onMouseDown={inizio}
           onTouchStart={inizio}

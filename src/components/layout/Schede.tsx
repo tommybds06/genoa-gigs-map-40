@@ -35,7 +35,7 @@ const DATI_DELLA_SCHEDA: Record<string, QueryKey[]> = {
   "/": [["jobs", "map"]],
   "/lista": [["jobs", "open"], ["jobs", "employer"], ["applications", "user"]],
   "/messaggi": [["chats"], [CHIAVE_CARTELLINI], [CHIAVE_CANDIDATI], CHIAVE_LAVORI_WORKER],
-  "/profilo": [[CHIAVE_RECENSIONI], [CHIAVE_CARTELLINI, "cuori"], ["worker-job-history"]],
+  "/profilo": [[CHIAVE_RECENSIONI], ["worker-job-history"]],
 };
 
 /** Dove un trascinamento orizzontale NON cambia scheda: la mappa (si sposta

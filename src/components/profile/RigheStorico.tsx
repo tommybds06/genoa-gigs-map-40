@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { TesseraIcona } from "@/components/ui/Tessera";
-import { CuoreIcon, FreccettaIcon } from "@/components/icons/uiIcons";
+import { FreccettaIcon } from "@/components/icons/uiIcons";
 import { getJobIconFromTags } from "@/lib/jobIcons";
 
 /**
@@ -15,9 +15,9 @@ import { getJobIconFromTags } from "@/lib/jobIcons";
  * ogni riga (lo dice già il titolo della sezione) e la parola «Cuore».
  *
  * Ora sono RIGHE, come i Passati di Annunci: la tessera del mestiere, il
- * titolo su due righe, «Attività · data», il cuore se c'è (solo l'icona: è un
- * segno, e senza cuore non si mostra niente — non è un voto negativo). Divise
- * dalla linea disegnata sottile. Le prime tre, poi «Mostra tutti».
+ * titolo su due righe, «Attività · data». Divise dalla linea disegnata
+ * sottile. (Il cuore dell'attività accanto alla riga è stato tolto il 1°
+ * dicembre: un giudizio pubblico sul worker, rischioso sul piano legale.) Le prime tre, poi «Mostra tutti».
  *
  * ⚠️ Il mestiere viene dai tag dell'ANNUNCIO, e il worker non legge gli
  * annunci chiusi (§18): nel proprio profilo molte righe avranno la valigetta.
@@ -29,15 +29,14 @@ export interface RigaStorico {
   attivita: string;
   data: string;
   tags: string[];
-  cuore: boolean;
   /** Se c'è, la riga porta al profilo dell'attività. */
   employerId?: string | null;
 }
 
 const PRIMI = 3;
 
-/** «23 ott»; l'anno solo se non è quello in corso (con il cuore e la freccia
-    accanto, «Enoteca Il Tappo Curioso · 23 ott 2026» si troncava). */
+/** «23 ott»; l'anno solo se non è quello in corso (con la freccia accanto,
+    «Enoteca Il Tappo Curioso · 23 ott 2026» si troncava). */
 const giorno = (iso: string) => {
   const d = new Date(iso);
   const stessoAnno = d.getFullYear() === new Date().getFullYear();
@@ -62,9 +61,6 @@ export function RigheStorico({ righe }: { righe: RigaStorico[] }) {
                 {r.attivita} · {giorno(r.data)}
               </p>
             </div>
-            {r.cuore && (
-              <CuoreIcon className="h-5 w-5 shrink-0 text-primary-strong" aria-label="Cuore dall'attività" />
-            )}
             {r.employerId && <FreccettaIcon className="h-4 w-4 shrink-0 text-muted-foreground" />}
           </>
         );

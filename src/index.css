@@ -21,6 +21,62 @@
   font-display: swap;
 }
 
+/* OUTFIT — il font del TESTO (licenza SIL Open Font License 1.1, testo in
+   public/fonts/OFL-outfit.txt). Dal 1° dicembre i file stanno qui e non su
+   Google Fonts, che riceveva l'IP di chi apriva l'app. Sono i file di
+   Google, versione 15: un font VARIABILE per alfabeto (latino e latino
+   esteso), dichiarato tre volte coi pesi che si caricavano prima (400,
+   500, 700): così `font-semibold` (600) continua a cadere sul 700 come
+   prima e niente cambia a schermo. */
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/outfit-v1-latin-ext.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/outfit-v1-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/outfit-v1-latin-ext.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/outfit-v1-latin.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/outfit-v1-latin-ext.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/outfit-v1-latin.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* Politask Design System — palette CARTA
    Vedi brand/POLITASK-brand-brief.md e brand/palette-carta.html.
 
@@ -97,6 +153,10 @@
     --primary: var(--brand-orange);
     --primary-foreground: var(--ink);   /* testo SCURO sull'arancio: 6,45 */
     --primary-strong: var(--brand-orange-ink);
+    /* L'inchiostro del RUOLO della pagina (segue [data-ruolo], sotto): per i
+       pezzi che non sanno chi guarda, come la casella (ui/checkbox). In
+       registrazione il ruolo c'è prima del profilo, solo in data-ruolo. */
+    --inchiostro-ruolo: var(--primary-strong);
 
     --secondary: var(--brand-amber);
     --secondary-foreground: var(--ink);
@@ -231,6 +291,7 @@
     --accent: var(--employer-50);
     --accent-foreground: var(--brand-blue-ink);
     --field: 213 45% 92%;            /* #E4EBF5 — velatura fredda, employer */
+    --inchiostro-ruolo: var(--employer-800);
   }
 
   /* ---- LA GERARCHIA DEI COLORI DI RUOLO — esperimento del 23 ottobre ----
@@ -1378,4 +1439,56 @@ body [data-sonner-toaster] {
    ridipintura, allo stacco: poi la stampa si muove con `translate`. */
 [data-staccata] > div > svg:first-child {
   filter: drop-shadow(0 1px 0 rgb(56 45 36 / 0.10)) drop-shadow(0 7px 9px rgb(56 45 36 / 0.24)) !important;
+}
+
+/* I TESTI LEGALI (3 dicembre): Termini d'uso e informativa privacy, da
+   `src/legale/*.json` (components/legale/TestoLegale). L'HTML arriva dai JSON,
+   che Tailwind non legge: per questo stanno qui, fuori dai layer (§12, le
+   classi che Tailwind non trova spariscono). Testo da leggere: Outfit 15 su
+   1,6, titoli degli articoli in Shinjo 18 (mai sotto, §5). Le tabelle
+   dell'informativa sul telefono diventano una riga alla volta, col nome della
+   colonna sopra ogni cella (`data-etichetta`, messo dallo script). */
+.testo-legale {
+  color: hsl(var(--foreground));
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+.testo-legale h2 {
+  font-family: 'Shinjo', 'Outfit', sans-serif;
+  font-weight: 400;
+  font-synthesis: none;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  letter-spacing: -0.045em;
+  margin: 1.75rem 0 0.5rem;
+}
+.testo-legale section { scroll-margin-top: 0.75rem; }
+.testo-legale p { margin: 0 0 0.5rem; }
+.testo-legale ol { list-style: decimal; padding-left: 1.35rem; margin: 0 0 0.5rem; }
+.testo-legale ol > li { margin: 0 0 0.55rem; padding-left: 0.15rem; }
+.testo-legale ol > li::marker { color: hsl(var(--muted-foreground)); }
+.testo-legale ul { list-style: circle; padding-left: 1.15rem; margin: 0.35rem 0 0.25rem; }
+.testo-legale ul > li { margin: 0 0 0.3rem; }
+.testo-legale b { font-weight: 600; }
+/* L'indice è un <ol> anche lui: senza questo prendeva i numeri e i margini
+   dei commi, e il numero compariva due volte (fuori dalla card, tagliato). */
+.testo-legale .indice-legale { list-style: none; padding-left: 0; margin: 0; }
+.testo-legale .indice-legale > li { margin: 0; padding-left: 0; }
+.testo-legale table, .testo-legale tbody, .testo-legale tr, .testo-legale td { display: block; }
+.testo-legale table { margin: 0.6rem 0 0.25rem; }
+.testo-legale tr:has(th) { display: none; }
+.testo-legale tr { padding: 0.55rem 0 0.45rem; }
+.testo-legale tr + tr {
+  background-image: url("/images/cornici/linea-divisoria-3x.png");
+  background-repeat: repeat-x;
+  background-position: center top;
+  background-size: 241px 2.5px;
+}
+.testo-legale td + td { margin-top: 0.1rem; }
+.testo-legale td::before {
+  content: attr(data-etichetta);
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.1rem;
+  color: hsl(var(--muted-foreground));
 }

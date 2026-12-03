@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { timbra } from "@/lib/timbro";
 import {
   Dialog,
   DialogContent,
@@ -10,11 +9,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { CuoreIcon, OrologioIcon } from "@/components/icons/uiIcons";
+import { OrologioIcon } from "@/components/icons/uiIcons";
 import { supabase } from "@/integrations/supabase/client";
 import { useAnnunciScadutiDaVedere } from "@/hooks/useJobs";
 import { GIORNI_A_PAGAMENTO, ORE_GRATUITE } from "@/lib/scadenzaAnnunci";
 import { useAuth } from "@/hooks/useAuth";
+import { useDocumentiInPrimoPiano } from "@/hooks/useDocumenti";
 import { useUser } from "@/contexts/UserContext";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { CHIAVE_CARTELLINI, useCartellini } from "@/hooks/useCartellini";
@@ -25,7 +25,6 @@ import {
   estendiDa,
   formatData,
   salvaAccordi,
-  segnaEsito,
   stacca,
   terminaLavoro,
   testoChiusuraAutomatica,
@@ -57,41 +56,6 @@ export function FinestraPromemoria({ tipo, c, fai, inCorso, rimanda }: FinestraP
     prova
       ? fai("concludi", () => stacca(c.id), "Prova chiusa, tolto dalla bacheca")
       : fai("concludi", () => terminaLavoro(c.jobId, c.workerId), "Lavoro concluso");
-
-  if (tipo === "cuore") {
-    return (
-      <>
-        <DialogHeader>
-          <DialogTitle className="titolo-sezione font-normal">Com'è andata con {c.nome}?</DialogTitle>
-          <DialogDescription>
-            {c.mestiere}: il lavoro è concluso. Se è andato bene, lascia il cuore a {c.nome}.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="mt-2 space-y-2">
-          <Button
-            size="lg"
-            className={cn("w-full", theme.btnFilled, theme.btnFilledHover)}
-            disabled={occupato}
-            onClick={() => fai("cuore", () => segnaEsito(c.id, true), `Cuore lasciato a ${c.nome}`)}
-          >
-            {rotella("cuore") || <CuoreIcon className="h-5 w-5" />}
-            Metti il cuore
-          </Button>
-          {/* «Non mettere direttamente nulla»: si salva come risposta, così la
-              card non torna. Nessun cuore ≠ voto negativo: non si mostra. */}
-          <Button
-            variant="ghost"
-            className="w-full"
-            disabled={occupato}
-            onClick={() => fai("salta", () => segnaEsito(c.id, false), "Va bene")}
-          >
-            {rotella("salta")}
-            Salta
-          </Button>
-        </div>
-      </>
-    );
-  }
 
   if (tipo === "trimestrale") {
     return (
@@ -240,6 +204,9 @@ export function PromemoriaScadenza() {
   const { data: scaduti = [] } = useAnnunciScadutiDaVedere(hasLoaded && isEmployer ? user?.id : undefined);
   const [, ridisegna] = useState(0);
   const [inCorso, setInCorso] = useState<string | null>(null);
+  // Termini da accettare o un avviso dei documenti: prima quelli (3 dicembre).
+  const documenti = useDocumentiInPrimoPiano();
+  if (documenti) return null;
 
   // Prima gli annunci scaduti: sono la notizia più fresca (le scadenze dei
   // lavori aspettano giorni, un annuncio scade in 48 ore).
@@ -284,9 +251,7 @@ export function PromemoriaScadenza() {
         queryClient.invalidateQueries({ queryKey: ["chats"] });
         queryClient.invalidateQueries({ queryKey: ["jobs"] });
       }
-      // Il cuore è un momento: un timbro, non un toast (29 novembre).
-      if (chiave === "cuore") timbra("cuore", messaggio);
-      else toast.success(messaggio, { duration: 1500 });
+      toast.success(messaggio, { duration: 1500 });
     } catch (e) {
       console.error("Promemoria:", e);
       toast.error("Qualcosa è andato storto, riprova");
@@ -300,8 +265,7 @@ export function PromemoriaScadenza() {
     ridisegna((n) => n + 1);
   };
 
-  // Chiudere col tocco fuori = «Più tardi». Per il cuore no: lì «Salta» è
-  // una risposta da salvare, chiudere la finestra la ripropone al prossimo avvio.
+  // Chiudere col tocco fuori = «Più tardi»: la domanda torna al prossimo avvio.
   return (
     <Dialog open onOpenChange={(o) => !o && !inCorso && rimanda()}>
       <DialogContent>

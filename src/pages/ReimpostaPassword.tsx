@@ -7,6 +7,7 @@ import { CampoPassword } from "@/components/auth/CampoPassword";
 import { controllaPasswordNuova, PASSWORD_MINIMA } from "@/lib/registrazione";
 import { srcLogo } from "@/lib/gerarchia";
 import { doveMandare } from "@/lib/percorsoAccesso";
+import { conQuartiereRiservato } from "@/lib/quartiereWorker";
 import { chiudiRecupero, messaggioErrorePassword, segnaRecupero } from "@/lib/recuperoPassword";
 import { CartaCard } from "@/components/ui/CartaCard";
 import { Ventose } from "@/components/ui/Ventose";
@@ -88,11 +89,13 @@ const ReimpostaPassword = () => {
       return;
     }
     chiudiRecupero();
-    const { data: profilo } = await supabase
+    const { data: letto } = await supabase
       .from("profiles")
       .select("is_onboarded, role, neighborhood")
       .eq("id", data.user.id)
       .maybeSingle();
+    // Il quartiere di un worker sta nei dati riservati (lib/quartiereWorker).
+    const profilo = await conQuartiereRiservato(data.user.id, letto);
     setSalvataggio(false);
     toast.success("Password cambiata", { duration: 2300 });
     navigate(doveMandare(data.user, profilo) ?? "/", { replace: true });

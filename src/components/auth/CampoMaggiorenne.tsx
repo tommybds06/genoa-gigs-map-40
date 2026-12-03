@@ -4,7 +4,9 @@ import { Label } from "@/components/ui/label";
 import { ETA_MINIMA } from "@/lib/registrazione";
 
 /**
- * DATA DI NASCITA + «HO ALMENO 18 ANNI» per i worker (Tommaso, 24 ottobre).
+ * DATA DI NASCITA + «HO ALMENO 18 ANNI» (Tommaso, 24 ottobre; dal 1°
+ * dicembre per TUTTI, non solo i worker: i Termini, art. 3.1, riservano
+ * Politask ai maggiorenni e chiedono la data a chiunque si registri).
  * La data va in `profili_riservati`, che legge solo il proprietario: in
  * `profiles` la leggerebbe chiunque. Il database rifiuta comunque una data
  * da minorenne: il controllo qui serve a dirlo con gentilezza prima.
@@ -15,12 +17,15 @@ export function CampoMaggiorenne({
   confermato,
   onConferma,
   errori,
+  nota,
 }: {
   nascita: string;
   onNascita: (v: string) => void;
   confermato: boolean;
   onConferma: (v: boolean) => void;
   errori: { nascita?: string; conferma?: string };
+  /** Una riga sotto l'etichetta (l'attività: di chi è la data). */
+  nota?: string;
 }) {
   // Il massimo selezionabile è oggi: niente date future nel calendario.
   const oggi = new Date();
@@ -32,6 +37,7 @@ export function CampoMaggiorenne({
         <Label htmlFor="nascita" className="text-sm font-medium text-foreground">
           Data di nascita <span className="text-destructive">*</span>
         </Label>
+        {nota && <p className="-mt-1 text-xs text-muted-foreground">{nota}</p>}
         <CampoData id="nascita" value={nascita} onChange={onNascita} max={massimo} />
         {errori.nascita && <p className="text-xs text-destructive">{errori.nascita}</p>}
       </div>

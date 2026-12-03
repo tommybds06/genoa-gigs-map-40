@@ -67,7 +67,13 @@ const Checkbox = React.forwardRef<
           d={CONTORNO}
           className={cn(
             "fill-paper-sheet transition-[fill] duration-150",
-            employer ? "group-data-[state=checked]:fill-employer-800" : "group-data-[state=checked]:fill-primary-strong"
+            // Senza `employer` segue il ruolo della pagina: la casella dei 18
+            // anni in registrazione restava arancione anche per le attività.
+            employer === undefined
+              ? "group-data-[state=checked]:fill-[hsl(var(--inchiostro-ruolo))]"
+              : employer
+                ? "group-data-[state=checked]:fill-employer-800"
+                : "group-data-[state=checked]:fill-primary-strong"
           )}
           stroke={TRATTO}
           strokeWidth={1.3}

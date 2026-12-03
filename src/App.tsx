@@ -17,6 +17,7 @@ import { SplashScreen } from "@/components/layout/SplashScreen";
 import { GestoreNotifiche } from "@/components/notifiche/GestoreNotifiche";
 import { ChiediPermesso } from "@/components/notifiche/ChiediPermesso";
 import { BannerIphone } from "@/components/notifiche/BannerIphone";
+import { CancelloDocumenti } from "@/components/legale/CancelloDocumenti";
 import { Schede } from "@/components/layout/Schede";
 import { TAB_ROUTES } from "@/lib/schede";
 import { Navigazione } from "@/components/layout/versoScheda";
@@ -27,6 +28,7 @@ import Settings from "./pages/Settings";
 import Notifiche from "./pages/Notifiche";
 import EditProfile from "./pages/EditProfile";
 import Moderazione from "./pages/Moderazione";
+import DocumentoLegale from "./pages/DocumentoLegale";
 import Auth from "./pages/Auth";
 import ReimpostaPassword from "./pages/ReimpostaPassword";
 import Onboarding from "./pages/Onboarding";
@@ -130,6 +132,18 @@ function AnimatedRoutes() {
               <ProtectedRoute><Moderazione /></ProtectedRoute>
             </PageTransition>
           } />
+          {/* Termini d'uso e informativa privacy (3 dicembre): fuori da
+              ProtectedRoute, si leggono anche senza account. */}
+          <Route path="/termini" element={
+            <PageTransition variant="slide">
+              <DocumentoLegale documento="termini" />
+            </PageTransition>
+          } />
+          <Route path="/privacy" element={
+            <PageTransition variant="slide">
+              <DocumentoLegale documento="privacy" />
+            </PageTransition>
+          } />
           <Route path="/settings/edit-profile" element={
             <PageTransition variant="slide">
               <ProtectedRoute><EditProfile /></ProtectedRoute>
@@ -173,6 +187,9 @@ const App = () => (
                <GestoreNotifiche />
                <ChiediPermesso />
                <BannerIphone />
+               {/* Termini da accettare e avvisi dei documenti (3 dicembre):
+                   sopra tutto il resto, recensioni e scadenze aspettano. */}
+               <CancelloDocumenti />
              </BrowserRouter>
              {/* Ultimo e fuori dal router: è uno strato sopra tutto, e
                  intanto l'app sotto carica sessione e mappa. */}

@@ -23,6 +23,11 @@ import { doveMandare } from '@/lib/percorsoAccesso';
 import { messaggioErrorePassword, recuperoInCorso } from '@/lib/recuperoPassword';
 import { CartaCard } from "@/components/ui/CartaCard";
 import { Ventose } from "@/components/ui/Ventose";
+import { conQuartiereRiservato } from "@/lib/quartiereWorker";
+import { CaselleDocumenti } from "@/components/legale/CaselleDocumenti";
+import { SchedaDocumento, type DaLeggere } from "@/components/legale/SchedaDocumento";
+import { registraDocumenti, vociRegistrazione } from "@/hooks/useDocumenti";
+import { inVigoreOggi } from "@/legale/versioni";
 
 type UserRole = 'worker' | 'employer';
 type Social = 'google' | 'apple';
@@ -102,10 +107,15 @@ const Auth = () => {
   const [tipoEmployer, setTipoEmployer] = useState<TipoEmployer | null>(null);
   const [nascita, setNascita] = useState('');
   const [maggiorenne, setMaggiorenne] = useState(false);
+  // Termini d'uso e, per le attività, le clausole (3 dicembre).
+  const [termini, setTermini] = useState(false);
+  const [clausole, setClausole] = useState(false);
+  const [leggi, setLeggi] = useState<DaLeggere | null>(null);
   const [loading, setLoading] = useState(false);
   const [social, setSocial] = useState<Social | null>(null);
-  const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string; role?: string; neighborhood?: string; address?: string; tipo?: string; nascita?: string; conferma?: string }>({});
+  const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string; role?: string; neighborhood?: string; address?: string; tipo?: string; nascita?: string; conferma?: string; termini?: string; clausole?: string }>({});
   const privato = selectedRole === 'employer' && tipoEmployer === 'privato';
+  const attivita = selectedRole === 'employer' && tipoEmployer === 'attivita';
   const testi = testiEmployer(tipoEmployer);
 
   // Get current theme based on selected role
@@ -146,11 +156,14 @@ const Auth = () => {
         // ha ancora una riga in `profiles`, e .single() su zero righe fa
         // rispondere 406 a PostgREST. E' lo stesso inciampo dello storico
         // candidature (vedi CLAUDE.md).
-        const { data: profile } = await supabase
+        const { data: letto } = await supabase
           .from('profiles')
           .select('is_onboarded, role, neighborhood')
           .eq('id', user.id)
           .maybeSingle();
+        // Il quartiere di un worker sta nei dati riservati (lib/quartiereWorker):
+        // senza, chi arriva da Google tornerebbe alla scelta del ruolo.
+        const profile = await conQuartiereRiservato(user.id, letto);
 
         // La regola sta in lib/percorsoAccesso.ts, che e' la sorgente unica:
         // la usa anche ProtectedRoute per chi non passa di qui.
@@ -278,9 +291,14 @@ const Auth = () => {
         newErrors.address = 'Inserisci l\'indirizzo della tua attività';
       }
 
-      if (selectedRole === 'worker') {
+      // L'età a TUTTI (1° dicembre, Termini art. 3.1), non solo ai worker.
+      if (selectedRole === 'worker' || (selectedRole === 'employer' && tipoEmployer)) {
         Object.assign(newErrors, controllaEta(nascita, maggiorenne));
       }
+
+      // I Termini a tutti, le clausole alle attività (3 dicembre).
+      if (!termini) newErrors.termini = 'Per registrarti accetta i Termini d\'uso';
+      if (attivita && !clausole) newErrors.clausole = 'Per le attività serve anche questa approvazione';
     }
 
     setErrors(newErrors);
@@ -386,18 +404,26 @@ const Auth = () => {
           }
 
           // La data di nascita sta nei dati RISERVATI (la legge solo lui).
-          if (selectedRole === 'worker') {
-            try {
-              await salvaRiservati(data.user.id, {
-                data_nascita: nascita,
-                maggiorenne_confermato_il: new Date().toISOString(),
-              });
-            } catch (err) {
-              const minorenne = String((err as { message?: string })?.message).includes('minorenne');
-              toast.error(minorenne ? MESSAGGIO_MINORENNE : 'Errore nel salvataggio. Riprova.', { duration: 3000 });
-              setLoading(false);
-              return;
-            }
+          // Di tutti, non solo dei worker (Termini, art. 3.1).
+          try {
+            await salvaRiservati(data.user.id, {
+              data_nascita: nascita,
+              maggiorenne_confermato_il: new Date().toISOString(),
+            });
+          } catch (err) {
+            const minorenne = String((err as { message?: string })?.message).includes('minorenne');
+            toast.error(minorenne ? MESSAGGIO_MINORENNE : 'Errore nel salvataggio. Riprova.', { duration: 3000 });
+            setLoading(false);
+            return;
+          }
+
+          // Il registro dei Termini accettati e dell'informativa mostrata.
+          // Se non riesce non si ferma niente: li chiederà la schermata dei
+          // Termini a profilo completo (components/legale/CancelloDocumenti).
+          try {
+            await registraDocumenti(vociRegistrazione(attivita));
+          } catch (err) {
+            console.error('[Politask] accettazione dei Termini non registrata', err);
           }
 
           toast.success('Benvenuto! Reindirizzamento...', { duration: 800 });
@@ -430,7 +456,7 @@ const Auth = () => {
   return (
     <div 
       className={cn(
-        "fixed inset-0 overflow-y-auto px-4 pt-[calc(2rem+env(safe-area-inset-top,0px))] pb-[calc(2rem+env(safe-area-inset-bottom,0px))] transition-colors duration-700 ease-in-out",
+        "fixed inset-0 flex flex-col overflow-y-auto px-4 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] transition-colors duration-700 ease-in-out",
         !isLogin && selectedRole ? currentTheme.bg : 'bg-background'
       )}
       style={{ 
@@ -439,13 +465,17 @@ const Auth = () => {
         overscrollBehavior: 'auto'
       }}
     >
-      <div className="w-full max-w-md mx-auto pb-8">
+      {/* `my-auto` in una colonna che scorre: centrata in verticale quando
+          ci sta (l'accesso), dall'alto e scorrevole quando è più lunga (la
+          registrazione). `justify-center` taglierebbe la cima (3 dicembre:
+          sull'iPhone l'accesso «spostato in alto»). */}
+      <div className="w-full max-w-md mx-auto my-auto">
         {/* Logo & Title */}
-        <div className="text-center mb-8 animate-fade-in">
+        <div className="text-center mb-6 animate-fade-in">
           <img
             src={srcLogo(selectedRole === 'employer')}
             alt="Politask"
-            className="h-20 w-auto mx-auto mb-3 transition-all duration-500"
+            className={cn("h-20 w-auto mx-auto transition-all duration-500", !isLogin && "mb-3")}
           />
           {!isLogin && (
             <h1 className="titolo-vuoto">Crea il tuo account</h1>
@@ -453,7 +483,7 @@ const Auth = () => {
         </div>
 
         {/* Main Card */}
-        <CartaCard seme="accesso" className="p-8 animate-scale-in">
+        <CartaCard seme="accesso" className="px-8 py-7 animate-scale-in">
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Role Selection (only for signup) */}
             {!isLogin && (
@@ -562,6 +592,21 @@ const Auth = () => {
               </div>
             )}
 
+            {/* Employer: anche loro maggiorenni (1° dicembre, Termini art. 3.1).
+                Dopo l'indirizzo: per un'attività è un dato di chi la gestisce. */}
+            {!isLogin && selectedRole === 'employer' && tipoEmployer && (
+              <div className="animate-fade-in">
+                <CampoMaggiorenne
+                  nascita={nascita}
+                  onNascita={setNascita}
+                  confermato={maggiorenne}
+                  onConferma={setMaggiorenne}
+                  errori={{ nascita: errors.nascita, conferma: errors.conferma }}
+                  nota={tipoEmployer === 'attivita' ? "Di chi gestisce l'account: serve solo a confermare che è maggiorenne, non la vede nessuno." : undefined}
+                />
+              </div>
+            )}
+
             {/* Email */}
             <div className="space-y-2">
               <label className="text-sm font-medium text-foreground">Email</label>
@@ -614,6 +659,20 @@ const Auth = () => {
               )}
             </div>
 
+            {/* Termini e informativa (3 dicembre): subito sopra «Prosegui»,
+                l'ultima cosa prima di creare l'account. */}
+            {!isLogin && (
+              <CaselleDocumenti
+                attivita={attivita}
+                termini={termini}
+                onTermini={setTermini}
+                clausole={clausole}
+                onClausole={setClausole}
+                errori={{ termini: errors.termini, clausole: errors.clausole }}
+                employer={selectedRole === 'employer'}
+              />
+            )}
+
             {/* Submit Button */}
             <Button
               type="submit"
@@ -643,7 +702,7 @@ const Auth = () => {
               Stanno sotto al modulo e non sopra: chi ha gia' un account con
               password lo usa, e mettere i social in cima spinge le persone a
               crearsi un secondo accesso per lo stesso indirizzo. */}
-          <div className="mt-6">
+          <div className="mt-5">
             <div className="flex items-center gap-3">
               {/* La linea disegnata (sottile), non il filo CSS da 1 px (Atlante, 17 novembre). */}
               <span aria-hidden="true" className="linea-divisoria-sottile h-0 flex-1" />
@@ -655,7 +714,7 @@ const Auth = () => {
                 `ghost`, non `outline`. Il 23 ottobre il contorno disegnato è
                 diventato di serie sugli `outline` e qui è comparso senza che
                 nessuno l'avesse chiesto (Tommaso). La sagoma resta per l'hover. */}
-            <div className="mt-4 space-y-2">
+            <div className="mt-4 space-y-1">
               <Button
                 type="button"
                 variant="ghost"
@@ -695,7 +754,7 @@ const Auth = () => {
           </div>
 
           {/* Toggle Login/Signup */}
-          <div className="mt-6 text-center">
+          <div className="mt-4 text-center">
             <button
               type="button"
               onClick={() => {
@@ -704,6 +763,8 @@ const Auth = () => {
                 setSelectedRole(null);
                 setNeighborhood('');
                 setAddress('');
+                setTermini(false);
+                setClausole(false);
               }}
               className="text-sm text-muted-foreground hover:text-foreground transition-colors transition-opacity active:opacity-60"
             >
@@ -721,6 +782,29 @@ const Auth = () => {
 
         {/* Qui c'era «Lavoretti per studenti, a Genova»: tolta (Tommaso,
             Atlante 17 novembre). Al suo posto verrà qualcosa di disegnato. */}
+
+        {/* Termini e informativa leggibili anche da chi entra soltanto
+            (3 dicembre): in registrazione stanno già accanto alle caselle. */}
+        {isLogin && (
+          <div className="mt-1 flex items-center justify-center gap-1 text-xs text-muted-foreground">
+            <button
+              type="button"
+              onClick={() => setLeggi({ documento: 'termini', versione: inVigoreOggi('termini')?.versione ?? '' })}
+              className="min-h-[44px] px-2 transition-opacity active:opacity-60"
+            >
+              Termini d'uso
+            </button>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => setLeggi({ documento: 'privacy', versione: inVigoreOggi('privacy')?.versione ?? '' })}
+              className="min-h-[44px] px-2 transition-opacity active:opacity-60"
+            >
+              Informativa privacy
+            </button>
+          </div>
+        )}
+        <SchedaDocumento leggi={leggi} onChiudi={() => setLeggi(null)} />
       </div>
     </div>
   );

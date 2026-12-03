@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      accettazioni: {
+        Row: {
+          azione: string
+          documento: string
+          id: string
+          il: string
+          user_id: string
+          versione: string
+        }
+        ComputedFields: never
+        Insert: {
+          azione: string
+          documento: string
+          id?: string
+          il?: string
+          user_id: string
+          versione: string
+        }
+        Update: {
+          azione?: string
+          documento?: string
+          id?: string
+          il?: string
+          user_id?: string
+          versione?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "accettazioni_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       applications: {
         Row: {
           applicant_id: string
@@ -1154,6 +1190,7 @@ export type Database = {
         Args: { p_lat: number; p_lng: number }
         Returns: string
       }
+      registra_accettazioni: { Args: { p_voci: Json }; Returns: number }
       registra_apertura: { Args: { annuncio: string }; Returns: undefined }
       registra_dispositivo: {
         Args: {

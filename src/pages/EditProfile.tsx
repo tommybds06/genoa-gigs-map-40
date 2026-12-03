@@ -24,6 +24,7 @@ import { MESSAGGI_PARTITA_IVA, verificaPartitaIva } from "@/lib/registrazione";
 import { VerificaIdentita } from "@/components/profile/VerificaIdentita";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Ventose } from "@/components/ui/Ventose";
+import { conQuartiereRiservato } from "@/lib/quartiereWorker";
 
 const EditProfile = () => {
   const navigate = useNavigate();
@@ -79,7 +80,8 @@ const EditProfile = () => {
         .maybeSingle();
       
       if (error) throw error;
-      return data;
+      // Il quartiere di un worker sta nei dati riservati (lib/quartiereWorker).
+      return conQuartiereRiservato(user.id, data);
     },
     enabled: !!user?.id,
     staleTime: 1000 * 30, // 30 seconds for faster profile updates

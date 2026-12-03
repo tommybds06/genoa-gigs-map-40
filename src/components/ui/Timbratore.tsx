@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AnnunciIcon, CuoreIcon, InvioIcon, StellaIcon, VerificatoIcon } from "@/components/icons/uiIcons";
+import { AnnunciIcon, InvioIcon, StellaIcon, VerificatoIcon } from "@/components/icons/uiIcons";
 import { GenericoIcon } from "@/components/icons/roleIcons";
 import { centroSchizzo, proporzioneSchizzo, schizzoDa } from "@/components/icons/inchiostro";
 import { FOTOGRAMMA, movimentoRidotto } from "@/lib/aScatti";
@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * IL TIMBRO D'INCHIOSTRO (29–30 novembre, prova) — al posto del toast per
- * candidatura inviata, assunzione e cuore (`lib/timbro.ts`).
+ * candidatura inviata, assunzione e pochi altri momenti (`lib/timbro.ts`;
+ * il cuore è stato tolto il 1° dicembre).
  *
  * Uno schizzo di Tommaso, grande, nell'inchiostro del ruolo di chi agisce,
  * con l'icona del momento nel suo centro e sotto una riga in Shinjo.
@@ -37,10 +38,9 @@ import { cn } from "@/lib/utils";
 const LARGHEZZA = 176;
 const TENUTA = 1100;
 
-const ICONA: Record<TipoTimbro, typeof CuoreIcon> = {
+const ICONA: Record<TipoTimbro, typeof InvioIcon> = {
   candidatura: InvioIcon,
   assunzione: GenericoIcon,
-  cuore: CuoreIcon,
   annuncio: AnnunciIcon,
   recensione: StellaIcon,
   verifica: VerificatoIcon,
@@ -52,7 +52,6 @@ const INCHIOSTRO: Record<TipoTimbro, string> = {
   candidatura: "text-primary-strong",
   recensione: "text-primary-strong",
   assunzione: "text-employer-800",
-  cuore: "text-employer-800",
   annuncio: "text-employer-800",
   verifica: "text-employer-800",
 };

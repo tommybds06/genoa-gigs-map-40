@@ -1,5 +1,5 @@
 import { PinMappa } from "@/components/map/PinMappa";
-import { useStileMappa } from "@/hooks/useStileMappa";
+import { OPZIONI_MAPPA, useStileMappa } from "@/hooks/useStileMappa";
 import type { StyleSpecification } from "mapbox-gl";
 import { useState, useEffect, useCallback } from "react";
 import Map, { Marker } from "react-map-gl";
@@ -118,6 +118,7 @@ export function LocationPicker({ lat, lng, onLocationChange }: LocationPickerPro
           mapStyle={stileMappa as string | StyleSpecification}
           mapboxAccessToken={mapboxToken}
           reuseMaps
+          {...OPZIONI_MAPPA}
         >
           {/* Niente bottoni dello zoom: la maschera degli angoli li taglierebbe,
               e sul telefono si zooma con due dita (come in AreaPicker). */}

@@ -40,10 +40,6 @@ export interface Cartellino {
   assuntoIl: string | null;
   /** Ultima risposta «è ancora attivo» al controllo trimestrale. Nascosto. */
   ultimoControllo: string | null;
-  /** Il cuore dell'employer: true / false (saltato) / null (non ancora chiesto). */
-  cuore: boolean | null;
-  /** Quando ha risposto o saltato la card del cuore. */
-  esitoIl: string | null;
 }
 
 export const STATO_DA_CANDIDATURA: Record<string, StatoCartellino | undefined> = {
@@ -424,44 +420,22 @@ export async function confermaAncoraAttivo(id: string) {
   if (error) throw error;
 }
 
-/** La card del cuore, a lavoro concluso: true = cuore, false = salta. */
-export async function segnaEsito(id: string, cuore: boolean) {
-  const { error } = await supabase
-    .from("cartellini")
-    .update({ cuore, esito_il: new Date().toISOString() })
-    .eq("id", id);
-  if (error) throw error;
-}
-
-/** Chiede da conclusi: ha ancora la card del cuore da mostrare? */
-export function cuoreDaChiedere(c: Pick<Cartellino, "stato" | "esitoIl">): boolean {
-  return c.stato === "concluso" && !c.esitoIl;
-}
-
-/** Le candidature di un worker con il cuore — pubblico (funzione SQL `cuori_del_worker`). */
-export async function cuoriDelWorker(workerId: string): Promise<Set<string>> {
-  const { data, error } = await supabase.rpc("cuori_del_worker", { p_worker: workerId });
-  if (error) throw error;
-  return new Set((data as string[] | null) ?? []);
-}
-
-export type TipoPromemoria = "scadenza" | "cuore" | "trimestrale";
+export type TipoPromemoria = "scadenza" | "trimestrale";
 
 /**
  * Cosa chiedere adesso, UNA cosa alla volta, in quest'ordine:
  *   1. SCADENZA — data di fine passata: estendi o concludi. Per gli assunti
  *      c'è il conto alla rovescia: dopo 5 giorni pieni si chiude da solo
  *      (lo fa il server, `chiudi_lavori_scaduti` via pg_cron).
- *   2. CUORE — lavoro concluso: «è stato soddisfacente?» ♥ o niente.
- *   3. TRIMESTRALE — senza data di fine, ogni 3 mesi dall'assunzione:
+ *   (Il CUORE a lavoro concluso è stato tolto il 1° dicembre: un giudizio
+ *   pubblico dell'employer sul worker, rischioso sul piano legale.)
+ *   2. TRIMESTRALE — senza data di fine, ogni 3 mesi dall'assunzione:
  *      «è ancora attivo?». Senza risposta non si chiude da solo.
  */
 export function prossimoPromemoria(cartellini: Cartellino[], saltati: Set<string>) {
   const libero = (c: Cartellino, tipo: TipoPromemoria) => !saltati.has(`${tipo}:${c.id}`);
   const scaduto = cartellini.find((c) => eScaduto(c) && libero(c, "scadenza"));
   if (scaduto) return { tipo: "scadenza" as const, c: scaduto };
-  const cuore = cartellini.find((c) => cuoreDaChiedere(c) && libero(c, "cuore"));
-  if (cuore) return { tipo: "cuore" as const, c: cuore };
   const trimestrale = cartellini.find((c) => !!controlloDovuto(c) && libero(c, "trimestrale"));
   if (trimestrale) return { tipo: "trimestrale" as const, c: trimestrale };
   return null;

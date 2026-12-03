@@ -14,7 +14,7 @@ import { creaIndiceZone, elementiMappa, separaSovrapposti, DURATA_PIN, type Elem
 import { EmployerJobsDrawer } from "./EmployerJobsDrawer";
 import { UserLocationMarker } from "./UserLocationMarker";
 import { useMapboxToken } from "@/hooks/useMapboxToken";
-import { useStileMappa } from "@/hooks/useStileMappa";
+import { OPZIONI_MAPPA, useStileMappa } from "@/hooks/useStileMappa";
 import type { StyleSpecification } from "mapbox-gl";
 import { useUser } from "@/contexts/UserContext";
 import { getJobIconFromTags } from "@/lib/jobIcons";
@@ -470,6 +470,7 @@ function InteractiveMapInner({
         mapStyle={stileMappa as string | StyleSpecification}
         mapboxAccessToken={mapboxToken}
         reuseMaps
+        {...OPZIONI_MAPPA}
         // Fine di ogni movimento (trascinamento, pizzico, easeTo del GPS):
         // è la vista da cui ripartire al ritorno (vedi `vistaRicordata`).
         onMoveEnd={(e) => {

@@ -9,7 +9,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { GalleryDialog } from "@/components/profile/GalleryDialog";
 import { JobDetailsSheet } from "@/components/map/JobDetailsSheet";
 import { OrologioIcon, IndietroIcon, StellaIcon, DocumentoIcon, FotoIcon, AnnunciAttiviIcon, MappaIcon, StoricoLavoriIcon, SegnalaIcon } from "@/components/icons/uiIcons";
-import { useCuoriWorker } from "@/hooks/useCuoriWorker";
 import { GenericoIcon } from "@/components/icons/roleIcons";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useUser } from "@/contexts/UserContext";
@@ -52,7 +51,6 @@ function formatDate(dateString: string): string {
 
 const PublicProfile = () => {
   const { userId } = useParams<{ userId: string }>();
-  const { data: cuori } = useCuoriWorker(userId);
   const navigate = useNavigate();
   const { theme } = useAppTheme();
   const { isEmployer } = useUser();
@@ -138,9 +136,11 @@ const PublicProfile = () => {
 
   // Determine if viewing a worker or employer profile
   const isWorkerProfile = profile.role === "worker";
-  // I worker e i PRIVATI mostrano solo il quartiere, le attività l'indirizzo.
+  // I PRIVATI mostrano solo il quartiere, le attività l'indirizzo. I WORKER
+  // niente (1° dicembre, Tommaso): il loro quartiere serve solo a ordinare
+  // gli annunci e alle notifiche, come dicono i Termini (art. 6.3).
   const privato = !isWorkerProfile && profile.tipo_employer === "privato";
-  const luogo = isWorkerProfile || privato ? profile.neighborhood : profile.address_text;
+  const luogo = isWorkerProfile ? null : privato ? profile.neighborhood : profile.address_text;
   const verifica = isWorkerProfile
     ? null
     : privato
@@ -342,8 +342,6 @@ const PublicProfile = () => {
                       attivita: job.employerName,
                       data: job.completedAt,
                       tags: job.tags,
-                      // Il cuore dell'attività: pubblico, è la reputazione del worker.
-                      cuore: !!cuori?.has(job.applicationId),
                     }))}
                   />
                 )}

@@ -239,7 +239,8 @@ const Profilo = () => {
 
         {/* Le recensioni ricevute: prima l'employer non poteva vederle
             (Tommaso, 24 ottobre). Stesso elenco del profilo pubblico, tre
-            alla volta. I worker ricevono i cuori, non le recensioni. */}
+            alla volta. I worker non ricevono recensioni (e dal 1° dicembre
+            nemmeno i cuori: tolti per prudenza legale). */}
         {isEmployer && (
           <Foglietto seme="recensioni" scotch={[{ pezzo: "cortoB", lato: "sopraDx" }]}>
           <CartaCard seme="recensioni" className="tilt-r p-4 mb-4">

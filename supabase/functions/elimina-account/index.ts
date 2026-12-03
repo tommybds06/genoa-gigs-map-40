@@ -8,7 +8,8 @@
 //      profilo («Account eliminato»): chat e recensioni restano, anonime.
 //   2. Le foto del profilo si tolgono dallo Storage. Dalle API: il database
 //      non può cancellare i file. Gli allegati della chat NO: fanno parte
-//      della conversazione dell'altra persona, come i messaggi.
+//      della conversazione dell'altra persona, come i messaggi — finché
+//      anche lei ha l'account (2b: poi la chat e i suoi allegati spariscono).
 //   3. L'utente di auth si cancella: da qui non si entra più, e la stessa
 //      email può iscriversi di nuovo come account nuovo.
 // Ogni passo è rieseguibile: se uno fallisce, l'app può riprovare.
@@ -67,6 +68,43 @@ serve(async (req) => {
     }
   } catch (e) {
     console.error("[elimina-account] foto non tolte", user.id, e);
+  }
+
+  // 2b. Le chat in cui ANCHE l'altra persona ha già eliminato l'account (1°
+  //     dicembre, informativa privacy sez. 11): non servono più a nessuno.
+  //     Prima gli allegati (`chat-attachments/<chat>/<utente>/<file>`: lo
+  //     Storage non cancella le cartelle da solo), poi le chat: i messaggi
+  //     vanno via a cascata, e con la principale anche le agganciate.
+  //     Funzione SQL `chat_da_cancellare` (migration 20261201140000). Un
+  //     errore qui non ferma l'eliminazione: si scrive nel registro.
+  try {
+    const { data: chat, error: erroreChat } = await admin.rpc("chat_da_cancellare", { p_utente: user.id });
+    if (erroreChat) throw erroreChat;
+    const ids = ((chat ?? []) as unknown[]).map((c) => String(c));
+    for (const id of ids) {
+      const { data: cartelle, error: erroreElenco } = await admin.storage.from("chat-attachments").list(id, { limit: 100 });
+      if (erroreElenco) throw erroreElenco;
+      for (const cartella of cartelle ?? []) {
+        for (;;) {
+          const { data: file, error } = await admin.storage
+            .from("chat-attachments")
+            .list(`${id}/${cartella.name}`, { limit: 100 });
+          if (error) throw error;
+          if (!file || file.length === 0) break;
+          const { error: erroreTogli } = await admin.storage
+            .from("chat-attachments")
+            .remove(file.map((f) => `${id}/${cartella.name}/${f.name}`));
+          if (erroreTogli) throw erroreTogli;
+          if (file.length < 100) break;
+        }
+      }
+    }
+    if (ids.length > 0) {
+      const { error: erroreCancella } = await admin.from("chats").delete().in("id", ids);
+      if (erroreCancella) throw erroreCancella;
+    }
+  } catch (e) {
+    console.error("[elimina-account] chat di due account eliminati non tolte", user.id, e);
   }
 
   // 3. L'utente: da qui l'accesso non c'è più.

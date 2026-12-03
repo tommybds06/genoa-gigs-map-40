@@ -1,0 +1,98 @@
+/**
+ * LE VERSIONI DI TERMINI E INFORMATIVA (3 dicembre 2026).
+ *
+ * I testi sono JSON generati da `node brand/legale/esporta-app.mjs` a partire
+ * da `brand/legale/termini.html` e `privacy.html` (la stessa sorgente dei
+ * PDF): non si scrivono a mano. Si caricano solo quando servono (un pezzo a
+ * parte nella build).
+ *
+ * PER PUBBLICARE UNA VERSIONE NUOVA:
+ * 1. cambiare il numero di versione e la data nel file HTML, poi
+ *    `node brand/legale/esporta-app.mjs` (si rifiuta di riscrivere una
+ *    versione già esportata con un testo diverso);
+ * 2. aggiungere qui la riga, SENZA togliere quella vecchia: chi apre
+ *    Impostazioni prima della data legge ancora quella in vigore;
+ * 3. Termini: `inVigoreDal` almeno 30 giorni dopo la pubblicazione (art. 14).
+ *    Fino a quella data gli iscritti vedono un avviso; da quella data, chi
+ *    non l'ha accettata si ferma finché non lo fa. L'informativa non si
+ *    accetta: dal giorno in cui è in vigore compare un avviso.
+ * 4. `novita`: due o tre righe su cosa cambia, mostrate nell'avviso e al
+ *    blocco. Facoltative, ma chi deve accettare di nuovo le merita.
+ */
+import { versioneAnnunciata, versioneInVigore, type DocumentoLegale, type Versione, type Versioni } from "@/lib/documenti";
+
+export interface ArticoloLegale {
+  id: string;
+  numero: string | null;
+  nome: string;
+  html: string;
+}
+
+export interface TestoLegale {
+  documento: DocumentoLegale;
+  titolo: string;
+  /** «Versione 0.9, provvisoria — ultimo aggiornamento: 1° dicembre 2026» */
+  riga: string;
+  versione: string;
+  intro: string;
+  articoli: ArticoloLegale[];
+  /** Solo Termini: le clausole da approvare a parte (Attività). */
+  clausole?: string[];
+}
+
+export interface VersioneLegale extends Versione {
+  novita?: string[];
+  carica: () => Promise<TestoLegale>;
+}
+
+const json = (m: { default: unknown }) => m.default as TestoLegale;
+
+export const VERSIONI_LEGALI: Record<DocumentoLegale, VersioneLegale[]> = {
+  termini: [
+    {
+      versione: "0.9",
+      inVigoreDal: "2026-12-01",
+      carica: () => import("./termini-0.9.json").then(json),
+    },
+  ],
+  privacy: [
+    {
+      versione: "0.9",
+      inVigoreDal: "2026-12-03",
+      carica: () => import("./privacy-0.9.json").then(json),
+    },
+  ],
+};
+
+/** Solo numeri e date, per la logica pura (`lib/documenti.ts`). */
+export const VERSIONI: Versioni = {
+  termini: VERSIONI_LEGALI.termini.map(({ versione, inVigoreDal }) => ({ versione, inVigoreDal })),
+  privacy: VERSIONI_LEGALI.privacy.map(({ versione, inVigoreDal }) => ({ versione, inVigoreDal })),
+};
+
+export const TITOLI: Record<DocumentoLegale, string> = {
+  termini: "Termini d'uso",
+  privacy: "Informativa privacy",
+};
+
+/** Oggi a Genova, «AAAA-MM-GG» (ora locale del telefono, mai UTC). */
+export function oggiLocale(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function versioneLegale(documento: DocumentoLegale, versione: string): VersioneLegale | null {
+  return VERSIONI_LEGALI[documento].find((v) => v.versione === versione) ?? null;
+}
+
+export function inVigoreOggi(documento: DocumentoLegale): VersioneLegale | null {
+  const v = versioneInVigore(VERSIONI[documento], oggiLocale());
+  return v ? versioneLegale(documento, v.versione) : null;
+}
+
+export function annunciataOggi(documento: DocumentoLegale): VersioneLegale | null {
+  const v = versioneAnnunciata(VERSIONI[documento], oggiLocale());
+  return v ? versioneLegale(documento, v.versione) : null;
+}
+
+// Le date in italiano stanno in lib/documenti.ts, con i test.
+export { dataLunga, dallaData } from "@/lib/documenti";

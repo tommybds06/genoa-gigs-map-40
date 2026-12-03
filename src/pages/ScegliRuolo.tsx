@@ -17,6 +17,8 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { CartaCard } from "@/components/ui/CartaCard";
 import { Ventose } from "@/components/ui/Ventose";
+import { CaselleDocumenti } from "@/components/legale/CaselleDocumenti";
+import { registraDocumenti, vociRegistrazione } from "@/hooks/useDocumenti";
 
 type Ruolo = "worker" | "employer";
 
@@ -48,8 +50,12 @@ const ScegliRuolo = () => {
   const [tipo, setTipo] = useState<TipoEmployer | null>(null);
   const [nascita, setNascita] = useState("");
   const [maggiorenne, setMaggiorenne] = useState(false);
-  const [errori, setErrori] = useState<{ ruolo?: string; quartiere?: string; indirizzo?: string; tipo?: string; nascita?: string; conferma?: string }>({});
+  // Chi arriva da Google o Apple i Termini non li ha ancora visti (3 dicembre).
+  const [termini, setTermini] = useState(false);
+  const [clausole, setClausole] = useState(false);
+  const [errori, setErrori] = useState<{ ruolo?: string; quartiere?: string; indirizzo?: string; tipo?: string; nascita?: string; conferma?: string; termini?: string; clausole?: string }>({});
   const privato = ruolo === "employer" && tipo === "privato";
+  const attivita = ruolo === "employer" && tipo === "attivita";
   const testi = testiEmployer(tipo);
 
   // Il nome arriva gia' compilato dal provider: e' l'unico dato che possiamo
@@ -81,7 +87,10 @@ const ScegliRuolo = () => {
     if (!quartiere) e.quartiere = "Seleziona il tuo quartiere";
     if (ruolo === "employer" && !tipo) e.tipo = "Scegli se sei un'attività o un privato";
     if (ruolo === "employer" && tipo === "attivita" && !indirizzo.trim()) e.indirizzo = "Inserisci l'indirizzo della tua attività";
-    if (ruolo === "worker") Object.assign(e, controllaEta(nascita, maggiorenne));
+    // L'età a TUTTI (1° dicembre, Termini art. 3.1), non solo ai worker.
+    if (ruolo === "worker" || (ruolo === "employer" && tipo)) Object.assign(e, controllaEta(nascita, maggiorenne));
+    if (!termini) e.termini = "Per continuare accetta i Termini d'uso";
+    if (attivita && !clausole) e.clausole = "Per le attività serve anche questa approvazione";
     setErrori(e);
     return Object.keys(e).length === 0;
   };
@@ -107,11 +116,18 @@ const ScegliRuolo = () => {
       );
       if (error) throw error;
 
-      if (ruolo === "worker") {
-        await salvaRiservati(user.id, {
-          data_nascita: nascita,
-          maggiorenne_confermato_il: new Date().toISOString(),
-        });
+      // La data di nascita di tutti, non solo dei worker (Termini, art. 3.1).
+      await salvaRiservati(user.id, {
+        data_nascita: nascita,
+        maggiorenne_confermato_il: new Date().toISOString(),
+      });
+
+      // Termini accettati e informativa mostrata. Se non riesce, li chiede
+      // la schermata dei Termini a profilo completo.
+      try {
+        await registraDocumenti(vociRegistrazione(attivita));
+      } catch (err) {
+        console.error("[Politask] accettazione dei Termini non registrata", err);
       }
 
       await refetchProfile();
@@ -218,6 +234,28 @@ const ScegliRuolo = () => {
                 {errori.indirizzo && <p className="text-xs text-destructive">{errori.indirizzo}</p>}
               </div>
             )}
+
+            {/* Employer: anche loro maggiorenni (1° dicembre, Termini art. 3.1). */}
+            {ruolo === "employer" && tipo && (
+              <CampoMaggiorenne
+                nascita={nascita}
+                onNascita={setNascita}
+                confermato={maggiorenne}
+                onConferma={setMaggiorenne}
+                errori={{ nascita: errori.nascita, conferma: errori.conferma }}
+                nota={tipo === "attivita" ? "Di chi gestisce l'account: serve solo a confermare che è maggiorenne, non la vede nessuno." : undefined}
+              />
+            )}
+
+            <CaselleDocumenti
+              attivita={attivita}
+              termini={termini}
+              onTermini={setTermini}
+              clausole={clausole}
+              onClausole={setClausole}
+              errori={{ termini: errori.termini, clausole: errori.clausole }}
+              employer={ruolo === "employer"}
+            />
 
             <Button
               size="lg"

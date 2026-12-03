@@ -4,7 +4,7 @@ import { MappaIcon } from "@/components/icons/uiIcons";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { useMapboxToken } from "@/hooks/useMapboxToken";
-import { useStileMappa } from "@/hooks/useStileMappa";
+import { OPZIONI_MAPPA, useStileMappa } from "@/hooks/useStileMappa";
 import { useUser } from "@/contexts/UserContext";
 import { cerchioGeo, coloreToken } from "@/lib/area";
 
@@ -46,6 +46,7 @@ export function LocationMiniMap({ lat, lng, neighborhood, address, tags, raggio 
       interactive: false, // Static map - no interactions
       attributionControl: false,
       logoPosition: 'bottom-right',
+      ...OPZIONI_MAPPA,
     });
 
     // Hide Mapbox logo after map loads

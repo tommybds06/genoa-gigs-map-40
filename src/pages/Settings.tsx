@@ -22,7 +22,11 @@ import {
 import { toast } from "sonner";
 import { CartaCard } from "@/components/ui/CartaCard";
 import { Ventose } from "@/components/ui/Ventose";
-import { supabase } from "@/integrations/supabase/client";
+import { eliminaAccount } from "@/lib/eliminaAccount";
+import { useRegistroDocumenti } from "@/hooks/useDocumenti";
+import { ultima } from "@/lib/documenti";
+import { annunciataOggi, dallaData, inVigoreOggi } from "@/legale/versioni";
+import { useUser } from "@/contexts/UserContext";
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -33,6 +37,21 @@ const Settings = () => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { data: moderatore } = useSonoModeratore();
   const [eliminando, setEliminando] = useState(false);
+  // Termini e informativa (3 dicembre): versione in vigore e quando li ha accettati.
+  const { profile } = useUser();
+  const { data: registro } = useRegistroDocumenti();
+  const termini = inVigoreOggi("termini");
+  const privacy = inVigoreOggi("privacy");
+  const terminiNuovi = annunciataOggi("termini");
+  const accettati = registro ? ultima(registro, "termini", "accettato") : null;
+  const clausole = registro && profile?.tipo_employer === "attivita" ? ultima(registro, "clausole", "accettato") : null;
+  const rigaTermini = terminiNuovi
+    ? `${dallaData(terminiNuovi.inVigoreDal, "Dal")} cambiano: leggi la nuova versione`
+    : accettati
+      ? `Accettati ${dallaData(accettati.il, "il")} · versione ${accettati.versione}${clausole ? " · clausole approvate" : ""}`
+      : termini
+        ? `Versione ${termini.versione}`
+        : null;
 
   const handleBack = () => {
     navigate(-1);
@@ -57,8 +76,7 @@ const Settings = () => {
   const handleDeleteAccount = async () => {
     setEliminando(true);
     try {
-      const { data, error } = await supabase.functions.invoke("elimina-account");
-      if (error || !data?.ok) throw error ?? new Error(data?.errore ?? "risposta inattesa");
+      await eliminaAccount();
       setShowDeleteDialog(false);
       await signOut();
       navigate("/auth");
@@ -72,8 +90,9 @@ const Settings = () => {
     }
   };
 
+  // L'indirizzo dei Termini (art. 15): `support@politask.com` non era nostro.
   const handleSupport = () => {
-    window.location.href = "mailto:support@politask.com";
+    window.location.href = "mailto:politaskgenova@gmail.com";
   };
 
   return (
@@ -165,16 +184,33 @@ const Settings = () => {
               <FreccettaIcon className="w-5 h-5 text-muted-foreground" />
             </button>
 
-            {/* Terms & Privacy */}
-            <button 
-              onClick={() => toast.info("Termini e privacy", { description: "Pagina in arrivo..." })}
-              className="w-full flex items-center justify-between p-4 hover:bg-muted/50 active:bg-muted/70 transition-colors"
+            {/* Termini d'uso e informativa (3 dicembre): prima era un toast
+                «Pagina in arrivo». Sotto il nome, quando li ha accettati. */}
+            <button
+              onClick={() => navigate("/termini")}
+              className="linea-sotto-sottile w-full flex items-center justify-between gap-3 p-4 text-left hover:bg-muted/50 active:bg-muted/70 transition-colors"
             >
-              <div className="flex items-center gap-3">
-                <DocumentoIcon className={`w-5 h-5 ${theme.primaryText}`} />
-                <span className="titolo-mini">Termini e privacy</span>
+              <div className="flex min-w-0 items-center gap-3">
+                <DocumentoIcon className={`w-5 h-5 shrink-0 ${theme.primaryText}`} />
+                <div className="min-w-0">
+                  <span className="titolo-mini block">Termini d'uso</span>
+                  {rigaTermini && <span className={`block text-xs ${terminiNuovi ? `font-semibold ${theme.primaryText}` : "text-muted-foreground"}`}>{rigaTermini}</span>}
+                </div>
               </div>
-              <FreccettaIcon className="w-5 h-5 text-muted-foreground" />
+              <FreccettaIcon className="w-5 h-5 shrink-0 text-muted-foreground" />
+            </button>
+            <button
+              onClick={() => navigate("/privacy")}
+              className="w-full flex items-center justify-between gap-3 p-4 text-left hover:bg-muted/50 active:bg-muted/70 transition-colors"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <DocumentoIcon className={`w-5 h-5 shrink-0 ${theme.primaryText}`} />
+                <div className="min-w-0">
+                  <span className="titolo-mini block">Informativa privacy</span>
+                  {privacy && <span className="block text-xs text-muted-foreground">Versione {privacy.versione} · in vigore {dallaData(privacy.inVigoreDal, "dal")}</span>}
+                </div>
+              </div>
+              <FreccettaIcon className="w-5 h-5 shrink-0 text-muted-foreground" />
             </button>
           </CartaCard>
         </div>

@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback,
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { conQuartiereRiservato } from "@/lib/quartiereWorker";
 
 export type UserRole = "worker" | "employer";
 
@@ -131,9 +132,11 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
           identita_verificata: !!data.identita_verificata,
         };
         
-        setProfile(userProfile);
-        setRole(userProfile.role);
-        setCachedRole(userProfile.role);
+        // Il quartiere di un worker sta nei dati riservati (lib/quartiereWorker).
+        const completo = (await conQuartiereRiservato(user.id, userProfile)) ?? userProfile;
+        setProfile(completo);
+        setRole(completo.role);
+        setCachedRole(completo.role);
       } else {
         setProfile(null);
       }
