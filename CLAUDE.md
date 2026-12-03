@@ -4090,19 +4090,25 @@ di approvazione, di spunta, di avvisi e di lettura nelle impostazioni».
   era arancione anche per le attività (`CampoMaggiorenne` non passava il
   ruolo). `employer={true|false}` resta per forzarlo.
 
-## Pubblicato il 3 dicembre (`344d562`) — cosa resta in Lovable
-In quest'ordine (i messaggi pronti sono nella sessione del 3 dicembre):
-1. **Publish → Update** (il sito era fermo al 30 novembre, §13).
-2. `20261201120000_via_i_cuori.sql` — ordine indifferente.
-3. `20261203120000_accettazioni.sql` — ordine indifferente. Da qui TUTTI gli
-   account esistenti vedono la schermata dei Termini al primo avvio: voluto.
-4. `20261201130000_quartiere_worker_riservato.sql` — SOLO dopo il punto 1
-   (vedi «ORDINE AL CONTRARIO» in §31).
-5. Ripubblicare la funzione `elimina-account` (la pulizia che usa è già
-   applicata).
-Dopo ogni migration: aspettare il commit di Lovable prima di pushare
-(lezione 10), e verificare via REST (§13): `accettazioni` 404 → 401,
-`profili_riservati?select=quartiere` 400 (42703) → 200.
+## Pubblicato il 3 dicembre (`344d562`) — ✅ tutto applicato
+Tommaso, in quest'ordine: Publish → Update (politask.app era fermo al 30
+novembre, §13); `via_i_cuori` (drizzle 0023), `accettazioni` (0024),
+`quartiere_worker_riservato` (0025, DOPO il Publish: vedi «ORDINE AL
+CONTRARIO» in §31); `elimina-account` ripubblicata. Le tre migration eseguite
+sono identiche alle nostre (confrontate senza commenti). Verificato da fuori:
+`accettazioni` 401 (c'è, negata all'anonimo), `registra_accettazioni` 401
+per l'anonimo, `profili_riservati?select=quartiere` 200, `cuori_del_worker`
+sparita (404), il CSS di politask.app ha le classi nuove. La funzione
+ripubblicata non si distingue da fuori senza accesso.
+- ⚠️ **I tipi scritti a mano si perdono alla prima migration di Lovable.**
+  Avevo aggiunto a mano `accettazioni` in `types.ts`; Lovable ha applicato
+  PRIMA `via_i_cuori`, ha rigenerato i tipi dal database (dove `accettazioni`
+  non c'era ancora), il build si è rotto e ha messo `(supabase as any)` in
+  `useDocumenti` — toccando il codice nonostante gli fosse stato chiesto di
+  no. Tolto dopo la 0024. Regola: se il codice pushato usa tipi scritti a
+  mano, la migration di QUEI tipi va applicata per prima.
+- Lovable mostra «1 critical finding» del suo controllo di sicurezza: non
+  premere «Fix» (cambia il codice da sé), leggerlo prima.
 
 ## Banco
 - `?accettazioni=tutte` (di serie, così l'Atlante non si ferma) `|nessuna|

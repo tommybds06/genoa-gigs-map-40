@@ -28,8 +28,7 @@ export function useRegistroDocumenti() {
     staleTime: 5 * 60_000,
     retry: 1,
     queryFn: async (): Promise<VoceRegistro[] | null> => {
-      // Tabella non ancora nei tipi generati: si legge senza tipi.
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("accettazioni")
         .select("documento, versione, azione, il")
         .eq("user_id", user!.id);
@@ -37,7 +36,7 @@ export function useRegistroDocumenti() {
         console.warn("[Politask] registro delle accettazioni non leggibile: nessun blocco", error);
         return null;
       }
-      return data as unknown as VoceRegistro[];
+      return data as VoceRegistro[];
     },
   });
 }
@@ -46,7 +45,7 @@ export function useRegistroDocumenti() {
 export async function registraDocumenti(voci: Omit<VoceRegistro, "il">[], queryClient?: QueryClient) {
   if (!voci.length) return;
   // ⚠️ Sempre `supabase.rpc(...)` sul client, mai staccato (§2, lezione 13).
-  const { error } = await (supabase as any).rpc("registra_accettazioni", { p_voci: voci as unknown as Json });
+  const { error } = await supabase.rpc("registra_accettazioni", { p_voci: voci as unknown as Json });
   if (error) throw error;
   await queryClient?.invalidateQueries({ queryKey: [CHIAVE] });
 }
