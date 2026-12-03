@@ -3717,7 +3717,12 @@ fondo «Punti aperti», da chiudere prima di pubblicarla; i lavori nell'app:
   (`conQuartiereRiservato`) dove l'app rilegge il PROPRIO quartiere:
   `UserContext`, Modifica profilo, percorso dopo l'accesso (Auth,
   ReimpostaPassword). ⚠️ ORDINE AL CONTRARIO: prima il codice (che se la
-  colonna non c'è si arrangia), POI la migration. ⚠️ Il banco non passa da
+  colonna non c'è si arrangia), POI la migration. E «il codice» vuol dire
+  il SITO PUBBLICATO, non il push: la migration svuota
+  `profiles.neighborhood` dei worker, e la versione vecchia di politask.app,
+  che il quartiere lo cerca lì, li manderebbe tutti a Scegli ruolo (§10: il
+  quartiere è il segnale di chi l'ha già vista). Quindi Publish → Update,
+  poi la migration. ⚠️ Il banco non passa da
   `UserContext` (dà il profilo già fatto): quel ramo va visto coi dati veri
   (Profilo «Genova, quartiere», ordine della Lista);
 - ~~Outfit da Google Fonts~~ → FATTO (1° dicembre): `public/fonts/outfit-v1-latin*.woff2`
@@ -3737,8 +3742,9 @@ fondo «Punti aperti», da chiudere prima di pubblicarla; i lavori nell'app:
   CASCADE: cancellare un annuncio porterebbe via recensioni e storico.
   I MESSAGGI: quando anche la seconda persona elimina l'account,
   `elimina-account` (passo 2b) toglie gli allegati dallo Storage e la chat
-  (`chat_da_cancellare`). Provata su PGlite, due giri. Ordine: la migration
-  quando si vuole; la funzione va ripubblicata da Lovable dopo il push;
+  (`chat_da_cancellare`). Provata su PGlite, due giri. ✅ Applicata da
+  Lovable il 1° dicembre (drizzle 0022, identica). La funzione va
+  ripubblicata da Lovable dopo il push del 3 dicembre (`344d562`);
 - email di accesso da `no-reply@auth.lovable-app.email` finché manca il
   dominio verificato. DA FARE DOPO (Tommaso, 2 dicembre): prima del lancio,
   quando Termini e privacy vanno online su politask.app. Senza, Resend non
@@ -4083,6 +4089,20 @@ di approvazione, di spunta, di avvisi e di lettura nelle impostazioni».
   `ui/checkbox` prende quella tinta. La casella dei 18 anni in registrazione
   era arancione anche per le attività (`CampoMaggiorenne` non passava il
   ruolo). `employer={true|false}` resta per forzarlo.
+
+## Pubblicato il 3 dicembre (`344d562`) — cosa resta in Lovable
+In quest'ordine (i messaggi pronti sono nella sessione del 3 dicembre):
+1. **Publish → Update** (il sito era fermo al 30 novembre, §13).
+2. `20261201120000_via_i_cuori.sql` — ordine indifferente.
+3. `20261203120000_accettazioni.sql` — ordine indifferente. Da qui TUTTI gli
+   account esistenti vedono la schermata dei Termini al primo avvio: voluto.
+4. `20261201130000_quartiere_worker_riservato.sql` — SOLO dopo il punto 1
+   (vedi «ORDINE AL CONTRARIO» in §31).
+5. Ripubblicare la funzione `elimina-account` (la pulizia che usa è già
+   applicata).
+Dopo ogni migration: aspettare il commit di Lovable prima di pushare
+(lezione 10), e verificare via REST (§13): `accettazioni` 404 → 401,
+`profili_riservati?select=quartiere` 400 (42703) → 200.
 
 ## Banco
 - `?accettazioni=tutte` (di serie, così l'Atlante non si ferma) `|nessuna|
