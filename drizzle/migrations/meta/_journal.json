@@ -169,6 +169,13 @@
       "when": 1796293506532,
       "tag": "0023_via_i_cuori",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796293629745,
+      "tag": "0024_accettazioni",
+      "breakpoints": true
     }
   ]
 }
