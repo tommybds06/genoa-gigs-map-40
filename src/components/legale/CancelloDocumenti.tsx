@@ -289,7 +289,10 @@ function FinestraAvviso({ avviso }: { avviso: Avviso }) {
     setUscendo(true);
     dopoUscita(() => chiudiAvviso(avviso));
   };
-  const novita = avviso.tipo === "termini" ? versioneLegale("termini", avviso.versione)?.novita : undefined;
+  // Le novità dell'informativa solo a chi ne aveva già vista una versione:
+  // a chi la vede per la prima volta, «cosa cambia» non direbbe niente.
+  const novita =
+    avviso.tipo === "termini" || avviso.aggiornata ? versioneLegale(avviso.tipo, avviso.versione)?.novita : undefined;
 
   const testi =
     avviso.tipo === "termini"

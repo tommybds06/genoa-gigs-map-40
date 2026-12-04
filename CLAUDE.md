@@ -4308,14 +4308,18 @@ l'ha collegato Tommaso da More → Emails; Lovable ha creato la funzione
     sì. La risposta è `recipient_suppressed`, la notifica si dà per fatta.
   - Limiti d'invio: Pro 100 all'ora, Business 300. Registro in More →
     Emails → Analytics.
-  - L'informativa: preparata la **0.9.1** nella sorgente
-    (`brand/legale/privacy.html`, con `<ins>`/`<del>`): via Resend, Lovable
-    «invia le email, tramite Mailgun (Unione europea)» (dalla sua pagina dei
-    sub-responsabili, 4 dicembre), il mittente e la disiscrizione nell'art. 7.
-    ⚠️ NON ancora esportata né nell'app: pubblicarla manda a tutti l'avviso
-    «informativa aggiornata» (§35). Una riga di tabella tolta si segna con
-    `tr.riga-tolta` (un `<del>` dentro una tabella il browser lo sposta
-    fuori); `esporta-app.mjs` la toglie.
+  - ✅ Provata dal vero il 4 dicembre (Tommaso: «andata, tutto ok»).
+  - **Informativa 0.9.1, in vigore dal 4 dicembre** (nell'app e in PDF,
+    finale e con le modifiche): via Resend, Lovable «invia le email, tramite
+    Mailgun (Unione europea)» (dalla sua pagina dei sub-responsabili), il
+    mittente e la disiscrizione nell'art. 7. Chi aveva visto la 0.9 riceve
+    l'avviso «Abbiamo aggiornato…» con le `novita` (ora le mostra anche
+    l'avviso dell'informativa, solo a chi ne aveva vista una versione).
+    Una riga di tabella tolta si segna con `tr.riga-tolta` (un `<del>`
+    dentro una tabella il browser lo sposta fuori); `esporta-app.mjs` la
+    toglie. Il banco ha `?accettazioni=privacy-vecchia` e di serie prende le
+    versioni ULTIME da `VERSIONI` (con «0.9» scritto a mano, ogni versione
+    nuova fermava tutte le scene dell'Atlante con l'avviso).
 - I modelli: `supabase/functions/_shared/email-templates/`, una cornice
   comune (`cornice.tsx`: carta `#F4EEE2`, foglio, filo, bottone
   `#A7531B` col bianco 4,66:1, niente blu: l'email non sa il ruolo) e sei

@@ -18,6 +18,7 @@
  *    accetta: dal giorno in cui è in vigore compare un avviso.
  * 4. `novita`: due o tre righe su cosa cambia, mostrate nell'avviso e al
  *    blocco. Facoltative, ma chi deve accettare di nuovo le merita.
+ *    Informativa: si vedono solo a chi aveva già visto una versione prima.
  */
 import { versioneAnnunciata, versioneInVigore, type DocumentoLegale, type Versione, type Versioni } from "@/lib/documenti";
 
@@ -60,6 +61,15 @@ export const VERSIONI_LEGALI: Record<DocumentoLegale, VersioneLegale[]> = {
       versione: "0.9",
       inVigoreDal: "2026-12-03",
       carica: () => import("./privacy-0.9.json").then(json),
+    },
+    {
+      versione: "0.9.1",
+      inVigoreDal: "2026-12-04",
+      novita: [
+        "Le email le spedisce Lovable, tramite Mailgun nell'Unione europea, al posto di Resend.",
+        "Arrivano da noreply@politask.app. In fondo c'è un link per non riceverne più, tranne quelle per l'accesso e la password.",
+      ],
+      carica: () => import("./privacy-0.9.1.json").then(json),
     },
   ],
 };
