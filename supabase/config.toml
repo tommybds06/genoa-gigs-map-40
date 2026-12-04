@@ -9,3 +9,6 @@ project_id = "cggwpktrbsphwvkrnrvj"
   # La protegge il segreto nell'intestazione `x-politask-chiave`.
   [functions.invia-notifiche]
     verify_jwt = false
+
+[functions.preview-transactional-email]
+verify_jwt = false
