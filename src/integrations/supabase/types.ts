@@ -1174,6 +1174,7 @@ export type Database = {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["user_role"]
       }
+      ho_candidatura: { Args: { p_job: string }; Returns: boolean }
       motivo_segnalazione: { Args: { p_motivo: string }; Returns: string }
       nome_di: { Args: { p_utente: string }; Returns: string }
       notifica_di_prova: { Args: Record<PropertyKey, never>; Returns: string }
