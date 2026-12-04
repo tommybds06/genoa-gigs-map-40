@@ -14,11 +14,23 @@
 //     loro API. Il resto non cambia.
 //   Un dispositivo che risponde 404/410 non esiste più: si cancella.
 //
-// EMAIL — Resend (https://resend.com). Per le notifiche con `email_dopo`
-// passato ed `email_inviata_il` vuoto: scelte e candidature solo se ANCORA
-// NON LETTE (sono passate 2 ore), l'esito della verifica sempre. Senza
-// RESEND_API_KEY non parte niente e non si segna niente: si manderanno
-// quando ci sarà.
+// EMAIL — dal 4 dicembre le spedisce LOVABLE (le «App emails», dal nostro
+// dominio: noreply@politask.app), col modello «notifica» in
+// `_shared/transactional-email-templates/` (la stessa carta delle email di
+// accesso). Prima c'era Resend, ma l'account non è mai stato aperto: dal 5
+// novembre nessuna email è partita. Per le notifiche con `email_dopo` passato
+// ed `email_inviata_il` vuoto: scelte e candidature solo se ANCORA NON LETTE
+// (sono passate 2 ore), l'esito della verifica sempre.
+//   - ⚠️ Una notifica con `email_dopo` più vecchio di un giorno non si manda
+//     più (si toglie `email_dopo`): senza, al primo giro partirebbero tutte
+//     insieme le email accumulate dal 5 novembre.
+//   - Chi ha toccato «Disiscriviti» in fondo a un'email (il piede lo mette
+//     Lovable, non si toglie) non riceve più email dell'app: Lovable
+//     risponde `recipient_suppressed` e la notifica si dà per fatta. Le email
+//     di accesso arrivano lo stesso.
+//   - Stessa notifica, stessa chiave di invio (`notifica-<id>`): se l'email
+//     parte ma il segno non si salva, al giro dopo Lovable non la rimanda.
+//   - Senza LOVABLE_API_KEY non parte niente e non si segna niente.
 //
 // ESITO (11 novembre) — in `notifiche.push_esito` resta cosa è successo,
 // dispositivo per dispositivo: «google: 201», «apple: 403 BadJwtToken»,
@@ -31,9 +43,10 @@
 // ripartirebbe ogni minuto.
 //
 // Segreti: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT,
-// INVIO_NOTIFICHE_SEGRETO, RESEND_API_KEY, EMAIL_MITTENTE
-// (es. «Politask <notifiche@politask.app>»), URL_APP (dove portano i link
-// delle email). SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY ci sono già.
+// INVIO_NOTIFICHE_SEGRETO, URL_APP (dove portano i link delle email, di
+// serie https://politask.app). SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY e
+// LOVABLE_API_KEY ci sono già. ⚠️ Importa un modello .tsx: per questo c'è
+// `deno.json` accanto (le impostazioni di JSX).
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
@@ -41,6 +54,7 @@ import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supa
 // delle funzioni che lo ricevono deve essere altrettanto permissivo.
 type Client = SupabaseClient<any, any, any>;
 import webpush from "npm:web-push@3.6.7";
+import { sendTemplateEmail } from "../_shared/transactional-email-templates/send-email.ts";
 
 interface Notifica {
   id: string;
@@ -123,33 +137,42 @@ async function segnaEsito(a: Client, ids: string[], esito: string) {
   if (error) console.warn("[invia-notifiche] esito non salvato", error.message);
 }
 
-const TESTI_EMAIL: Record<string, string> = {
-  scelto: "Apri Politask per vedere i dettagli e scrivere in chat.",
-  candidatura: "Apri Politask per vedere chi si è candidato.",
-  verifica_piva: "Apri Politask per vedere il tuo profilo.",
+/** La riga sotto il testo, per tipo: cosa si trova aprendo l'app. */
+const INVITI_EMAIL: Record<string, string> = {
+  scelto: "Nell'app trovi i dettagli e la chat.",
+  candidatura: "Nell'app trovi il profilo di chi si è candidato.",
 };
 
+/**
+ * Manda l'email di una notifica. `true` = fatta (anche se non c'era niente
+ * da mandare, o la persona si è disiscritta): la notifica non torna in coda.
+ * `false` = da riprovare al prossimo giro.
+ */
 async function inviaEmail(a: Client, n: Notifica): Promise<boolean> {
-  const chiave = env("RESEND_API_KEY");
-  if (!chiave) return false;
   const { data } = await a.auth.admin.getUserById(n.utente_id);
   const indirizzo = data?.user?.email;
   if (!indirizzo) return true; // niente email: la si dà per fatta
-  const link = `${env("URL_APP") || "https://politask.app"}/?notifica=${n.id}`;
-  const html = `<div style="font-family:Arial,sans-serif;color:#382D24;max-width:480px">
-    <p style="font-size:18px;font-weight:bold;margin:0 0 8px">${n.titolo}</p>
-    <p style="margin:0 0 16px">${n.testo}</p>
-    <p style="margin:0 0 20px">${TESTI_EMAIL[n.tipo] ?? ""}</p>
-    <a href="${link}" style="background:#355D8D;color:#FAF5E9;padding:12px 20px;border-radius:12px;text-decoration:none">Apri Politask</a>
-    <p style="font-size:12px;color:#746759;margin-top:24px">Puoi scegliere quali avvisi ricevere nelle Impostazioni dell'app.</p>
-  </div>`;
-  const r = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${chiave}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: env("EMAIL_MITTENTE"), to: indirizzo, subject: n.titolo, html }),
-  });
-  if (!r.ok) console.error("[invia-notifiche] email fallita", r.status, await r.text());
-  return r.ok;
+  // Gli account finti della presentazione (supabase/demo/) hanno indirizzi
+  // che non esistono: un'email lì torna indietro e rovina la reputazione del
+  // dominio presso Gmail e gli altri.
+  if (indirizzo.endsWith(".invalid")) return true;
+  try {
+    const r = await sendTemplateEmail("notifica", indirizzo, {
+      templateData: {
+        titolo: n.titolo,
+        testo: n.testo,
+        invito: INVITI_EMAIL[n.tipo],
+        link: `${env("URL_APP") || "https://politask.app"}/?notifica=${n.id}`,
+      },
+      idempotencyKey: `notifica-${n.id}`,
+    });
+    if (!r.sent) console.log("[invia-notifiche] email non mandata: disiscritto", n.id);
+    return true;
+  } catch (e) {
+    const err = e as { code?: string; status?: number; message?: string };
+    console.error("[invia-notifiche] email fallita", n.id, err.status ?? "", err.code ?? "", err.message ?? "");
+    return false;
+  }
 }
 
 Deno.serve(async (req) => {
@@ -207,6 +230,12 @@ Deno.serve(async (req) => {
   }
 
   // ---- EMAIL ----
+  // Le email rimaste indietro di più di un giorno non partono più (vedi in cima).
+  await a.from("notifiche").update({ email_dopo: null }).lt("email_dopo", ieri).is("email_inviata_il", null);
+  if (!env("LOVABLE_API_KEY")) {
+    console.error("[invia-notifiche] manca LOVABLE_API_KEY: nessuna email");
+    return new Response(JSON.stringify({ push, email }), { headers: { "Content-Type": "application/json" } });
+  }
   const { data: email_ } = await a
     .from("notifiche")
     .select("id, utente_id, tipo, titolo, testo, chiave, letta_il")

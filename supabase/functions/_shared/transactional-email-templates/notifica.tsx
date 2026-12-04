@@ -1,9 +1,12 @@
 /// <reference types="npm:@types/react@18.3.1" />
 
 // IL MODELLO GENERICO «notifica» delle email dell'app (4 dicembre 2026):
-// titolo, testo e il bottone «Apri Politask». Stessa cornice delle email
-// di accesso. Il link vale solo se porta a politask.app: qualunque altro
-// indirizzo diventa la home, così un'email nostra non manda mai altrove.
+// titolo, testo, una riga d'invito e il bottone «Apri Politask». Stessa
+// cornice delle email di accesso. Lo usa `invia-notifiche` per le tre email
+// delle notifiche (scelto, candidatura, verifica della partita IVA): titolo
+// e testo sono quelli della notifica, scritti dal database.
+// Il link vale solo se porta a politask.app: qualunque altro indirizzo
+// diventa la home, così un'email nostra non manda mai altrove.
 
 import * as React from 'npm:react@18.3.1'
 import { Button, Text } from 'npm:@react-email/components@0.0.22'
@@ -11,6 +14,9 @@ import { Cornice, bottone, testo } from '../email-templates/cornice.tsx'
 import type { TemplateEntry } from './registry.ts'
 
 const HOME = 'https://politask.app/'
+
+// Testo seguito dall'invito: le due righe stanno insieme.
+const testoStretto = { ...testo, margin: '0 0 8px' }
 
 function linkSicuro(link?: string): string {
   try {
@@ -25,16 +31,19 @@ function linkSicuro(link?: string): string {
 interface Props {
   titolo?: string
   testo?: string
+  /** Una riga facoltativa sotto il testo: cosa si trova aprendo l'app. */
+  invito?: string
   link?: string
 }
 
-const Notifica = ({ titolo, testo: corpo, link }: Props) => (
+const Notifica = ({ titolo, testo: corpo, invito, link }: Props) => (
   <Cornice
     anteprima={corpo || titolo || 'Hai una novità su Politask'}
     titolo={titolo || 'Hai una novità su Politask'}
-    nota="Ricevi questa email perché hai un account su Politask."
+    nota="Quali avvisi ricevere lo scegli nelle Impostazioni dell'app."
   >
-    {corpo ? <Text style={testo}>{corpo}</Text> : null}
+    {corpo ? <Text style={invito ? testoStretto : testo}>{corpo}</Text> : null}
+    {invito ? <Text style={testo}>{invito}</Text> : null}
     <Button style={bottone} href={linkSicuro(link)}>Apri Politask</Button>
   </Cornice>
 )
@@ -43,9 +52,11 @@ export const template = {
   component: Notifica,
   subject: (d: Record<string, any>) => (typeof d.titolo === 'string' && d.titolo.trim()) || 'Hai una novità su Politask',
   displayName: 'Notifica',
+  // Come arriva davvero: titolo e testo della notifica «scelto».
   previewData: {
-    titolo: 'Caffè Marea ti ha scelto',
-    testo: 'Ha risposto alla tua candidatura per «Cameriere per sabato sera». Scrivigli in chat per mettervi d\'accordo.',
-    link: 'https://politask.app/messaggi',
+    titolo: 'Caffè Marea ti ha scelto per Cameriere',
+    testo: 'Cameriere per sabato sera',
+    invito: "Nell'app trovi i dettagli e la chat.",
+    link: 'https://politask.app/',
   },
 } satisfies TemplateEntry

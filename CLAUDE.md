@@ -4292,11 +4292,24 @@ Da `noreply@politask.app` (spedite da `notify.politask.app`, sottodominio
 dato a Lovable con i suoi NS), in italiano, sulla carta dell'app. Il dominio
 l'ha collegato Tommaso da More → Emails; Lovable ha creato la funzione
 `auth-email-hook` e i modelli (commit `6795249`), poi li abbiamo riscritti.
-- **Lovable spedisce anche le email dell'app** (More → Emails → App emails,
-  50.000 al mese incluse, nessun account esterno). Proposto a Tommaso di
-  lasciare Resend e passare lì anche le tre email delle notifiche
-  (`invia-notifiche`): da decidere. Poi l'informativa va aggiornata (oggi
-  dice Resend per le email).
+- **Le email delle NOTIFICHE le spedisce Lovable** (deciso da Tommaso il 4
+  dicembre; More → Emails → App emails, 50.000 al mese incluse, nessun
+  account esterno). Resend non è mai stato aperto: dal 5 novembre nessuna
+  email di notifica era partita. `invia-notifiche` usa `sendTemplateEmail`
+  col modello `_shared/transactional-email-templates/notifica.tsx` (stessa
+  cornice; titolo e testo della notifica + una riga d'invito per tipo) e ha
+  il suo `deno.json` (importa un .tsx).
+  - ⚠️ Le email rimaste indietro di più di un giorno si scartano (via
+    `email_dopo`): se no al primo giro partiva l'arretrato dal 5 novembre.
+  - ⚠️ Gli indirizzi `.invalid` (gli account della presentazione) si
+    saltano: un'email che torna indietro rovina la reputazione del dominio.
+  - ⚠️ Lovable mette in fondo «Disiscriviti» (non si toglie): chi lo tocca
+    non riceve più NESSUNA email dell'app da politask.app; quelle di accesso
+    sì. La risposta è `recipient_suppressed`, la notifica si dà per fatta.
+  - Limiti d'invio: Pro 100 all'ora, Business 300. Registro in More →
+    Emails → Analytics.
+  - ⚠️ Da fare: l'informativa dice ancora Resend (sezione dei fornitori):
+    serve una VERSIONE NUOVA (§35, una versione pubblicata non si riscrive).
 - I modelli: `supabase/functions/_shared/email-templates/`, una cornice
   comune (`cornice.tsx`: carta `#F4EEE2`, foglio, filo, bottone
   `#A7531B` col bianco 4,66:1, niente blu: l'email non sa il ruolo) e sei
