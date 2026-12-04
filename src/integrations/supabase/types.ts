@@ -1196,6 +1196,7 @@ export type Database = {
         Args: { p_lat: number; p_lng: number }
         Returns: string
       }
+      recensibile: { Args: { p_job: string }; Returns: string }
       registra_accettazioni: { Args: { p_voci: Json }; Returns: number }
       registra_apertura: { Args: { annuncio: string }; Returns: undefined }
       registra_dispositivo: {
@@ -1212,6 +1213,7 @@ export type Database = {
         Args: { p_tags: string[]; p_titolo: string }
         Returns: string
       }
+      scrive_un_utente: { Args: Record<PropertyKey, never>; Returns: boolean }
       segna_invio_impossibile: {
         Args: { p_motivo: string }
         Returns: undefined

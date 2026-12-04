@@ -183,6 +183,13 @@
       "when": 1796293683518,
       "tag": "0025_quartiere_worker_riservato",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796346121876,
+      "tag": "0026_chiusure_sicurezza",
+      "breakpoints": true
     }
   ]
 }
