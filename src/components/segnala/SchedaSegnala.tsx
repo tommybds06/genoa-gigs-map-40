@@ -107,7 +107,10 @@ export function SchedaSegnala({
                   aria-checked={scelto}
                   onClick={() => setMotivo(m.chiave)}
                   className={cn(
-                    "flex min-h-[56px] w-full items-center gap-3 py-2.5 text-left active:opacity-60",
+                    // Niente `active:opacity-60`: Chrome tiene la riga premuta ~150 ms
+                    // e abbassava anche il pallino appena scelto. La risposta
+                    // al tocco è la scelta stessa, che compare subito.
+                    "flex min-h-[56px] w-full items-center gap-3 py-2.5 text-left",
                     i > 0 && "linea-divisoria-sottile"
                   )}
                 >

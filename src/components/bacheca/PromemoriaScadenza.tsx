@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { dopoUscita } from "@/components/ui/Cartello";
 import { Button } from "@/components/ui/button";
 import { OrologioIcon } from "@/components/icons/uiIcons";
 import { supabase } from "@/integrations/supabase/client";
@@ -204,6 +205,17 @@ export function PromemoriaScadenza() {
   const { data: scaduti = [] } = useAnnunciScadutiDaVedere(hasLoaded && isEmployer ? user?.id : undefined);
   const [, ridisegna] = useState(0);
   const [inCorso, setInCorso] = useState<string | null>(null);
+  // La finestra è un cartello appeso (ui/Cartello): prima si chiude con
+  // `open={false}` e lo si lascia uscire, POI cambia la domanda. Cambiandola
+  // subito la finestra spariva di colpo, o ne entrava un'altra a metà uscita.
+  const [uscendo, setUscendo] = useState(false);
+  const esci = (poi: () => void | Promise<void>) => {
+    setUscendo(true);
+    dopoUscita(async () => {
+      await poi();
+      setUscendo(false);
+    });
+  };
   // Termini da accettare o un avviso dei documenti: prima quelli (3 dicembre).
   const documenti = useDocumentiInPrimoPiano();
   if (documenti) return null;
@@ -215,20 +227,24 @@ export function PromemoriaScadenza() {
     const segnaVisto = async () => {
       setInCorso("annuncio");
       const { error } = await supabase.from("jobs").update({ scadenza_vista: true }).eq("id", annuncio.id);
-      setInCorso(null);
       if (error) console.error("Avviso scadenza:", error);
-      // Anche se il salvataggio fallisce, in questa sessione non si ripropone.
-      rimandati.add(`annuncio:${annuncio.id}`);
-      queryClient.invalidateQueries({ queryKey: ["jobs", "scaduti-da-vedere"] });
-      ridisegna((n) => n + 1);
+      esci(() => {
+        setInCorso(null);
+        // Anche se il salvataggio fallisce, in questa sessione non si ripropone.
+        rimandati.add(`annuncio:${annuncio.id}`);
+        queryClient.invalidateQueries({ queryKey: ["jobs", "scaduti-da-vedere"] });
+        ridisegna((n) => n + 1);
+      });
     };
     return (
       <Dialog
-        open
+        open={!uscendo}
         onOpenChange={(o) => {
-          if (o || inCorso) return;
-          rimandati.add(`annuncio:${annuncio.id}`);
-          ridisegna((n) => n + 1);
+          if (o || inCorso || uscendo) return;
+          esci(() => {
+            rimandati.add(`annuncio:${annuncio.id}`);
+            ridisegna((n) => n + 1);
+          });
         }}
       >
         <DialogContent>
@@ -246,28 +262,33 @@ export function PromemoriaScadenza() {
     setInCorso(chiave);
     try {
       await fn();
+    } catch (e) {
+      console.error("Promemoria:", e);
+      toast.error("Qualcosa è andato storto, riprova");
+      setInCorso(null);
+      return;
+    }
+    // Fatto: esce il cartello, poi si rilegge (e arriva la domanda dopo).
+    esci(async () => {
       await queryClient.invalidateQueries({ queryKey: [CHIAVE_CARTELLINI] });
       if (chiave === "concludi") {
         queryClient.invalidateQueries({ queryKey: ["chats"] });
         queryClient.invalidateQueries({ queryKey: ["jobs"] });
       }
       toast.success(messaggio, { duration: 1500 });
-    } catch (e) {
-      console.error("Promemoria:", e);
-      toast.error("Qualcosa è andato storto, riprova");
-    } finally {
       setInCorso(null);
-    }
+    });
   };
 
-  const rimanda = () => {
-    rimandati.add(`${tipo}:${c.id}`);
-    ridisegna((n) => n + 1);
-  };
+  const rimanda = () =>
+    esci(() => {
+      rimandati.add(`${tipo}:${c.id}`);
+      ridisegna((n) => n + 1);
+    });
 
   // Chiudere col tocco fuori = «Più tardi»: la domanda torna al prossimo avvio.
   return (
-    <Dialog open onOpenChange={(o) => !o && !inCorso && rimanda()}>
+    <Dialog open={!uscendo} onOpenChange={(o) => !o && !inCorso && !uscendo && rimanda()}>
       <DialogContent>
         <FinestraPromemoria tipo={tipo} c={c} fai={fai} inCorso={inCorso} rimanda={rimanda} />
       </DialogContent>

@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useUltimoAperto } from "@/hooks/useUltimoAperto";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,6 +30,9 @@ interface DeleteJobDialogProps {
 export const DeleteJobDialog = React.forwardRef<HTMLDivElement, DeleteJobDialogProps>(
   function DeleteJobDialog({ job, isOpen, onClose, onSuccess }, ref) {
     const [loading, setLoading] = useState(false);
+    // Il titolo resta scritto mentre il cartello esce (il genitore mette
+    // `job` a null nello stesso momento in cui chiude).
+    const [jobVisto] = useUltimoAperto(job);
 
     const handleDelete = async () => {
       if (!job) return;
@@ -58,7 +62,7 @@ export const DeleteJobDialog = React.forwardRef<HTMLDivElement, DeleteJobDialogP
           <AlertDialogHeader>
             <AlertDialogTitle>Eliminare l'annuncio?</AlertDialogTitle>
             <AlertDialogDescription>
-              Sei sicuro di voler eliminare "{job?.title}"? Questa azione non può essere annullata.
+              Sei sicuro di voler eliminare "{jobVisto?.title}"? Questa azione non può essere annullata.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

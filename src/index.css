@@ -1492,3 +1492,67 @@ body [data-sonner-toaster] {
   line-height: 1.1rem;
   color: hsl(var(--muted-foreground));
 }
+
+/* IL CARTELLO APPESO — le finestre (ui/Cartello, ui/dialog, ui/alert-dialog;
+   3 dicembre). FLUIDO, non a scatti: provato a 12 pose al secondo e bocciato
+   (Tommaso: «scattoso, non stop motion»). Lo stop motion regge su pose
+   piccole sul posto (la puntina, lo scotch); una caduta lungo tutto lo
+   schermo in 4 pose sono salti di 500 px, e si legge come un'app che lagga.
+   - Il CONTENITORE di Radix (tutto lo schermo) viene calato dall'alto:
+     rallenta, arriva in fondo allo spago, si allunga un filo e torna.
+     Chiudendo lo TIRANO SU: uno strattone corto, poi via sempre più veloce.
+     Radix aspetta la fine dell'animazione d'uscita solo sul suo elemento:
+     per questo discesa e salita stanno qui e non sul cartello.
+   - Il CARTELLO oscilla attorno al capo dello spago (il bordo alto dello
+     schermo) e si smorza in poco più di un secondo; tirato su, ondeggia.
+   ⚠️ Il perno `50% calc(50% − 50dvh)` vale perché il cartello è centrato in
+   verticale in un contenitore alto quanto lo schermo.
+   ⚠️ Le durate stanno anche in `ui/Cartello.tsx` (USCITA_CARTELLO) e sul
+   velo (`ui/dialog`, `ui/alert-dialog`): da tenere uguali. */
+@keyframes cartello-scende {
+  0% { translate: 0 -100dvh; animation-timing-function: cubic-bezier(0.25, 0.75, 0.4, 1); }
+  72% { translate: 0 9px; animation-timing-function: ease-in-out; }
+  88% { translate: 0 -2px; animation-timing-function: ease-in-out; }
+  100% { translate: 0 0; }
+}
+@keyframes cartello-sale {
+  0% { translate: 0 0; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  16% { translate: 0 -14px; animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4); }
+  100% { translate: 0 -110dvh; }
+}
+@keyframes cartello-dondola {
+  0% { rotate: 0deg; animation-timing-function: ease-out; }
+  18% { rotate: 1.5deg; animation-timing-function: ease-in-out; }
+  40% { rotate: -1deg; animation-timing-function: ease-in-out; }
+  61% { rotate: 0.5deg; animation-timing-function: ease-in-out; }
+  81% { rotate: -0.2deg; animation-timing-function: ease-in-out; }
+  100% { rotate: 0deg; }
+}
+@keyframes cartello-strattone {
+  0% { rotate: 0deg; animation-timing-function: ease-out; }
+  20% { rotate: -1.4deg; animation-timing-function: ease-in-out; }
+  65% { rotate: 0.9deg; animation-timing-function: ease-in-out; }
+  100% { rotate: 0deg; }
+}
+.finestra-appesa[data-state="open"] {
+  animation: cartello-scende 560ms both;
+}
+.finestra-appesa[data-state="closed"] {
+  animation: cartello-sale 460ms forwards;
+}
+.finestra-appesa .cartello {
+  transform-origin: 50% calc(50% - 50dvh);
+}
+.finestra-appesa[data-state="open"] .cartello {
+  animation: cartello-dondola 1300ms 240ms both;
+}
+.finestra-appesa[data-state="closed"] .cartello {
+  animation: cartello-strattone 460ms forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .finestra-appesa[data-state="open"],
+  .finestra-appesa[data-state="closed"],
+  .finestra-appesa .cartello {
+    animation: none !important;
+  }
+}

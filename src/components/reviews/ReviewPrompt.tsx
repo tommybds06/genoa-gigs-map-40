@@ -12,6 +12,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { dopoUscita } from "@/components/ui/Cartello";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StellaIcon, StellaVuotaIcon } from "@/components/icons/uiIcons";
@@ -192,6 +193,15 @@ export function ReviewPrompt() {
     }
   };
 
+  // La finestra è un cartello appeso (ui/Cartello): si chiude con
+  // `open={false}` e la recensione si toglie solo a cartello uscito. Tolta
+  // subito, il componente fa `return null` e la finestra spariva di colpo.
+  // Solo se nel frattempo non ne è arrivata un'altra.
+  const togliDopoUscita = () => {
+    const chiusa = pendingReview;
+    dopoUscita(() => setPendingReview((p) => (p === chiusa ? null : p)));
+  };
+
   const handleSkip = async () => {
     if (!pendingReview) return;
     
@@ -199,14 +209,16 @@ export function ReviewPrompt() {
     await markAsReviewed();
     setIsSkipping(false);
     setIsOpen(false);
-    setPendingReview(null);
+    togliDopoUscita();
   };
 
   const handleOpenChange = async (open: boolean) => {
     if (!open && pendingReview) {
-      // User closed the modal (clicked X or outside)
+      // Chiusa con la X o toccando fuori: esce subito, il resto dopo.
+      setIsOpen(false);
+      togliDopoUscita();
       await markAsReviewed();
-      setPendingReview(null);
+      return;
     }
     setIsOpen(open);
   };
@@ -252,7 +264,7 @@ export function ReviewPrompt() {
       
       timbra("recensione", "Recensione inviata");
       setIsOpen(false);
-      setPendingReview(null);
+      togliDopoUscita();
     } catch (error) {
       console.error("Error submitting review:", error);
       toast.error("Errore nell'invio della recensione", { duration: 1500 });

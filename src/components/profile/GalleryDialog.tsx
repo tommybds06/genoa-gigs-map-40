@@ -64,6 +64,7 @@ export function GalleryDialog({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent
         senzaChiudi
+        aTuttoSchermo
         className="h-[100dvh] w-screen max-w-none gap-0 border-0 bg-transparent p-0 shadow-none"
       >
         <DialogTitle className="sr-only">Foto</DialogTitle>

@@ -44,8 +44,10 @@ export function SceltaTonda({ scelta, seme, employer }: { scelta: boolean; seme:
     <svg aria-hidden="true" viewBox={`0 0 ${LATO} ${LATO}`} className="h-6 w-6 shrink-0 overflow-visible">
       <path
         d={cerchioImperfetto(LATO, seme)}
+        // Il pieno SUBITO, senza sfumatura (3 dicembre): con 150 ms di
+        // passaggio, e la spunta chiara su un fondo ancora chiaro, per i primi
+        // ~100 ms dopo il tocco non si vedeva niente («c'è un lag», Tommaso).
         className={cn(
-          "transition-[fill] duration-150",
           scelta ? (employer ? "fill-employer-800" : "fill-primary-strong") : "fill-paper-sheet"
         )}
         stroke={TRATTO}

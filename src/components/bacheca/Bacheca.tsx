@@ -114,15 +114,14 @@ export function Bacheca({ onApriChat }: BachecaProps) {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <ul className="mt-2">
-              {conclusi.map((c, i) => (
+              {conclusi.map((c) => (
                 <li key={c.id}>
                   <button
                     type="button"
                     onClick={() => setApertoId(c.id)}
-                    className={cn(
-                      "flex w-full items-center gap-3 py-2.5 text-left active:bg-accent/40",
-                      i > 0 && "linea-divisoria-sopra"
-                    )}
+                    // Niente linea fra le righe (Tommaso, 3 dicembre): bastano
+                    // la foto e lo spazio, la linea resta solo sopra «Conclusi».
+                    className="flex w-full items-center gap-3 py-2.5 text-left active:bg-accent/40"
                   >
                     <div className="sagoma-foto h-10 w-10 shrink-0 overflow-hidden bg-paper-sunken">
                       {c.foto ? (

@@ -176,6 +176,7 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
   const [modulo, setModulo] = useState<Modulo | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [conferma, setConferma] = useState<Conferma>(null);
+  const [confermaVista] = useUltimoAperto(conferma);
   const [agendo, setAgendo] = useState(false);
   // Diventa vero anche dopo «Assumi» da un cartellino in prova: si passa a compilare.
   const [modoCompila, setModoCompila] = useState(compila);
@@ -608,13 +609,15 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
         </DrawerContent>
       </Drawer>
 
+      {/* La domanda resta scritta mentre il cartello esce (`confermaVista`):
+          con `conferma` già a null il cartello saliva vuoto. */}
       <AlertDialog open={conferma !== null} onOpenChange={(o) => !o && !agendo && setConferma(null)}>
         <AlertDialogContent>
-          {conferma && (
+          {confermaVista && (
             <>
               <AlertDialogHeader>
-                <AlertDialogTitle>{testiConferma[conferma].titolo}</AlertDialogTitle>
-                <AlertDialogDescription>{testiConferma[conferma].testo}</AlertDialogDescription>
+                <AlertDialogTitle>{testiConferma[confermaVista].titolo}</AlertDialogTitle>
+                <AlertDialogDescription>{testiConferma[confermaVista].testo}</AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel disabled={agendo}>Annulla</AlertDialogCancel>
@@ -624,10 +627,10 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
                     e.preventDefault();
                     esegui();
                   }}
-                  className={conferma === "assumi" ? cn(theme.btnFilled, theme.btnFilledHover) : "bg-danger text-danger-foreground hover:bg-danger/90"}
+                  className={confermaVista === "assumi" ? cn(theme.btnFilled, theme.btnFilledHover) : "bg-danger text-danger-foreground hover:bg-danger/90"}
                 >
                   {agendo && <Ventose className="" />}
-                  {testiConferma[conferma].azione}
+                  {testiConferma[confermaVista].azione}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </>

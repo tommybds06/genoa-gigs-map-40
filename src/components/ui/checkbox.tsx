@@ -66,7 +66,8 @@ const Checkbox = React.forwardRef<
         <path
           d={CONTORNO}
           className={cn(
-            "fill-paper-sheet transition-[fill] duration-150",
+            // Il pieno subito, senza sfumatura: vedi ui/SceltaTonda.
+            "fill-paper-sheet",
             // Senza `employer` segue il ruolo della pagina: la casella dei 18
             // anni in registrazione restava arancione anche per le attività.
             employer === undefined
