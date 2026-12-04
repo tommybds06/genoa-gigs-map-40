@@ -6,6 +6,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
+import { etaDaDichiarare } from '@/hooks/useDocumenti';
 import { useUser } from '@/contexts/UserContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -165,7 +166,8 @@ const OpzioniAnnuncio = () => {
       chiediPermessoDopo('annuncio');
     } catch (error) {
       console.error('[Politask] pubblicazione annuncio', error);
-      toast.error('Errore nella pubblicazione', { duration: 1500 });
+      if (etaDaDichiarare(error, queryClient)) toast.info('Prima conferma la tua data di nascita', { duration: 1900 });
+      else toast.error('Errore nella pubblicazione', { duration: 1500 });
       setPubblicando(false);
     }
   };

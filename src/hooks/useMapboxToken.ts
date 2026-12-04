@@ -19,10 +19,21 @@ import { supabase } from "@/integrations/supabase/client";
  * `retry: false` perché se la edge function non risponde vogliamo cadere
  * subito sul ripiego invece di far aspettare l'utente tre tentativi.
  */
+/**
+ * IN LOCALE, UN TOKEN A PARTE (4 dicembre). Il token vero è limitato agli
+ * indirizzi di Politask (Mapbox, «URL restrictions»): chi lo copia non lo
+ * può usare sul suo sito. Ma Mapbox non accetta indirizzi IP, e in locale
+ * l'app gira su `127.0.0.1:8080` (§10): lì serve un token di sviluppo, che
+ * sta SOLO in `.env.local` sul Mac (ignorato da git, mai nel sito
+ * pubblicato). L'anteprima di Lovable non ce l'ha e usa quello vero.
+ */
+const TOKEN_SVILUPPO: string | undefined = import.meta.env.DEV ? import.meta.env.VITE_MAPBOX_TOKEN_SVILUPPO : undefined;
+
 export function useMapboxToken() {
   const { data, isLoading } = useQuery({
     queryKey: ["mapbox-token"],
     queryFn: async () => {
+      if (TOKEN_SVILUPPO) return TOKEN_SVILUPPO;
       const { data, error } = await supabase.functions.invoke("get-mapbox-token");
       if (error) throw error;
       return (data?.token as string) || "";

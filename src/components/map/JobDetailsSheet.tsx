@@ -17,6 +17,7 @@ import { useUser } from "@/contexts/UserContext";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { etaDaDichiarare } from "@/hooks/useDocumenti";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { timbra } from "@/lib/timbro";
@@ -354,6 +355,10 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
           // Duplicate - already applied
           setHasApplied(true);
           toast.info('Hai già inviato la candidatura per questo lavoro', { duration: 1500 });
+        } else if (etaDaDichiarare(error, queryClient)) {
+          // Manca la data di nascita (iscritto prima che la chiedessimo):
+          // compare la schermata che la chiede (`CancelloDocumenti`).
+          toast.info('Prima conferma la tua data di nascita', { duration: 1900 });
         } else if (error.message?.includes('annuncio_non_attivo')) {
           // Il database rifiuta le candidature agli annunci scaduti o chiusi
           // (migration 20261023120000): capita se scade mentre lo si guarda.

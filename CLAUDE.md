@@ -426,6 +426,54 @@ niente `rounded-*`, niente ombra.
 griglia della gallery la maschera sta sul div interno e il focus sul bottone
 esterno, se no il bersaglio da tastiera sparisce.
 
+## Le FINESTRE sono un CARTELLO APPESO (dal 3 dicembre)
+
+Tommaso: le finestre a metà schermo (Dialog, AlertDialog) erano «un
+rettangolo non personalizzato» — quello di shadcn, bordo dritto da 1 px,
+largo quanto lo schermo. Ora `ui/Cartello.tsx`, montato DENTRO
+`ui/dialog.tsx` e `ui/alert-dialog.tsx`: tutte le finestre lo prendono.
+- Carta di `CartaCard` (`formaStampa`, angoli 20, spessore 1,6), margini 16
+  px, il FORO in alto al centro con l'anello del cartellino della bacheca,
+  UNO spago (Tommaso: «2 sembra cartello», cioè un'insegna) che sale oltre il
+  bordo dello schermo, in `paper-line` perché passa sul velo scuro.
+  Lo spago e non lo scotch: lo scotch dice «attaccato, fisso»; la finestra
+  arriva, chiede e se ne va.
+- Lo spago è LEGATO (Tommaso: «non sembra legato, va in giù, è troppo
+  dritto»): mosso piano (onda lunga ±1,3 px, dritto vicino al nodo), un
+  nodino appena SOPRA la carta e da lì un cappio attorno alla parte alta
+  dell'anello — un capo davanti che entra nel foro, uno dietro la carta che
+  si vede sopra il bordo e attraverso il foro. Un nodo SULLA carta sembrava
+  una perlina.
+- ⚠️ FLUIDO, non a scatti (`index.css`, «IL CARTELLO APPESO»). La prima
+  versione a 12 pose al secondo: «scattoso, non stop motion». Lo stop motion
+  regge su pose piccole sul posto (puntina, scotch, post-it); una caduta
+  lungo tutto lo schermo in 4 pose sono salti da 500 px e si legge come lag.
+  Calato dall'alto (560 ms, si allunga un filo in fondo allo spago),
+  oscilla e si smorza (1,3 s, 1,5° al massimo); chiudendo lo TIRANO SU:
+  strattone corto, poi via sempre più veloce (460 ms), ondeggiando. Il velo
+  sfuma negli stessi tempi.
+- ⚠️ **Una finestra che si chiude SMONTANDOSI sparisce di colpo**: era il
+  «quando esce è buggato». L'avviso dei documenti, i promemoria e la
+  recensione toglievano la finestra dall'albero (`return null`) invece di
+  `open={false}`, e Radix non ha più niente da far uscire. Ora si chiude con
+  `open={false}` e si smonta dopo `dopoUscita` (`ui/Cartello`,
+  `USCITA_CARTELLO`). Un contenuto che dipende da uno stato messo a null
+  alla chiusura (la domanda del cartellino, il titolo in «Elimina
+  annuncio») resta scritto con `useUltimoAperto`. Una finestra nuova va
+  scritta così. Misurato: uscita in 28 fotogrammi, testo sempre dentro.
+- ⚠️ Il contenitore di Radix è TUTTO lo schermo e non prende tocchi:
+  `pointer-events: none` nello STILE, perché Radix scrive `auto` da sé e lo
+  stile passato vince. Così il tocco fuori arriva al velo e chiude come
+  prima (AlertDialog: resta aperta, come deve).
+- ⚠️ Discesa e salita sul contenitore, oscillazione sul cartello: Radix
+  aspetta la fine dell'animazione d'uscita solo sul SUO elemento.
+- ⚠️ Il perno `50% calc(50% − 50dvh)` vale perché il cartello è centrato in
+  verticale nel contenitore alto quanto lo schermo.
+- Il `className` passato a `DialogContent` va al cartello. La galleria foto
+  usa `aTuttoSchermo` (niente cartello).
+- Provato sul banco col tocco vero: informativa (tocco fuori, «Ho capito»),
+  Elimina account (fuori resta, «Annulla» chiude), le 11 pose a scatti.
+
 ## Le due forme piccole: il CERCHIO IMPERFETTO e la TESSERA (dal 20 ottobre)
 
 Nate nella scheda del lavoro del worker, piaciute a Tommaso, estese al resto.
@@ -1134,8 +1182,11 @@ Market. Piano B se non rispondono: **Gabarito**, licenza SIL aperta.
 
 ## Sicurezza
 
-- ⚠️ **Il remote git contiene il Personal Access Token in chiaro.** Non
-  condividere l'output di `git remote -v` né `.git/config`.
+- ✅ **Il token di GitHub NON è nel remote** (verificato il 4 dicembre:
+  qui c'era scritto il contrario, e l'avevo ripetuto a Tommaso senza
+  controllare). L'indirizzo è quello pulito e il token sta nel Portachiavi
+  del Mac (`credential.helper = osxkeychain`); nessun token nel repo né
+  nella sua storia. Resta buona regola non condividere `.git/config`.
 - ⚠️ `.env` È NEL REPO (corretto il 30 novembre: qui c'era scritto «non
   committato»): lo scrive Lovable, e ci stanno solo chiavi PUBBLICHE (la
   publishable key di Supabase e il token pubblico di Mapbox, che finiscono
@@ -2753,9 +2804,8 @@ risponde 200 ma con `[]`: le RLS non gli danno righe).
   fa fallire tutta la lettura (42703). Successo il 24 ottobre in locale prima
   di applicare la migration: niente era stato cancellato.
 - ⚠️ Non fatto: cambiare l'area da Modifica profilo (oggi solo in
-  configurazione); il controllo dei 18 anni per chi non manda la data
-  (chiamando le API a mano) — il database rifiuta solo una data da
-  minorenne, non l'assenza della data.
+  configurazione). Il controllo dei 18 anni per chi non manda la data: ✅
+  4 dicembre (§36).
 
 ---
 
@@ -3474,7 +3524,7 @@ PGlite: raggruppamenti, preferenze, silenzio, RLS, due giri), edge function
   (rimandato con il nome dell'app, §24).
 - ✅ **I push arrivano** (11 novembre, confermato da Tommaso sul telefono
   dopo la migration `pg_net`, eseguita da Lovable identica: drizzle 0012).
-  Da riprovare anche su iPhone, con l'app aggiunta alla schermata Home.
+  ✅ Anche su iPhone, dall'app aggiunta alla schermata Home (Tommaso, 3 dicembre).
 - Testi e icona definitivi.
 
 ---
@@ -3995,13 +4045,17 @@ filtrano su `nascosto_il`; senza la colonna la lettura fallisce (mappa vuota).
   - **I pallini delle scelte disegnati**: `ui/SceltaTonda` (cerchio
     imperfetto col filo delle card, pieno dell'inchiostro del ruolo, la
     spunta della casella che si posa a scatti). Erano cerchi CSS.
+    ⚠️ Il pieno arriva SUBITO, senza `transition-[fill]` (3 dicembre,
+    «quando clicchi c'è un lag»): con 150 ms di sfumatura, e la spunta chiara
+    su un fondo ancora chiaro, per ~100 ms dopo il tocco non si vedeva niente;
+    in più `active:opacity-60` teneva la riga (e il pallino scelto) al 60%
+    per ~150 ms. Misurato: pieno al primo fotogramma. Lo stesso nella
+    casella (`ui/checkbox`).
   - **Lo spazio in fondo**: 16 px fra l'ultimo elemento e la barra, come in
     Profilo e Modifica profilo. Profilo pubblico ne aveva 36 (con «Segnala il
     profilo» ~60 a schermo), la configurazione 72. Misurati sul banco.
-- ⚠️ Non fatto: l'anteprima dell'ultimo messaggio nella lista delle chat
-  (vista `chat_overview`) mostra ancora il testo di un messaggio tolto; un
-  annuncio nascosto riceve ancora candidature chiamando il server a mano
-  (`candidatura_su_annuncio_attivo` non guarda `nascosto_il`). La
+- ✅ Chiusi il 4 dicembre (§36): l'anteprima in lista di un messaggio tolto
+  e le candidature a un annuncio nascosto chiamando il server a mano. La
   sospensione degli account è per dopo. **Fase B, Blocca**: da fare.
 
 ---
@@ -4116,3 +4170,97 @@ ripubblicata non si distingue da fuori senza accesso.
 - Prove col tocco (390 × 844 × 2,625): 27 casi — schermata worker e
   Attività, solo clausole, errori, il link che non spunta, indice, avviso
   dell'informativa con «Leggi» e ritorno, Impostazioni, pagina, Auth.
+
+---
+
+# 36. Il giro di sicurezza — 4 dicembre 2026
+
+Tommaso: «l'app è al 100% sicura? le app vibecodate prima o poi crollano».
+Risposta: al 100% nessuna; qui il database ha le sue regole (RLS e trigger),
+che è ciò che manca alle app che crollano. Cosa si è guardato e fatto:
+
+- **Il token di GitHub**: non è nel remote, sta nel Portachiavi (§13).
+- **Prova da ANONIMO** (chi ha solo la chiave pubblica del sito, cioè
+  chiunque): una GET con `limit=0` e `Prefer: count=exact` su ogni tabella e
+  vista (solo i conteggi, nessun dato). Tutte 401 o 0 righe; si legge solo
+  `quartieri` (39, dati di riferimento). La funzione `get-mapbox-token`
+  risponde anche senza account: va bene, il token è pubblico di suo.
+- **I due avvisi di Lovable** («Some access rules let everyone through»):
+  `profiles` leggibile da ogni iscritto (Critical) e `quartieri` da tutti
+  (Info). Tutti e due VOLUTI: `profiles` è il profilo PUBBLICO (nome, foto,
+  bio, tag, esperienze, indirizzo dell'attività), quello che si vede in
+  app; i dati privati stanno in `profili_riservati` (data di nascita,
+  partita IVA, area vera del privato, quartiere del worker). Nessuna email
+  né telefono in `profiles` (colonne controllate in `types.ts`). In Lovable
+  si segnano come «voluti», NON «Fix»: il «Fix» chiuderebbe i profili e
+  romperebbe l'app.
+- **`supabase/diagnosi-sicurezza.sql`**: UNA query di sola lettura che
+  elenca le regole VERE del database (RLS, permessi di anonimo e iscritti,
+  regole con le loro condizioni, funzioni SECURITY DEFINER e chi le chiama,
+  bucket pubblici, trigger). Si incolla in Lovable; il risultato si
+  analizza riga per riga. È il passo prima della prova con un account di
+  prova.
+- **Migration `20261204120000_chiusure_sicurezza.sql`** (PGlite, 16 casi,
+  due giri; la falla riprodotta prima): candidature rifiutate su un
+  annuncio NASCOSTO; l'anteprima in lista di un messaggio tolto è la frase
+  della chat, senza allegato; candidarsi e PUBBLICARE richiedono data di
+  nascita E conferma dei 18 anni (`richiede_maggiorenne`, errore
+  `eta_non_dichiarata`; il database stesso, senza utente, passa).
+  ⚠️ ORDINE: prima Publish, POI la migration: senza la schermata nuova chi
+  non ha mai dato la data si vedrebbe rifiutare tutto senza sapere perché.
+- **La lettura delle regole vere** (la diagnosi eseguita da Lovable il 4
+  dicembre) ha trovato altre QUATTRO falle, chiuse nella stessa migration
+  (PGlite: 36 casi, due giri):
+  - **chat con chiunque**: la regola di insert su `chats` controllava solo
+    `employer_id = me`, quindi un iscritto qualunque apriva una chat con
+    chiunque e gli scriveva. Tolta: le chat le apre solo `apri_chat`;
+  - **messaggi riscrivibili**: la regola «segna come letto» lasciava cambiare
+    ogni colonna dei messaggi RICEVUTI, testo compreso. Ora solo `is_read`
+    (`proteggi_messaggio`);
+  - **recensioni finte**: bastava `worker_id = me` per recensire qualunque
+    attività, più volte, e l'autore poteva rimettere visibile una recensione
+    tolta. Ora solo con una candidatura CONCLUSA (`recensibile`), una volta
+    (`gia_recensito`); dopo, solo voto e commento (`proteggi_recensione`);
+  - **candidature spostabili**: l'attività poteva cambiare `applicant_id` e
+    `job_id` delle candidature ai suoi annunci. Ora fissi
+    (`candidatura_campi_fissi`);
+  - in più: limiti dei file nello Storage (foto profilo solo immagini, 5 MB;
+    allegati 10 MB; il TIPO negli allegati no, i vocali hanno il codec nel
+    tipo) e `nome_di` / `preferenza_notifiche` non più chiamabili da fuori.
+  ⚠️ I trigger nuovi NON sono SECURITY DEFINER apposta: `current_user` è il
+  ruolo di chi scrive (`scrive_un_utente()`: `authenticated`/`anon` e
+  `politask.server` spento). Dentro le funzioni del database (moderazione,
+  `dopo_segnalazione`, pg_cron, le edge function col service role) è un
+  altro ruolo e passano. Un trigger di protezione nuovo va scritto così.
+- **Rimasti, rischio basso, accettati**: un iscritto legge via API gli
+  annunci `open` anche scaduti o nascosti (la regola guarda solo lo stato)
+  e le recensioni nascoste (l'app le filtra); un utente può cambiarsi il
+  `role` e i futuri `xp_points`/`level` del proprio profilo (da chiudere
+  con la gamification); `e_moderatore(id)` dice a un iscritto se un altro
+  è moderatore.
+- **La schermata dei 18 anni** (`CancelloDocumenti` → `SchermataEta`,
+  `useEtaDichiarata` in `hooks/useDocumenti`): a chi non li ha mai
+  dichiarati (worker iscritti prima del 24 ottobre, employer prima del 1°
+  dicembre, o un salvataggio non riuscito), dopo i Termini e prima degli
+  avvisi. Una volta sola; «Preferisci non darla? Elimina l'account». Le
+  due schermate intere condividono `SchermataIntera`. Se il database
+  rifiuta con `eta_non_dichiarata` (scheda annuncio, opzioni dell'annuncio)
+  `etaDaDichiarare` la rilegge e la schermata compare. Banco: `?eta=nessuna`
+  (di serie la data c'è). Provata col tocco, 15 casi.
+- **Mapbox**: il token è pubblico e chi lo copia lo può usare sul suo sito
+  (le visite le paghi tu). Mapbox: le «URL restrictions» guardano il
+  Referer, i sottodomini sono compresi, niente IP e niente asterischi,
+  localhost solo se aggiunto, fino a 100 indirizzi; limiti di spesa NO, solo
+  avvisi per email (account → Usage thresholds). Siccome in locale l'app
+  gira su `127.0.0.1` (§10) e Mapbox non accetta gli IP, in sviluppo si usa
+  un SECONDO token in `.env.local` (`VITE_MAPBOX_TOKEN_SVILUPPO`, ignorato
+  da git): `useMapboxToken` lo preferisce solo in `import.meta.env.DEV`, e
+  il banco pure. ⚠️ Il token di sviluppo va creato nello STESSO account
+  (`tommybds`): i caratteri Outfit valgono solo lì (§11). ⚠️ Con Despia
+  (app nativa) va verificato che la WebView mandi il Referer.
+- **Decisi da Tommaso**: niente limiti anti-spam per ora (c'è Segnala); il
+  minimo di 8 caratteri della password è GIÀ impostato in Lovable Cloud;
+  niente database di prova («nessun errore finora, l'app è quasi finita»:
+  il rischio resta, accettato). Da fare: un sistema che raccolga gli errori
+  dai telefoni (va scritto anche nell'informativa).
+

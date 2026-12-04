@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -6,9 +6,12 @@ import { Button } from "@/components/ui/button";
 import { CartaCard } from "@/components/ui/CartaCard";
 import { Ventose } from "@/components/ui/Ventose";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { dopoUscita } from "@/components/ui/Cartello";
 import { CaselleDocumenti } from "@/components/legale/CaselleDocumenti";
 import { SchedaDocumento, type DaLeggere } from "@/components/legale/SchedaDocumento";
-import { chiudiAvviso, registraDocumenti, useStatoDocumenti } from "@/hooks/useDocumenti";
+import { chiudiAvviso, registraDocumenti, rileggiEta, useStatoDocumenti } from "@/hooks/useDocumenti";
+import { CampoMaggiorenne } from "@/components/auth/CampoMaggiorenne";
+import { controllaEta, MESSAGGIO_MINORENNE, salvaRiservati } from "@/lib/registrazione";
 import { useAuth } from "@/hooks/useAuth";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { eliminaAccount } from "@/lib/eliminaAccount";
@@ -28,6 +31,8 @@ import { cn } from "@/lib/utils";
  *   non accetta di poter chiudere l'account, e qui Impostazioni non si
  *   raggiunge. `z-[85]`: sopra la chat (z-50/60), le schede aperte dalla
  *   chat (z-[70]) e Segnala (z-[80]); la scheda col testo è a z-[90].
+ * - I 18 ANNI: chi non ha mai dichiarato data di nascita e maggiore età
+ *   (iscritto prima che le chiedessimo) li dà una volta, stessa schermata.
  * - GLI AVVISI: i Termini che cambieranno (con la data) e l'informativa
  *   aggiornata. Una finestra con «Leggi» e «Ho capito»; chiusa toccando
  *   fuori torna al prossimo avvio. «Ho capito» lo registra.
@@ -35,24 +40,114 @@ import { cn } from "@/lib/utils";
  * Intanto recensioni e scadenze aspettano (`useDocumentiInPrimoPiano`).
  */
 export function CancelloDocumenti() {
-  const { blocco, avviso, attivita } = useStatoDocumenti();
+  const { blocco, eta, avviso, attivita } = useStatoDocumenti();
   if (blocco) return <SchermataTermini blocco={blocco} attivita={attivita} />;
+  if (eta) return <SchermataEta attivita={attivita} />;
   if (avviso) return <FinestraAvviso key={`${avviso.tipo}:${avviso.versione}`} avviso={avviso} />;
   return null;
 }
 
-function SchermataTermini({ blocco, attivita }: { blocco: Blocco; attivita: boolean }) {
+/**
+ * La cornice delle schermate intere (Termini, 18 anni): il logo, la card
+ * della schermata e sotto «Esci dall'account» / «Elimina l'account».
+ * L'art. 14 promette a chi non accetta di poter chiudere l'account, e da
+ * qui Impostazioni non si raggiunge.
+ */
+function SchermataIntera({ seme, domanda, children }: { seme: string; domanda: string; children: ReactNode }) {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { signOut } = useAuth();
+  const { isEmployer } = useAppTheme();
+  const [elimina, setElimina] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
+  const [uscendo, setUscendo] = useState(false);
+
+  const esci = async () => {
+    setUscendo(true);
+    await signOut();
+    navigate("/auth");
+  };
+
+  const eliminaDavvero = async () => {
+    setEliminando(true);
+    try {
+      await eliminaAccount();
+      await signOut();
+      navigate("/auth");
+      toast.success("Account eliminato");
+    } catch (err) {
+      console.error("[Politask] eliminazione dell'account non riuscita", err);
+      toast.error("Non sono riuscito a eliminare l'account", { description: "Riprova tra poco." });
+      setEliminando(false);
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titolo-cancello"
+      className="fixed inset-0 z-[85] overflow-y-auto bg-background px-4 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] pt-[calc(2rem+env(safe-area-inset-top,0px))]"
+    >
+      <div className="mx-auto w-full max-w-md">
+        <img src={srcLogo(isEmployer)} alt="Politask" className="mx-auto mb-6 h-16 w-auto" />
+
+        {!elimina ? (
+          <CartaCard seme={seme} className="p-6">
+            {children}
+          </CartaCard>
+        ) : (
+          <CartaCard seme={`${seme}-elimina`} className="p-6">
+            <h1 id="titolo-cancello" className="titolo-sezione">Eliminare l'account?</h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Profilo, foto e annunci vengono cancellati e non potrai più entrare. Le chat e le recensioni restano alle
+              altre persone, con il nome «Account eliminato». Non si può annullare.
+            </p>
+            <Button
+              size="lg"
+              variant="destructive"
+              onClick={eliminaDavvero}
+              disabled={eliminando}
+              className="mt-6 w-full font-semibold"
+            >
+              {eliminando ? <Ventose className="h-5" etichetta="Eliminazione in corso" /> : "Elimina account"}
+            </Button>
+            <Button size="lg" variant="ghost" onClick={() => setElimina(false)} disabled={eliminando} className="mt-2 w-full">
+              Torna indietro
+            </Button>
+          </CartaCard>
+        )}
+
+        {!elimina && (
+          <div className="mt-4 flex flex-col items-center">
+            <button
+              type="button"
+              onClick={esci}
+              disabled={uscendo}
+              className="min-h-[44px] px-4 text-sm font-medium text-muted-foreground transition-opacity active:opacity-60"
+            >
+              {uscendo ? "Uscita in corso…" : "Esci dall'account"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setElimina(true)}
+              className="min-h-[44px] px-4 text-sm text-muted-foreground transition-opacity active:opacity-60"
+            >
+              {domanda} <span className="font-medium text-destructive">Elimina l'account</span>
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SchermataTermini({ blocco, attivita }: { blocco: Blocco; attivita: boolean }) {
+  const queryClient = useQueryClient();
   const { theme, isEmployer } = useAppTheme();
   const [termini, setTermini] = useState(false);
   const [clausole, setClausole] = useState(false);
   const [errori, setErrori] = useState<{ termini?: string; clausole?: string }>({});
   const [salvando, setSalvando] = useState(false);
-  const [elimina, setElimina] = useState(false);
-  const [eliminando, setEliminando] = useState(false);
-  const [uscendo, setUscendo] = useState(false);
   const novita = versioneLegale("termini", blocco.versione)?.novita;
   const dal = versioneLegale("termini", blocco.versione)?.inVigoreDal;
 
@@ -93,107 +188,93 @@ function SchermataTermini({ blocco, attivita }: { blocco: Blocco; attivita: bool
     }
   };
 
-  const esci = async () => {
-    setUscendo(true);
-    await signOut();
-    navigate("/auth");
-  };
+  return (
+    <SchermataIntera seme="termini-da-accettare" domanda="Non sei d'accordo?">
+      <h1 id="titolo-cancello" className="titolo-sezione">{testi.titolo}</h1>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{testi.testo}</p>
+      {!blocco.prima && novita && novita.length > 0 && (
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-foreground">
+          {novita.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-5">
+        <CaselleDocumenti
+          attivita={attivita && blocco.clausole}
+          mostraTermini={blocco.termini}
+          mostraPrivacy={!!blocco.privacy}
+          termini={termini}
+          onTermini={setTermini}
+          clausole={clausole}
+          onClausole={setClausole}
+          errori={errori}
+          employer={isEmployer}
+        />
+      </div>
+      <Button size="lg" onClick={continua} disabled={salvando} className={cn("mt-6 w-full font-semibold", theme.btnFilled)}>
+        {salvando ? <Ventose className="h-5" etichetta="Salvataggio in corso" /> : "Continua"}
+      </Button>
+    </SchermataIntera>
+  );
+}
 
-  const eliminaDavvero = async () => {
-    setEliminando(true);
+/**
+ * I 18 ANNI, A CHI NON LI HA MAI DICHIARATI (4 dicembre). Chi si è iscritto
+ * prima che li chiedessimo; e chi si è iscritto dopo ma il salvataggio dei
+ * dati riservati non è riuscito. Una volta sola: data + conferma, come in
+ * registrazione (`CampoMaggiorenne`, `controllaEta`).
+ */
+function SchermataEta({ attivita }: { attivita: boolean }) {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const { theme } = useAppTheme();
+  const [nascita, setNascita] = useState("");
+  const [confermato, setConfermato] = useState(false);
+  const [errori, setErrori] = useState<{ nascita?: string; conferma?: string }>({});
+  const [salvando, setSalvando] = useState(false);
+
+  const continua = async () => {
+    const e = controllaEta(nascita, confermato);
+    setErrori(e);
+    if (Object.keys(e).length || !user) return;
+    setSalvando(true);
     try {
-      await eliminaAccount();
-      await signOut();
-      navigate("/auth");
-      toast.success("Account eliminato");
+      await salvaRiservati(user.id, { data_nascita: nascita, maggiorenne_confermato_il: new Date().toISOString() });
+      // Riletta la dichiarazione, la schermata se ne va da sola.
+      await rileggiEta(queryClient);
     } catch (err) {
-      console.error("[Politask] eliminazione dell'account non riuscita", err);
-      toast.error("Non sono riuscito a eliminare l'account", { description: "Riprova tra poco." });
-      setEliminando(false);
+      const minorenne = String((err as { message?: string })?.message).includes("minorenne");
+      if (minorenne) setErrori({ nascita: MESSAGGIO_MINORENNE });
+      else {
+        console.error("[Politask] data di nascita non salvata", err);
+        toast.error("Non sono riuscito a salvare", { description: "Controlla la connessione e riprova." });
+      }
+      setSalvando(false);
     }
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="titolo-termini"
-      className="fixed inset-0 z-[85] overflow-y-auto bg-background px-4 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] pt-[calc(2rem+env(safe-area-inset-top,0px))]"
-    >
-      <div className="mx-auto w-full max-w-md">
-        <img src={srcLogo(isEmployer)} alt="Politask" className="mx-auto mb-6 h-16 w-auto" />
-
-        {!elimina ? (
-          <CartaCard seme="termini-da-accettare" className="p-6">
-            <h1 id="titolo-termini" className="titolo-sezione">{testi.titolo}</h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{testi.testo}</p>
-            {!blocco.prima && novita && novita.length > 0 && (
-              <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-foreground">
-                {novita.map((n) => (
-                  <li key={n}>{n}</li>
-                ))}
-              </ul>
-            )}
-            <div className="mt-5">
-              <CaselleDocumenti
-                attivita={attivita && blocco.clausole}
-                mostraTermini={blocco.termini}
-                mostraPrivacy={!!blocco.privacy}
-                termini={termini}
-                onTermini={setTermini}
-                clausole={clausole}
-                onClausole={setClausole}
-                errori={errori}
-                employer={isEmployer}
-              />
-            </div>
-            <Button size="lg" onClick={continua} disabled={salvando} className={cn("mt-6 w-full font-semibold", theme.btnFilled)}>
-              {salvando ? <Ventose className="h-5" etichetta="Salvataggio in corso" /> : "Continua"}
-            </Button>
-          </CartaCard>
-        ) : (
-          <CartaCard seme="termini-elimina" className="p-6">
-            <h1 id="titolo-termini" className="titolo-sezione">Eliminare l'account?</h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Profilo, foto e annunci vengono cancellati e non potrai più entrare. Le chat e le recensioni restano alle
-              altre persone, con il nome «Account eliminato». Non si può annullare.
-            </p>
-            <Button
-              size="lg"
-              variant="destructive"
-              onClick={eliminaDavvero}
-              disabled={eliminando}
-              className="mt-6 w-full font-semibold"
-            >
-              {eliminando ? <Ventose className="h-5" etichetta="Eliminazione in corso" /> : "Elimina account"}
-            </Button>
-            <Button size="lg" variant="ghost" onClick={() => setElimina(false)} disabled={eliminando} className="mt-2 w-full">
-              Torna ai Termini
-            </Button>
-          </CartaCard>
-        )}
-
-        {!elimina && (
-          <div className="mt-4 flex flex-col items-center">
-            <button
-              type="button"
-              onClick={esci}
-              disabled={uscendo}
-              className="min-h-[44px] px-4 text-sm font-medium text-muted-foreground transition-opacity active:opacity-60"
-            >
-              {uscendo ? "Uscita in corso…" : "Esci dall'account"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setElimina(true)}
-              className="min-h-[44px] px-4 text-sm text-muted-foreground transition-opacity active:opacity-60"
-            >
-              Non sei d'accordo? <span className="font-medium text-destructive">Elimina l'account</span>
-            </button>
-          </div>
-        )}
+    <SchermataIntera seme="eta-da-dichiarare" domanda="Preferisci non darla?">
+      <h1 id="titolo-cancello" className="titolo-sezione">Manca la tua data di nascita</h1>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        Politask è per chi ha almeno 18 anni. All'iscrizione non la chiedevamo ancora: serve una volta sola, e non
+        la vede nessuno.
+      </p>
+      <div className="mt-5">
+        <CampoMaggiorenne
+          nascita={nascita}
+          onNascita={setNascita}
+          confermato={confermato}
+          onConferma={setConfermato}
+          errori={errori}
+          nota={attivita ? "Di chi gestisce l'account: serve solo a confermare che è maggiorenne." : undefined}
+        />
       </div>
-    </div>
+      <Button size="lg" onClick={continua} disabled={salvando} className={cn("mt-6 w-full font-semibold", theme.btnFilled)}>
+        {salvando ? <Ventose className="h-5" etichetta="Salvataggio in corso" /> : "Continua"}
+      </Button>
+    </SchermataIntera>
   );
 }
 
@@ -201,7 +282,13 @@ function FinestraAvviso({ avviso }: { avviso: Avviso }) {
   const queryClient = useQueryClient();
   const { theme } = useAppTheme();
   const [leggi, setLeggi] = useState<DaLeggere | null>(null);
-  const [salvando, setSalvando] = useState(false);
+  // Chiusa con `open={false}` e smontata a cartello uscito (ui/Cartello):
+  // `chiudiAvviso` la toglie dall'albero, e smontata di colpo non usciva.
+  const [uscendo, setUscendo] = useState(false);
+  const esci = () => {
+    setUscendo(true);
+    dopoUscita(() => chiudiAvviso(avviso));
+  };
   const novita = avviso.tipo === "termini" ? versioneLegale("termini", avviso.versione)?.novita : undefined;
 
   const testi =
@@ -218,20 +305,24 @@ function FinestraAvviso({ avviso }: { avviso: Avviso }) {
           leggi: "Leggi l'informativa",
         };
 
-  const capito = async () => {
-    setSalvando(true);
-    try {
-      await registraDocumenti([{ documento: avviso.tipo, versione: avviso.versione, azione: "visto" }], queryClient);
-    } catch (err) {
-      // Non torna in questa sessione comunque; al prossimo avvio sì.
-      console.error("[Politask] avviso dei documenti non registrato", err);
-    }
-    chiudiAvviso(avviso);
+  // Prima esce il cartello, POI si registra: registrare cambia lo stato dei
+  // documenti, e l'avviso sparirebbe dall'albero a metà uscita.
+  const capito = () => {
+    setUscendo(true);
+    dopoUscita(async () => {
+      try {
+        await registraDocumenti([{ documento: avviso.tipo, versione: avviso.versione, azione: "visto" }], queryClient);
+      } catch (err) {
+        // Non torna in questa sessione comunque; al prossimo avvio sì.
+        console.error("[Politask] avviso dei documenti non registrato", err);
+      }
+      chiudiAvviso(avviso);
+    });
   };
 
   return (
     <>
-      <Dialog open={!leggi} onOpenChange={(o) => !o && !salvando && chiudiAvviso(avviso)}>
+      <Dialog open={!leggi && !uscendo} onOpenChange={(o) => !o && !uscendo && esci()}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="titolo-sezione px-6 font-normal">{testi.titolo}</DialogTitle>
@@ -248,8 +339,7 @@ function FinestraAvviso({ avviso }: { avviso: Avviso }) {
             <Button size="lg" variant="outline" className="w-full" onClick={() => setLeggi({ documento: avviso.tipo, versione: avviso.versione })}>
               {testi.leggi}
             </Button>
-            <Button size="lg" className={cn("w-full", theme.btnFilled, theme.btnFilledHover)} disabled={salvando} onClick={capito}>
-              {salvando && <Ventose className="" />}
+            <Button size="lg" className={cn("w-full", theme.btnFilled, theme.btnFilledHover)} disabled={uscendo} onClick={capito}>
               Ho capito
             </Button>
           </div>
