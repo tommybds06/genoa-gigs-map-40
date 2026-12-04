@@ -4251,6 +4251,12 @@ che è ciò che manca alle app che crollano. Cosa si è guardato e fatto:
     `e_moderatore(id)` non la chiama più nessun iscritto;
   - le recensioni nascoste le legge solo chi le ha scritte (la bacheca del
     worker ne ha bisogno per sapere che il lavoro è già recensito).
+  ✅ Applicata il 4 dicembre (drizzle 0027, identica tranne i due `UPDATE
+  storage.buckets`: Lovable i limiti li ha messi «con lo strumento Storage»,
+  di nuovo fuori dalla migration). Verificata da fuori: `ho_candidatura`
+  risponde 401 all'anonimo. ⚠️ Lovable NON esegue gli `UPDATE` su
+  `storage.buckets` dentro una migration: i limiti dei file si chiedono a
+  parte.
 - **La schermata dei 18 anni** (`CancelloDocumenti` → `SchermataEta`,
   `useEtaDichiarata` in `hooks/useDocumenti`): a chi non li ha mai
   dichiarati (worker iscritti prima del 24 ottobre, employer prima del 1°
