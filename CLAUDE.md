@@ -4278,6 +4278,22 @@ che è ciò che manca alle app che crollano. Cosa si è guardato e fatto:
   il banco pure. ⚠️ Il token di sviluppo va creato nello STESSO account
   (`tommybds`): i caratteri Outfit valgono solo lì (§11). ⚠️ Con Despia
   (app nativa) va verificato che la WebView mandi il Referer.
+  ✅ **Fatto il 4 dicembre**: token «Politask sito» (finisce `…wW88pQ`)
+  limitato a `politask.app`, `politask.lovable.app` (e l'anteprima di
+  Lovable, se aggiunta), nel segreto `MAPBOX_ACCESS_TOKEN` (cambiato dalla
+  chat di Lovable, che apre un modulo: nella pagina dei segreti c'è solo
+  «Delete»); vale subito, senza ripubblicare. Token «Politask Mac» senza
+  limiti in `.env.local`. Il Default public token (`…0DzbKg`, quello di
+  prima, scritto anche nel `.env` di Lovable ma non usato dal codice)
+  rinnovato: risponde 401. Avvisi d'uso a 25.000 e 45.000 «map loads» al
+  mese (50.000 gratis). ⚠️ COME SI PROVA: le PIASTRELLE nuove
+  (`/v4/mapbox.mapbox-streets-v8/14/x/y.vector.pbf`, x/y mai chiesti) con
+  `Referer` di politask.app → 200, di un altro sito o senza → 403. Stile,
+  icone e caratteri rispondono 200 a tutti dopo la prima richiesta: la CDN
+  di Mapbox li tiene per indirizzo e non riguarda il Referer. Non sono a
+  pagamento, e senza piastrelle una mappa non si disegna.
+  ⚠️ Ogni mappa creata è una «map load»: la minimappa della scheda annuncio
+  nasce a ogni apertura. Se gli avvisi arrivano presto, si guarda lì.
 - **Decisi da Tommaso**: niente limiti anti-spam per ora (c'è Segnala); il
   minimo di 8 caratteri della password è GIÀ impostato in Lovable Cloud;
   niente database di prova («nessun errore finora, l'app è quasi finita»:
