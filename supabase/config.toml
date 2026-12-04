@@ -1,7 +1,11 @@
 project_id = "cggwpktrbsphwvkrnrvj"
 
 [functions]
+  # La chiama il servizio di accesso, con la firma di Lovable che la
+  # funzione controlla (createAuthEmailHandler): niente token utente.
   [functions.auth-email-hook]
     verify_jwt = false
+  # La chiama il database (pg_net / pg_cron), non un utente: niente token.
+  # La protegge il segreto nell'intestazione `x-politask-chiave`.
   [functions.invia-notifiche]
     verify_jwt = false

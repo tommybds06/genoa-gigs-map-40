@@ -2879,6 +2879,7 @@ la password senza riuscire a salvarla, e intanto a completare un account.
   ottobre): Tommaso ha `politask.app`, ma probabilmente cambierà nome
   all'app, quindi dominio, mittente e testi delle email si fanno dopo la
   scelta del nome.
+  ✅ **Fatto il 4 dicembre** (il nome resta Politask): vedi §37.
 
 ---
 
@@ -4282,4 +4283,37 @@ che è ciò che manca alle app che crollano. Cosa si è guardato e fatto:
   niente database di prova («nessun errore finora, l'app è quasi finita»:
   il rischio resta, accettato). Da fare: un sistema che raccolga gli errori
   dai telefoni (va scritto anche nell'informativa).
+
+---
+
+# 37. Le email di accesso dal nostro dominio — 4 dicembre 2026
+
+Da `noreply@politask.app` (spedite da `notify.politask.app`, sottodominio
+dato a Lovable con i suoi NS), in italiano, sulla carta dell'app. Il dominio
+l'ha collegato Tommaso da More → Emails; Lovable ha creato la funzione
+`auth-email-hook` e i modelli (commit `6795249`), poi li abbiamo riscritti.
+- **Lovable spedisce anche le email dell'app** (More → Emails → App emails,
+  50.000 al mese incluse, nessun account esterno). Proposto a Tommaso di
+  lasciare Resend e passare lì anche le tre email delle notifiche
+  (`invia-notifiche`): da decidere. Poi l'informativa va aggiornata (oggi
+  dice Resend per le email).
+- I modelli: `supabase/functions/_shared/email-templates/`, una cornice
+  comune (`cornice.tsx`: carta `#F4EEE2`, foglio, filo, bottone
+  `#A7531B` col bianco 4,66:1, niente blu: l'email non sa il ruolo) e sei
+  messaggi; gli oggetti e il nome del mittente in `auth-email-hook/index.ts`
+  (`SITE_NAME`). Si usa davvero solo la REIMPOSTAZIONE della password:
+  «Confirm email» è spento (`mailer_autoconfirm`), e la scheda «Confirm
+  signup» invita ad accenderlo. Non farlo senza deciderlo: cambia la
+  registrazione per tutti.
+- ⚠️ Il logo è un PNG su politask.app (`public/images/email/logo-email-v1.png`,
+  dal logo scuro a 3×): Gmail e Outlook non mostrano gli SVG. Si vede solo
+  dopo Publish → Update. Disegno nuovo = nome nuovo.
+- ⚠️ Niente caratteri web nelle email (Gmail non li carica; Apple Mail li
+  chiederebbe a politask.app senza permesso CORS): caratteri di sistema.
+- ⚠️ Lovable pubblica le funzioni da sé solo quando le cambia LUI: dopo un
+  nostro push va chiesto «ripubblica auth-email-hook».
+- Provati in locale (deno non c'è): React Email 0.0.22 in una cartella a
+  parte, `esbuild` con i pacchetti esterni, render e screenshot a 390 px.
+- `setup_email_infra` non ha lasciato tabelle in `public` (prova da
+  anonimo sui nomi probabili: tutte 404).
 
