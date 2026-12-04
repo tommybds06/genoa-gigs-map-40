@@ -4232,12 +4232,25 @@ che è ciò che manca alle app che crollano. Cosa si è guardato e fatto:
   `politask.server` spento). Dentro le funzioni del database (moderazione,
   `dopo_segnalazione`, pg_cron, le edge function col service role) è un
   altro ruolo e passano. Un trigger di protezione nuovo va scritto così.
-- **Rimasti, rischio basso, accettati**: un iscritto legge via API gli
-  annunci `open` anche scaduti o nascosti (la regola guarda solo lo stato)
-  e le recensioni nascoste (l'app le filtra); un utente può cambiarsi il
-  `role` e i futuri `xp_points`/`level` del proprio profilo (da chiudere
-  con la gamification); `e_moderatore(id)` dice a un iscritto se un altro
-  è moderatore.
+- ✅ Applicata da Lovable (drizzle 0026) identica, TRANNE i due `UPDATE
+  storage.buckets` (i limiti dei file): ripetuti nella migration dopo.
+- **I quattro rischi bassi rimasti, chiusi anche loro** (Tommaso: «anche
+  questi da risolvere»): migration `20261204130000_ultime_chiusure.sql`
+  (PGlite, 26 casi, due giri; ordine indifferente, l'app non cambia):
+  - gli annunci si leggono se ATTIVI (aperti, non scaduti, non nascosti),
+    o se ci si è CANDIDATI (`ho_candidatura`, SECURITY DEFINER: una regola
+    su `jobs` che legge `applications` girerebbe in tondo), o se sono
+    propri. Prima bastava `status = 'open'`;
+  - il RUOLO si sceglie finché `is_onboarded` è falso, poi resta, e
+    `is_onboarded` non torna indietro; fissi anche `xp_points`, `level`,
+    `is_demo`, `eliminato_il`, `created_at` (`profilo_campi_fissi`, come i
+    trigger sopra). ⚠️ Auth e Scegli ruolo scrivono il ruolo con
+    `is_onboarded: false`: un flusso nuovo che cambia il ruolo DOPO la
+    configurazione verrebbe ignorato in silenzio;
+  - le segnalazioni le legge il moderatore con `sono_moderatore()`, e
+    `e_moderatore(id)` non la chiama più nessun iscritto;
+  - le recensioni nascoste le legge solo chi le ha scritte (la bacheca del
+    worker ne ha bisogno per sapere che il lavoro è già recensito).
 - **La schermata dei 18 anni** (`CancelloDocumenti` → `SchermataEta`,
   `useEtaDichiarata` in `hooks/useDocumenti`): a chi non li ha mai
   dichiarati (worker iscritti prima del 24 ottobre, employer prima del 1°
