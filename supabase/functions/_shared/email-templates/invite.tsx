@@ -23,8 +23,7 @@ export const InviteEmail = ({ siteName, siteUrl, confirmationUrl }: InviteEmailP
       <Link href={siteUrl} style={collegamento}>
         {siteName}
       </Link>
-      , i lavoretti di Genova sulla mappa. Tocca il bottone per accettare e
-      creare il tuo account.
+      . Tocca il bottone per accettare e creare il tuo account.
     </Text>
     <Button style={bottone} href={confirmationUrl}>
       Accetta l'invito

@@ -65,8 +65,6 @@ export const Cornice = ({ anteprima, titolo, nota, children }: CorniceProps) => 
         <Text style={piede}>{nota}</Text>
       </Container>
       <Text style={firma}>
-        Politask · i lavoretti di Genova, sulla mappa
-        <br />
         Email automatica: le risposte non arrivano a nessuno.
       </Text>
     </Body>
