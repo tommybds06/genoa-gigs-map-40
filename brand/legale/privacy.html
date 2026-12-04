@@ -22,12 +22,21 @@
   tr { break-inside: avoid; }
   .tabella-dopo { margin: 2pt 0 4pt; }
   a { color: inherit; }
+  /* Versione finale: le parti tolte spariscono, quelle aggiunte sono testo normale. */
+  body.finale del { display: none; }
+  body.finale ins { text-decoration: none; }
+  /* Versione col confronto: aggiunte sottolineate in verde, tolte barrate in rosso. */
+  body.confronto ins { color: #11632f; text-decoration: underline; text-decoration-color: #11632f; background: #e6f4ea; }
+  body.confronto del { color: #a1261d; background: #fbe7e5; }
+  /* Una riga di tabella tolta: <del> dentro una tabella il browser lo sposta fuori. */
+  body.finale tr.riga-tolta { display: none; }
+  body.confronto tr.riga-tolta td { color: #a1261d; background: #fbe7e5; text-decoration: line-through; }
 </style>
 </head>
-<body>
+<body class="finale">
 
 <h1>Informativa privacy di Politask</h1>
-<p class="versione">Versione 0.9, provvisoria — ultimo aggiornamento: 3 dicembre 2026</p>
+<p class="versione">Versione <del>0.9</del><ins>0.9.1</ins>, provvisoria — ultimo aggiornamento: <del>3</del><ins>4</ins> dicembre 2026</p>
 
 <p class="intro">La presente informativa è resa ai sensi degli artt. 13 e 14 del Regolamento (UE) 2016/679 («GDPR») e descrive come vengono trattati i dati personali degli Utenti dell'app e del sito Politask (il «Servizio»). È un documento separato dai Termini d'uso e non richiede accettazione. I termini con l'iniziale maiuscola hanno il significato indicato nei Termini d'uso.</p>
 
@@ -119,7 +128,7 @@
 <ol>
   <li>Le notifiche dell'app sono raccolte nel centro notifiche. Le notifiche push e le email sono inviate solo per gli avvisi scelti dall'Utente e possono essere disattivate da Impostazioni.</li>
   <li><b>Notifiche push.</b> Sono inviate solo previo permesso del dispositivo. Per ciascun dispositivo viene salvata un'iscrizione, composta dall'indirizzo del servizio di notifiche del browser e dalle chiavi per cifrare il messaggio. Il contenuto viaggia cifrato attraverso il servizio del browser (Google, Apple o Mozilla). Il permesso è revocabile dalle impostazioni del dispositivo; le iscrizioni non più valide vengono cancellate automaticamente.</li>
-  <li><b>Email.</b> Sono inviate per l'accesso e la password, per l'esito della verifica della partita IVA e, se non lette entro 2 ore, per una nuova candidatura o quando un'Attività sceglie il Worker.</li>
+  <li><b>Email.</b> Sono inviate <ins>dall'indirizzo noreply@politask.app </ins>per l'accesso e la password, per l'esito della verifica della partita IVA e, se non lette entro 2 ore, per una nuova candidatura o quando un'Attività sceglie il Worker.<ins> Il collegamento per annullare l'iscrizione, in fondo a ogni email, interrompe tutte le email di Politask tranne quelle per l'accesso e la password.</ins></li>
   <li>Gli avvisi meno urgenti (lavori vicini, promemoria) non sono inviati tra le ore 24 e le ore 7.</li>
 </ol>
 
@@ -136,12 +145,12 @@
     <table>
       <tr><th style="width:24%">Fornitore</th><th>Attività svolta</th><th style="width:26%">Luogo</th></tr>
       <tr><td>Supabase, tramite Lovable Cloud</td><td>Database, accesso all'account, file (foto e allegati), funzioni sui server</td><td>Unione europea (Francoforte, Germania)</td></tr>
-      <tr><td>Lovable</td><td>Ospita il Servizio e ne gestisce i server; conta le visite al Servizio (art. 10)</td><td>Stati Uniti (società); infrastruttura in Unione europea e Regno Unito</td></tr>
+      <tr><td>Lovable</td><td>Ospita il Servizio e ne gestisce i server; <ins>invia le email, tramite Mailgun (Unione europea); </ins>conta le visite al Servizio (art. 10)</td><td>Stati Uniti (società); infrastruttura in Unione europea e Regno Unito</td></tr>
       <tr><td>Mapbox</td><td>Mappa: riceve la zona visualizzata, l'indirizzo IP, i dati tecnici del dispositivo e, a ogni caricamento, un codice casuale che serve a contare le mappe caricate (art. 10)</td><td>Stati Uniti</td></tr>
       <tr><td>Google</td><td>Accesso con Google, se utilizzato</td><td>Unione europea e Stati Uniti</td></tr>
       <tr><td>Apple</td><td>Accesso con Apple, se utilizzato</td><td>Unione europea e Stati Uniti</td></tr>
       <tr><td>Servizi push dei browser (Google, Apple, Mozilla)</td><td>Consegna delle notifiche, in forma cifrata</td><td>Unione europea e Stati Uniti</td></tr>
-      <tr><td>Resend</td><td>Invio delle email</td><td>Stati Uniti</td></tr>
+      <tr class="riga-tolta"><td>Resend</td><td>Invio delle email</td><td>Stati Uniti</td></tr>
       <tr><td>Yoti</td><td>Verifica dell'identità, quando sarà disponibile</td><td>Regno Unito</td></tr>
     </table>
   </li>

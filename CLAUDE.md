@@ -4308,8 +4308,14 @@ l'ha collegato Tommaso da More → Emails; Lovable ha creato la funzione
     sì. La risposta è `recipient_suppressed`, la notifica si dà per fatta.
   - Limiti d'invio: Pro 100 all'ora, Business 300. Registro in More →
     Emails → Analytics.
-  - ⚠️ Da fare: l'informativa dice ancora Resend (sezione dei fornitori):
-    serve una VERSIONE NUOVA (§35, una versione pubblicata non si riscrive).
+  - L'informativa: preparata la **0.9.1** nella sorgente
+    (`brand/legale/privacy.html`, con `<ins>`/`<del>`): via Resend, Lovable
+    «invia le email, tramite Mailgun (Unione europea)» (dalla sua pagina dei
+    sub-responsabili, 4 dicembre), il mittente e la disiscrizione nell'art. 7.
+    ⚠️ NON ancora esportata né nell'app: pubblicarla manda a tutti l'avviso
+    «informativa aggiornata» (§35). Una riga di tabella tolta si segna con
+    `tr.riga-tolta` (un `<del>` dentro una tabella il browser lo sposta
+    fuori); `esporta-app.mjs` la toglie.
 - I modelli: `supabase/functions/_shared/email-templates/`, una cornice
   comune (`cornice.tsx`: carta `#F4EEE2`, foglio, filo, bottone
   `#A7531B` col bianco 4,66:1, niente blu: l'email non sa il ruolo) e sei

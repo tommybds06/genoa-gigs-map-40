@@ -37,7 +37,7 @@ for (const documento of ["termini", "privacy"]) {
   await pagina.goto("file://" + join(qui, `${documento}.html`));
   const dati = await pagina.evaluate(() => {
     const corpo = document.body;
-    corpo.querySelectorAll("del, .solo-confronto, .vuoto").forEach((n) => n.remove());
+    corpo.querySelectorAll("del, .solo-confronto, .vuoto, tr.riga-tolta").forEach((n) => n.remove());
     corpo.querySelectorAll("ins").forEach((n) => n.replaceWith(...n.childNodes));
     corpo.querySelectorAll("table").forEach((t) => {
       const colonne = [...t.querySelectorAll("th")].map((th) => th.textContent.trim());
