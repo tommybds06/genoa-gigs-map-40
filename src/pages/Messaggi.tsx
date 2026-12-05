@@ -1,5 +1,7 @@
 import { CopiaIcon, FreccettaIcon, RispondiIcon, SegnalaIcon, SpuntaIcon } from "@/components/icons/uiIcons";
 import { SchedaSegnala } from "@/components/segnala/SchedaSegnala";
+import { FinestraBlocca, type PersonaDaBloccare } from "@/components/blocchi/FinestraBlocca";
+import { erroreBloccato, rileggiStatoBlocco, sbloccaEDillo, useMieiBlocchi, useStatoBlocco } from "@/hooks/useBlocchi";
 import { Fragment, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Header } from "@/components/layout/Header";
 import { impostaChatAperta, segnaLetteDellaChat } from "@/lib/notifiche/notifiche";
@@ -30,7 +32,7 @@ import { usePressioneLunga } from "@/hooks/usePressioneLunga";
 import { MenuContestuale, type AncoraMenu } from "@/components/ui/MenuContestuale";
 import { CercaInChat } from "@/components/chat/CercaInChat";
 import { Puntina1 } from "@/components/icons/puntine";
-import { SearchIcon, BidoneIcon, AnnunciIcon } from "@/components/icons/uiIcons";
+import { SearchIcon, BidoneIcon, AnnunciIcon, BloccaIcon } from "@/components/icons/uiIcons";
 import { ChatListSkeleton } from "@/components/skeletons/ChatListSkeleton";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -516,6 +518,9 @@ const Messaggi = () => {
     if (error && error.code !== '23505') {
       console.error('Error sending message:', error);
       aggiornaMessaggio(queryClient, m.chat_id, m.id, { stato: 'errore' });
+      // Un blocco nato mentre la chat era aperta: si rilegge, e al posto del
+      // campo compare la riga giusta (non si riprova all'infinito).
+      if (erroreBloccato(error)) rileggiStatoBlocco(queryClient);
       return;
     }
     aggiornaMessaggio(queryClient, m.chat_id, m.id, { stato: undefined });
@@ -602,6 +607,21 @@ const Messaggi = () => {
   };
   const chiudiMenuMessaggio = useCallback(() => setMenuMessaggio(null), []);
   const chiudiMenuChat = useCallback(() => setMenuChat(null), []);
+  /* Blocca dalla lista (tenendo premuta una chat), come in WhatsApp. Per
+     sapere se dire «Sblocca» bastano i blocchi fatti da me. */
+  const { data: mieiBlocchi = [] } = useMieiBlocchi();
+  const bloccatiDaMe = useMemo(() => new Set(mieiBlocchi.map((b) => b.id)), [mieiBlocchi]);
+  const [daBloccare, setDaBloccare] = useState<PersonaDaBloccare | null>(null);
+  const bloccaDallaLista = (chat: Chat) => {
+    const altro = chat.other_user;
+    if (!altro?.id || !user) return;
+    const nome = altro.full_name || 'Utente';
+    if (bloccatiDaMe.has(altro.id)) {
+      void sbloccaEDillo(queryClient, user.id, { id: altro.id, nome });
+    } else {
+      setDaBloccare({ id: altro.id, nome, ruolo: altro.id === chat.employer_id ? 'employer' : 'worker' });
+    }
+  };
   const copiaMessaggio = async (msg: Message) => {
     try {
       await navigator.clipboard.writeText(msg.content);
@@ -661,7 +681,12 @@ const Messaggi = () => {
     } catch (e) {
       console.error('Error hiring:', e);
       setApplicationStatus('accepted');
-      toast.error('Errore nell\'assunzione');
+      if (erroreBloccato(e)) {
+        rileggiStatoBlocco(queryClient);
+        toast.error('Non puoi più assumere in questa conversazione');
+      } else {
+        toast.error('Errore nell\'assunzione');
+      }
     } finally {
       queryClient.invalidateQueries({ queryKey: ['chats'] });
       queryClient.invalidateQueries({ queryKey: ['jobs'] });
@@ -762,6 +787,13 @@ const Messaggi = () => {
     enabled: !!altroId,
     staleTime: 5 * 60_000,
   });
+
+  /* BLOCCA (4 dicembre): 'io' = l'ho bloccata io, 'altro' = mi ha bloccato.
+     In tutti e due i casi il database rifiuta i messaggi e «Assumi»: al
+     posto del campo, una riga. A chi è bloccato non si dice chi ha bloccato
+     chi, solo che lì non si scrive più. */
+  const { data: statoBlocco = null } = useStatoBlocco(altroId);
+  const [sbloccando, setSbloccando] = useState(false);
 
   /* Il profilo dell'altra persona, aperto dalla chat: prima si segna la chat
      nell'indirizzo di Messaggi, così «indietro» la ritrova aperta. */
@@ -882,7 +914,7 @@ const Messaggi = () => {
 
           {/* Assumi: l'employer, a candidatura accettata (in colloquio).
               `theme.btnFilled`: fondo e testo del ruolo insieme (§5). */}
-          {isEmployer && applicationStatus === 'accepted' && (
+          {isEmployer && applicationStatus === 'accepted' && !statoBlocco && (
             <Button size="sm" className={cn('shrink-0', theme.btnFilled)} onClick={() => setShowHireDialog(true)}>
               <SpuntaIcon className="mr-1 h-4 w-4" />
               <span>Assumi</span>
@@ -1047,6 +1079,33 @@ const Messaggi = () => {
           >
             Questo account è stato eliminato: non puoi più scrivergli.
           </p>
+        ) : statoBlocco ? (
+          <div
+            className="linea-a-cavallo flex shrink-0 flex-col items-center gap-1 bg-background px-4 pt-3 text-center text-sm text-ink-soft"
+            style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 16px)' }}
+          >
+            {statoBlocco === 'io' ? (
+              <>
+                {/* Il nome in fondo: «Marco T.» finisce già col punto. */}
+                <p>Non potete più scrivervi: hai bloccato {selectedChat.other_user?.full_name || 'questa persona'}</p>
+                <button
+                  type="button"
+                  disabled={sbloccando || !user || !altroId}
+                  onClick={async () => {
+                    if (!user || !altroId) return;
+                    setSbloccando(true);
+                    await sbloccaEDillo(queryClient, user.id, { id: altroId, nome: selectedChat.other_user?.full_name || 'Utente' });
+                    setSbloccando(false);
+                  }}
+                  className={cn("min-h-[44px] px-3 font-medium active:opacity-60 disabled:opacity-60", theme.primaryText)}
+                >
+                  Sblocca
+                </button>
+              </>
+            ) : (
+              <p className="py-3">Non puoi più scrivere in questa conversazione.</p>
+            )}
+          </div>
         ) : (
           <div
             className="linea-a-cavallo shrink-0 bg-background px-4 pt-3"
@@ -1426,7 +1485,7 @@ const Messaggi = () => {
        </div>
      </div>
      {vistaChat}
-     {/* Tenendo premuta una chat: Fissa in alto / Elimina, accanto alla riga.
+     {/* Tenendo premuta una chat: Fissa in alto / Blocca / Elimina, accanto alla riga.
          Le due icone uguali per colore e misura: inchiostro, 20 px. */}
      <MenuContestuale
        ancora={menuChat?.ancora ?? null}
@@ -1441,6 +1500,12 @@ const Messaggi = () => {
                  onScegli: () => fissaChat(menuChat.chat, !menuChat.chat.fissata_il),
                },
                {
+                 chiave: 'blocca',
+                 testo: bloccatiDaMe.has(menuChat.chat.other_user?.id ?? '') ? 'Sblocca' : 'Blocca',
+                 icona: <BloccaIcon className="h-5 w-5 text-ink" />,
+                 onScegli: () => bloccaDallaLista(menuChat.chat),
+               },
+               {
                  chiave: 'elimina',
                  testo: 'Elimina',
                  icona: <BidoneIcon className="h-5 w-5 text-ink" />,
@@ -1450,6 +1515,7 @@ const Messaggi = () => {
            : []
        }
      />
+     <FinestraBlocca persona={daBloccare} onChiudi={() => setDaBloccare(null)} />
     </>
   );
 };

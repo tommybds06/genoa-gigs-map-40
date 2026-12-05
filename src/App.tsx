@@ -28,6 +28,7 @@ import Settings from "./pages/Settings";
 import Notifiche from "./pages/Notifiche";
 import EditProfile from "./pages/EditProfile";
 import Moderazione from "./pages/Moderazione";
+import AccountBloccati from "./pages/AccountBloccati";
 import DocumentoLegale from "./pages/DocumentoLegale";
 import Auth from "./pages/Auth";
 import ReimpostaPassword from "./pages/ReimpostaPassword";
@@ -142,6 +143,12 @@ function AnimatedRoutes() {
           <Route path="/privacy" element={
             <PageTransition variant="slide">
               <DocumentoLegale documento="privacy" />
+            </PageTransition>
+          } />
+          {/* Chi ho bloccato, da Impostazioni (4 dicembre). */}
+          <Route path="/settings/bloccati" element={
+            <PageTransition variant="slide">
+              <ProtectedRoute><AccountBloccati /></ProtectedRoute>
             </PageTransition>
           } />
           <Route path="/settings/edit-profile" element={

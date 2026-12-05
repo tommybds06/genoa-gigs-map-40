@@ -52,6 +52,7 @@ import {
 } from "@/lib/bacheca";
 import { Iniziali } from "./CartellinoCard";
 import { Ventose } from "@/components/ui/Ventose";
+import { erroreBloccato } from "@/hooks/useBlocchi";
 
 interface SchedaCartellinoProps {
   cartellino: Cartellino | null;
@@ -289,7 +290,9 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
       await aggiorna();
     } catch (e) {
       console.error("Azione sul cartellino:", e);
-      toast.error("Qualcosa è andato storto, riprova");
+      // Un blocco fra le due persone ferma «Assumi» (migration 20261204140000).
+      if (erroreBloccato(e)) toast.error("Non puoi più assumere questa persona");
+      else toast.error("Qualcosa è andato storto, riprova");
     } finally {
       setAgendo(false);
       setConferma(null);

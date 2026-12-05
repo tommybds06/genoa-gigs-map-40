@@ -6,6 +6,7 @@ import { Header } from '@/components/layout/Header';
 import { useAuth } from '@/hooks/useAuth';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { supabase } from '@/integrations/supabase/client';
+import { erroreBloccato } from "@/hooks/useBlocchi";
 import { PennaIcon, BidoneIcon, XIcon, AnnunciIcon, PiuIcon, OrologioIcon } from "@/components/icons/uiIcons";
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -313,7 +314,10 @@ const Annunci = () => {
       navigate(`/messaggi?chat=${chatId}`);
     } catch (error) {
       console.error('Error accepting application:', error);
-      toast.error('Errore nell\'accettare la candidatura', { duration: 1500 });
+      // Un blocco fra le due persone (migration 20261204140000): non si dice
+      // chi ha bloccato chi.
+      if (erroreBloccato(error)) toast.error('Non puoi più accettare questa candidatura', { duration: 1900 });
+      else toast.error('Errore nell\'accettare la candidatura', { duration: 1500 });
     } finally {
       setProcessingAppId(null);
     }

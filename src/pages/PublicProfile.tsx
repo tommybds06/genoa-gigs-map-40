@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GalleryDialog } from "@/components/profile/GalleryDialog";
 import { JobDetailsSheet } from "@/components/map/JobDetailsSheet";
-import { OrologioIcon, IndietroIcon, StellaIcon, DocumentoIcon, FotoIcon, AnnunciAttiviIcon, MappaIcon, StoricoLavoriIcon, SegnalaIcon } from "@/components/icons/uiIcons";
+import { OrologioIcon, IndietroIcon, StellaIcon, DocumentoIcon, FotoIcon, AnnunciAttiviIcon, MappaIcon, StoricoLavoriIcon, SegnalaIcon, BloccaIcon } from "@/components/icons/uiIcons";
 import { GenericoIcon } from "@/components/icons/roleIcons";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useUser } from "@/contexts/UserContext";
@@ -17,6 +17,9 @@ import { TesseraIcona, TesseraIndietro } from "@/components/ui/Tessera";
 import { LinkSocial } from "@/components/profile/LinkSocial";
 import { Foglietto } from "@/components/ui/Foglietto";
 import { SchedaSegnala } from "@/components/segnala/SchedaSegnala";
+import { FinestraBlocca, type PersonaDaBloccare } from "@/components/blocchi/FinestraBlocca";
+import { sbloccaEDillo, useStatoBlocco } from "@/hooks/useBlocchi";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { RecensioniRicevute } from "@/components/reviews/RecensioniRicevute";
 import { mediaRecensioni, useRecensioniRicevute } from "@/hooks/useRecensioni";
@@ -70,6 +73,11 @@ const PublicProfile = () => {
   const { user } = useAuth();
   /** Cosa si sta segnalando da qui: il profilo o una recensione (30 novembre). */
   const [segnala, setSegnala] = useState<{ tipo: "profilo" | "recensione"; id: string; descrizione: string } | null>(null);
+  /** Blocca (4 dicembre): 'io' = l'ho bloccata io, e qui si sblocca. */
+  const queryClient = useQueryClient();
+  const { data: statoBlocco } = useStatoBlocco(userId);
+  const [daBloccare, setDaBloccare] = useState<PersonaDaBloccare | null>(null);
+  const [sbloccando, setSbloccando] = useState(false);
 
   const nextPhoto = () => {
     if (profile?.photos && profile.photos.length > 1) {
@@ -475,7 +483,7 @@ const PublicProfile = () => {
             Niente margine sotto: lo spazio sopra la barra lo dà già il `pb-20`
             della pagina (con `pb-8` restavano ~60 px vuoti, Tommaso). */}
         {user && userId && userId !== user.id && (
-          <div className="-mt-2 px-4">
+          <div className="-mt-2 flex flex-wrap items-center gap-x-6 px-4">
             <button
               type="button"
               onClick={() =>
@@ -486,8 +494,38 @@ const PublicProfile = () => {
               <SegnalaIcon className="h-4 w-4 shrink-0" />
               Segnala il profilo
             </button>
+            {/* Blocca, accanto a Segnala: tutte e due «qualcosa non va con
+                questa persona». Chi è bloccato non lo vede scritto da nessuna
+                parte (qui resta «Blocca» anche per lui). */}
+            {statoBlocco === "io" ? (
+              <button
+                type="button"
+                disabled={sbloccando}
+                onClick={async () => {
+                  setSbloccando(true);
+                  await sbloccaEDillo(queryClient, user.id, { id: userId, nome: displayName });
+                  setSbloccando(false);
+                }}
+                className="flex min-h-[44px] items-center gap-2 text-[14px] text-ink-soft active:opacity-60 disabled:opacity-60"
+              >
+                <BloccaIcon className="h-4 w-4 shrink-0" />
+                Sblocca
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  setDaBloccare({ id: userId, nome: displayName, ruolo: (profile.role as PersonaDaBloccare["ruolo"]) ?? null })
+                }
+                className="flex min-h-[44px] items-center gap-2 text-[14px] text-ink-soft active:opacity-60"
+              >
+                <BloccaIcon className="h-4 w-4 shrink-0" />
+                Blocca
+              </button>
+            )}
           </div>
         )}
+        <FinestraBlocca persona={daBloccare} onChiudi={() => setDaBloccare(null)} />
         <SchedaSegnala
           aperta={!!segnala}
           onChiudi={() => setSegnala(null)}

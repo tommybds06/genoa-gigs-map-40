@@ -4057,7 +4057,8 @@ filtrano su `nascosto_il`; senza la colonna la lettura fallisce (mappa vuota).
     profilo» ~60 a schermo), la configurazione 72. Misurati sul banco.
 - ✅ Chiusi il 4 dicembre (§36): l'anteprima in lista di un messaggio tolto
   e le candidature a un annuncio nascosto chiamando il server a mano. La
-  sospensione degli account è per dopo. **Fase B, Blocca**: da fare.
+  sospensione degli account è per dopo. **Fase B, Blocca**: fatta il 4
+  dicembre (§38).
 
 ---
 
@@ -4356,3 +4357,44 @@ l'ha collegato Tommaso da More → Emails; Lovable ha creato la funzione
 - `setup_email_infra` non ha lasciato tabelle in `public` (prova da
   anonimo sui nomi probabili: tutte 404).
 
+---
+
+# 38. Blocca — 4 dicembre 2026 (Fase B di Segnala/Blocca)
+
+Migration `20261204140000_blocchi.sql` (PGlite, 37 casi, due giri; il piano
+è nel commento in testa). ⚠️ ORDINE: prima la migration, POI il push (il
+codice usa tabella e funzioni nuove, e i tipi: §35, «i tipi scritti a mano
+si perdono»).
+- **Il database decide**: tabella `blocchi` (chi_blocca, bloccato, creato_il;
+  `chi_blocca` e la data li riscrive `prepara_blocco`), ognuno legge solo i
+  suoi. Le domande sull'altro verso passano da `blocco_con(altro)` e
+  `stato_blocco(altro)` ('io' / 'altro' / NULL), SECURITY DEFINER che
+  rispondono solo per `auth.uid()`. I trigger di controllo NON sono
+  SECURITY DEFINER (`scrive_un_utente()`, §36): il database stesso passa.
+- **Cosa ferma**: messaggi in tutte e due le direzioni
+  (`messaggio_non_bloccato`, errore `bloccato`); candidature
+  (`annuncio_bloccato`); «Accetta» e «Assumi» (`candidatura_non_bloccata`;
+  «Concludi» e il rifiuto restano); gli annunci si nascondono nei DUE versi
+  nella regola di lettura di `jobs`, tranne quelli a cui ci si era già
+  candidati; nessuna notifica «lavoro vicino» fra i due
+  (`notifica_non_bloccata`, la scarta). Le recensioni no: bloccare non deve
+  servire a impedirne una. Eliminando un account i suoi blocchi spariscono.
+- **Chi è bloccato non lo sa**: nessun avviso; in chat legge «Non puoi più
+  scrivere in questa conversazione» (come una chat con un account
+  eliminato); sul profilo vede «Blocca» come tutti. Gli errori dicono «Non
+  puoi…», mai chi ha bloccato chi.
+- **Nell'app**: `hooks/useBlocchi.ts` (letture, `blocca`, `sblocca`,
+  `sbloccaEDillo`, `erroreBloccato`), `components/blocchi/FinestraBlocca`
+  (il cartello di conferma: il testo cambia se si blocca un'attività o uno
+  studente). Dove: profilo pubblico («Blocca» / «Sblocca» accanto a
+  «Segnala il profilo»), pressione lunga sulla chat (Fissa / Blocca /
+  Elimina), in chat la riga al posto del campo (con «Sblocca» per chi ha
+  bloccato) e niente «Assumi», Impostazioni → «Account bloccati»
+  (`/settings/bloccati`, col numero). Un rifiuto `bloccato` arrivato mentre
+  la chat è aperta rilegge lo stato: compare la riga.
+- Banco: `?blocco=io|altro` (fra chi guarda e l'altro della chat
+  Marea–Marco), `stato_blocco` finto, i messaggi fra bloccati rifiutati come
+  dal database. Prove col tocco: 32 casi; tolte le due correzioni della
+  chat, 3 falliscono.
+- ⚠️ Nell'informativa i blocchi non ci sono ancora (dato nuovo: chi hai
+  bloccato e quando): da aggiungere nella prossima versione.

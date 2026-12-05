@@ -4,7 +4,8 @@ import { Foglietto } from "@/components/ui/Foglietto";
 import { srcLogo } from "@/lib/gerarchia";
 import { TesseraIcona, TesseraIndietro } from "@/components/ui/Tessera";
 import { useNavigate } from "react-router-dom";
-import { MailIcon, DocumentoIcon, EsciIcon, BidoneIcon, ProfiloIcon, InfoIcon, SegnalaIcon } from "@/components/icons/uiIcons";
+import { MailIcon, DocumentoIcon, EsciIcon, BidoneIcon, ProfiloIcon, InfoIcon, SegnalaIcon, BloccaIcon } from "@/components/icons/uiIcons";
+import { useMieiBlocchi } from "@/hooks/useBlocchi";
 import { useSonoModeratore } from "@/hooks/useModerazione";
 import { useAuth } from "@/hooks/useAuth";
 import { useAppTheme } from "@/hooks/useAppTheme";
@@ -36,6 +37,7 @@ const Settings = () => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { data: moderatore } = useSonoModeratore();
+  const { data: bloccati = [] } = useMieiBlocchi();
   const [eliminando, setEliminando] = useState(false);
   // Termini e informativa (3 dicembre): versione in vigore e quando li ha accettati.
   const { profile } = useUser();
@@ -137,13 +139,28 @@ const Settings = () => {
             {/* Edit Profile */}
             <button 
               onClick={() => navigate("/settings/edit-profile")}
-              className={`w-full flex items-center justify-between p-4 hover:bg-muted/50 active:bg-muted/70 transition-colors ${moderatore ? "linea-sotto-sottile" : ""}`}
+              className="linea-sotto-sottile w-full flex items-center justify-between p-4 hover:bg-muted/50 active:bg-muted/70 transition-colors"
             >
               <div className="flex items-center gap-3">
                 <ProfiloIcon className={`w-5 h-5 ${theme.primaryText}`} />
                 <span className="titolo-mini">Modifica profilo</span>
               </div>
               <FreccettaIcon className="w-5 h-5 text-muted-foreground" />
+            </button>
+            {/* Blocca (4 dicembre): chi ho bloccato, e lo sblocco. Il numero
+                solo se c'è qualcuno. */}
+            <button
+              onClick={() => navigate("/settings/bloccati")}
+              className={`w-full flex items-center justify-between p-4 hover:bg-muted/50 active:bg-muted/70 transition-colors ${moderatore ? "linea-sotto-sottile" : ""}`}
+            >
+              <div className="flex items-center gap-3">
+                <BloccaIcon className={`w-5 h-5 ${theme.primaryText}`} />
+                <span className="titolo-mini">Account bloccati</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {bloccati.length > 0 && <span className="text-sm text-ink-soft">{bloccati.length}</span>}
+                <FreccettaIcon className="w-5 h-5 text-muted-foreground" />
+              </div>
             </button>
             {/* Solo per i moderatori: le segnalazioni (30 novembre). */}
             {moderatore && (

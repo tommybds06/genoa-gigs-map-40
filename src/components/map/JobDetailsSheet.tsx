@@ -19,6 +19,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { etaDaDichiarare } from "@/hooks/useDocumenti";
 import { supabase } from "@/integrations/supabase/client";
+import { erroreBloccato } from "@/hooks/useBlocchi";
 import { toast } from "sonner";
 import { timbra } from "@/lib/timbro";
 import { cn } from "@/lib/utils";
@@ -363,6 +364,10 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
           // Il database rifiuta le candidature agli annunci scaduti o chiusi
           // (migration 20261023120000): capita se scade mentre lo si guarda.
           toast.error('Questo annuncio non accetta più candidature', { duration: 1900 });
+        } else if (erroreBloccato(error)) {
+          // Un blocco fra le due persone (migration 20261204140000). Non si
+          // dice chi ha bloccato chi.
+          toast.error('Non puoi candidarti a questo annuncio', { duration: 1900 });
         } else {
           throw error;
         }
