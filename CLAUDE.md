@@ -4448,7 +4448,26 @@ codice vecchio la prova di Annunci fallisce).
   servita a niente. Come le linguette del profilo di Instagram.
 - Banco: `AggiornaDalVivo` montato in `Guida.tsx` e `apri_chat` finto (una
   chat per coppia), così «Accetta» si prova fino alla chat.
-- **Da decidere** (Tommaso): una notifica quando l'attività RISPONDE
-  (accettata o non scelta). Oggi non c'è: con l'app chiusa il worker lo
-  scopre solo aprendola. Serve una migration (trigger sul cambio di stato +
-  un tipo in `crea_notifica` + il link in `apriNotifica`).
+- **«Ha risposto alla tua candidatura»** (decisa da Tommaso il 5
+  dicembre). Migration `20261205120000_notifica_risposta.sql` (PGlite, 20
+  casi, due giri; le due funzioni confrontate con quelle eseguite da Lovable,
+  drizzle 0020 e 0008: nessuna riga tolta). `crea_notifica` identica + il
+  tipo 'risposta' (categoria candidature, app + push, niente email);
+  `notifiche_candidature` identica + accettata/non scelta → «<attività> ha
+  risposto alla tua candidatura», col titolo dell'annuncio. ⚠️ L'ESITO NON
+  C'È: lo tiene la lettera sigillata (§33). Una per risposta (chiave
+  candidatura + stato). Il tocco (`azione` 'mie_candidature') porta a
+  `/lista?vista=candidature`; icona la busta (`MailIcon`). Ordine
+  indifferente rispetto al codice.
+- **La linguetta di Lista sta nell'indirizzo** (`?vista=candidature`), come
+  la Bacheca di Messaggi. ⚠️ La barra in basso e lo swipe portavano al
+  percorso NUDO, cioè alla prima linguetta: lasciata la Bacheca, tornando su
+  Messaggi c'erano le Chat. Ora `lib/schede.ts` ricorda `vista` per scheda
+  (`ricordaVista` in Schede, `indirizzoScheda` nella barra e nello swipe;
+  solo `vista`, non `?chat=` e simili; si dimentica all'uscita).
+- **Toccare la scheda in cui si è già → in cima**, liscio (`tornaInCima`:
+  ogni area che scorre dentro `[data-scheda]`), come Instagram; senza
+  navigare. Dentro un annuncio di Annunci resta nell'annuncio.
+- Prove sul banco col tocco vero: 23 casi (`prova-risposta-barra.mjs`), più
+  i 29 di prima rilanciati. Sul banco Marco ha la notifica «ha risposto»
+  (`momento=scelto`).

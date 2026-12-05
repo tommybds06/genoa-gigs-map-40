@@ -20,7 +20,7 @@ interface Voce {
 }
 
 const VOCI_WORKER: Voce[] = [
-  { categoria: "candidature", titolo: "Candidature e selezioni", riga: "Quando un'attività ti sceglie, e com'è andato un lavoro", icona: GenericoIcon },
+  { categoria: "candidature", titolo: "Candidature e selezioni", riga: "Quando un'attività ti risponde o ti sceglie, e com'è andato un lavoro", icona: GenericoIcon },
   { categoria: "messaggi", titolo: "Messaggi", riga: "Quando qualcuno ti scrive in chat", icona: MessaggiIcon },
   { categoria: "vicini", titolo: "Lavori in evidenza vicino a te", riga: "Annunci del tuo ruolo entro 2 km, al massimo 2 al giorno", icona: MappaIcon },
   { categoria: "promemoria", titolo: "Promemoria dei lavori", riga: "La sera prima del primo giorno di lavoro", icona: CalendarioIcon },

@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUser } from "@/contexts/UserContext";
 import { SchedaContext } from "@/hooks/useScheda";
 import { cn } from "@/lib/utils";
-import { TAB_ROUTES } from "@/lib/schede";
+import { TAB_ROUTES, dimenticaViste, indirizzoScheda, ricordaVista } from "@/lib/schede";
 import Index from "@/pages/Index";
 import Lista from "@/pages/Lista";
 import Annunci from "@/pages/Annunci";
@@ -114,6 +114,13 @@ export function Schede() {
   if (suScheda) ultima.current = percorso;
   if (!user && !suScheda) ultima.current = null;
   const mostrata = suScheda ? percorso : ultima.current;
+
+  // La linguetta lasciata in ogni scheda (`?vista=`): la ritrovano la barra
+  // in basso e lo swipe (lib/schede.ts). Senza utente si dimentica.
+  useEffect(() => {
+    if (!user) dimenticaViste();
+    else if (suScheda) ricordaVista(percorso, location.search);
+  }, [user, suScheda, percorso, location.search]);
 
   // Le pagine montate: quelle viste, più le vicine preparate in anticipo.
   // Senza utente si azzera tutto (all'uscita le pagine non devono restare).
@@ -257,7 +264,7 @@ export function Schede() {
       animazioni[0]?.finished.then(() => finisci === chiudi && chiudi(), () => {});
       // L'indirizzo cambia SUBITO, al rilascio: la barra in basso risponde
       // senza aspettare, e il lavoro di React non tocca l'animazione.
-      if (avanti && gesto.vicina) ora.current.navigate(gesto.vicina);
+      if (avanti && gesto.vicina) ora.current.navigate(indirizzoScheda(gesto.vicina));
     };
 
     el.addEventListener("touchstart", giu, { passive: true });
@@ -310,7 +317,7 @@ export function Schede() {
   return (
     <div ref={contenitore} className="absolute inset-0 overflow-hidden">
       {ordine.map((p) => (
-        <div key={p} ref={rifPosto(p)} className={cn("absolute inset-0", p !== mostrata && "invisible scheda-nascosta")}>
+        <div key={p} ref={rifPosto(p)} data-scheda={p} className={cn("absolute inset-0", p !== mostrata && "invisible scheda-nascosta")}>
           {montata(p) && <Pannello percorso={p} attiva={p === percorso} visibile={p === mostrata} />}
         </div>
       ))}

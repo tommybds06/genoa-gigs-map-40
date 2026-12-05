@@ -3,8 +3,9 @@ import {
   MappaVuotaIcon, ListaVuotaIcon, AnnunciVuotaIcon, MessaggiVuotaIcon, ProfiloVuotaIcon,
 } from "@/components/icons/uiIcons";
 import { useEffect, useRef } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { posa } from "@/lib/aScatti";
+import { indirizzoScheda, tornaInCima } from "@/lib/schede";
 import { useUser } from "@/contexts/UserContext";
 
 interface NavItem {
@@ -17,6 +18,7 @@ interface NavItem {
 
 export function BottomNav() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { isEmployer, loading, hasLoaded } = useUser();
   // L'ICONA SCELTA FA UNA POSA a scatti (19 novembre): si gonfia, rimbalza e
   // si assesta. Prima sfumava e si ingrandiva liscia in 300 ms: la carta va a
@@ -59,6 +61,15 @@ export function BottomNav() {
               key={item.path}
               to={item.path}
               aria-label={item.label}
+              /* Il tocco (5 dicembre): verso un'altra scheda, con la linguetta
+                 lasciata là (`?vista=`); sulla scheda in cui si è già, in
+                 cima come Instagram (lib/schede.ts). Cmd/Ctrl-clic: il link. */
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                if (isActive) tornaInCima(item.path);
+                else navigate(indirizzoScheda(item.path));
+              }}
               className="flex items-center justify-center px-6 py-3 touch-feedback"
             >
               {/* Il colore sta sulla SINGOLA voce, non su tutte.

@@ -43,7 +43,10 @@ export type TipoNotifica =
   | "segnalazione"
   | "segnalazione_esito"
   | "in_revisione"
-  | "contenuto_tolto";
+  | "contenuto_tolto"
+  /** L'attività ha risposto a una candidatura (5 dicembre): l'esito no, lo
+      dice la lettera da aprire in Lista › Candidature. */
+  | "risposta";
 
 export const CAMPI_NOTIFICA =
   "id, tipo, categoria, titolo, testo, azione, riferimento, conteggio, creata_il, aggiornata_il, mostra_dal, letta_il";

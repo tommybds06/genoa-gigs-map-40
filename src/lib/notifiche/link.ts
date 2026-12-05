@@ -19,6 +19,8 @@ import type { Notifica } from "./notifiche";
  *   profilo     → il proprio profilo
  *   verifica    → Modifica profilo (la partita IVA)
  *   moderazione → la pagina dei moderatori (segnalazioni, 30 novembre)
+ *   mie_candidature → Lista › Candidature, dove aspetta la lettera
+ *                 dell'attività che ha risposto (5 dicembre)
  */
 export async function apriNotifica(n: Pick<Notifica, "azione" | "riferimento">, navigate: NavigateFunction) {
   const rif = n.riferimento;
@@ -36,6 +38,8 @@ export async function apriNotifica(n: Pick<Notifica, "azione" | "riferimento">, 
       return navigate("/settings/edit-profile");
     case "moderazione":
       return navigate("/moderazione");
+    case "mie_candidature":
+      return navigate("/lista?vista=candidature");
     case "annuncio": {
       if (!rif) return navigate("/");
       const { data } = await supabase

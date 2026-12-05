@@ -5,7 +5,7 @@ import { useMemoriaScorrimento } from "@/hooks/useMemoriaScorrimento";
 import { useAuth } from "@/hooks/useAuth";
 import { useUser } from "@/contexts/UserContext";
 import { useAppTheme } from "@/hooks/useAppTheme";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { JobDetailsSheet } from "@/components/map/JobDetailsSheet";
 import { getJobIconFromTags } from "@/lib/jobIcons";
 import { useOpenJobs, useEmployerJobs, Job } from "@/hooks/useJobs";
@@ -39,7 +39,13 @@ const Lista = () => {
   const navigate = useNavigate();
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("explore");
+  /* La linguetta sta nell'indirizzo (`?vista=candidature`, 5 dicembre), come
+     la Bacheca in Messaggi: la notifica «ha risposto» porta qui, e la barra in
+     basso ritrova la linguetta lasciata (lib/schede.ts). */
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get("vista") === "candidature" ? "applications" : "explore";
+  const setActiveTab = (v: string) =>
+    setSearchParams(v === "applications" ? { vista: "candidature" } : {}, { replace: true });
   // Esplora e Candidature ricordano ognuna la sua posizione (5 dicembre).
   const rifScorrimento = useMemoriaScorrimento(activeTab);
 
@@ -50,7 +56,7 @@ const Lista = () => {
     if (returnJob) {
       setSelectedJob(returnJob);
       setIsDetailsOpen(true);
-      navigate(location.pathname, { replace: true, state: null });
+      navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.key]);
