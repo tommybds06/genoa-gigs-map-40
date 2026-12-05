@@ -1,6 +1,7 @@
 import { Header } from "@/components/layout/Header";
 import { XIcon, DocumentoIcon, AnnunciIcon, CuoreIcon } from "@/components/icons/uiIcons";
 import { useState, useEffect, useMemo, useRef } from "react";
+import { useMemoriaScorrimento } from "@/hooks/useMemoriaScorrimento";
 import { useAuth } from "@/hooks/useAuth";
 import { useUser } from "@/contexts/UserContext";
 import { useAppTheme } from "@/hooks/useAppTheme";
@@ -39,6 +40,8 @@ const Lista = () => {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("explore");
+  // Esplora e Candidature ricordano ognuna la sua posizione (5 dicembre).
+  const rifScorrimento = useMemoriaScorrimento(activeTab);
 
   // Ritorno dal profilo di chi ha pubblicato: si riapre la scheda. A ogni
   // arrivo, non al montaggio: la pagina resta montata (layout/Schede.tsx).
@@ -79,7 +82,7 @@ const Lista = () => {
       <div className="flex flex-col h-full bg-background">
         <Header title="Lista" titleColor="text-primary" />
 
-        <main className="flex-1 px-4 pb-4 overflow-y-auto">
+        <main ref={rifScorrimento} className="flex-1 px-4 pb-4 overflow-y-auto">
           {/* Tabs for Workers only */}
           {!isEmployer ? (
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -99,20 +102,26 @@ const Lista = () => {
 
                   La sagoma sta sulla PISTA e non sulla linguetta: mascherare
                   entrambe farebbe tagliare la seconda dalla prima agli estremi. */}
-              <TabsList className="w-full h-12 p-1 mb-4 bg-muted sagoma-quartiere rounded-[19px]">
-                <TabsTrigger
-                  value="explore"
-                  className="linguetta flex-1 h-full rounded-[15px] font-[Shinjo,Outfit,sans-serif] [font-synthesis:none] tracking-[-0.04em] text-[15px] text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm transition-all duration-200"
-                >
-                  Esplora
-                </TabsTrigger>
-                <TabsTrigger
-                  value="applications"
-                  className="linguetta flex-1 h-full rounded-[15px] font-[Shinjo,Outfit,sans-serif] [font-synthesis:none] tracking-[-0.04em] text-[15px] text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm transition-all duration-200"
-                >
-                  Candidature
-                </TabsTrigger>
-              </TabsList>
+              {/* Le linguette restano IN ALTO mentre la lista scorre (5 dicembre):
+                  dentro l'area che scorre sparivano, e per cambiare linguetta si
+                  doveva prima risalire — la posizione di ognuna non sarebbe servita
+                  (`useMemoriaScorrimento`). Il fondo copre ciò che ci passa sotto. */}
+              <div className="sticky top-0 z-20 -mx-4 bg-background px-4 pb-4">
+                <TabsList className="w-full h-12 p-1 bg-muted sagoma-quartiere rounded-[19px]">
+                  <TabsTrigger
+                    value="explore"
+                    className="linguetta flex-1 h-full rounded-[15px] font-[Shinjo,Outfit,sans-serif] [font-synthesis:none] tracking-[-0.04em] text-[15px] text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm transition-all duration-200"
+                  >
+                    Esplora
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="applications"
+                    className="linguetta flex-1 h-full rounded-[15px] font-[Shinjo,Outfit,sans-serif] [font-synthesis:none] tracking-[-0.04em] text-[15px] text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm transition-all duration-200"
+                  >
+                    Candidature
+                  </TabsTrigger>
+                </TabsList>
+              </div>
 
               <TabsContent value="explore" className="mt-0 focus-visible:outline-none">
                 <h2 className="titolo-sezione mb-3">

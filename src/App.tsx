@@ -15,6 +15,7 @@ import { MainLayout } from "@/components/layout/MainLayout";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { SplashScreen } from "@/components/layout/SplashScreen";
 import { GestoreNotifiche } from "@/components/notifiche/GestoreNotifiche";
+import { AggiornaDalVivo } from "@/components/notifiche/AggiornaDalVivo";
 import { ChiediPermesso } from "@/components/notifiche/ChiediPermesso";
 import { BannerIphone } from "@/components/notifiche/BannerIphone";
 import { CancelloDocumenti } from "@/components/legale/CancelloDocumenti";
@@ -192,6 +193,8 @@ const App = () => (
                {/* Le notifiche (§28): dentro il router, perché portano a
                    una schermata. */}
                <GestoreNotifiche />
+               {/* Le candidature dal vivo (5 dicembre). */}
+               <AggiornaDalVivo />
                <ChiediPermesso />
                <BannerIphone />
                {/* Termini da accettare e avvisi dei documenti (3 dicembre):

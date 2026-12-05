@@ -3,6 +3,7 @@ import { SchedaSegnala } from "@/components/segnala/SchedaSegnala";
 import { FinestraBlocca, type PersonaDaBloccare } from "@/components/blocchi/FinestraBlocca";
 import { erroreBloccato, rileggiStatoBlocco, sbloccaEDillo, useMieiBlocchi, useStatoBlocco } from "@/hooks/useBlocchi";
 import { Fragment, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useMemoriaScorrimento } from "@/hooks/useMemoriaScorrimento";
 import { Header } from "@/components/layout/Header";
 import { impostaChatAperta, segnaLetteDellaChat } from "@/lib/notifiche/notifiche";
 import { InvioIcon, ImmaginiIcon, MessaggiIcon, DocumentoIcon, XIcon } from "@/components/icons/uiIcons";
@@ -184,6 +185,8 @@ const Messaggi = () => {
      nell'URL (`?vista=`) e non in uno state: aprendo un profilo dal cartellino
      si esce dalla pagina, e al ritorno si deve ritrovare la bacheca. */
   const vista = searchParams.get('vista') === 'bacheca' ? 'bacheca' : 'chat';
+  // Chat e Bacheca ricordano ognuna la sua posizione (5 dicembre).
+  const rifScorrimento = useMemoriaScorrimento(vista);
   const cambiaVista = (v: string) =>
     setSearchParams(v === 'bacheca' ? { vista: 'bacheca' } : {}, { replace: true });
   const { data: cartellini = [] } = useCartellini(isEmployer ? user?.id : undefined);
@@ -792,7 +795,7 @@ const Messaggi = () => {
      In tutti e due i casi il database rifiuta i messaggi e «Assumi»: al
      posto del campo, una riga. A chi è bloccato non si dice chi ha bloccato
      chi, solo che lì non si scrive più. */
-  const { data: statoBlocco = null } = useStatoBlocco(altroId);
+  const { data: statoBlocco = null } = useStatoBlocco(altroId, { dalVivo: visibile });
   const [sbloccando, setSbloccando] = useState(false);
 
   /* Il profilo dell'altra persona, aperto dalla chat: prima si segna la chat
@@ -1449,27 +1452,33 @@ const Messaggi = () => {
              parte subito sotto, come in Lista. */}
          <Header />
 
-         <main className="flex-1 px-4 pb-4 overflow-y-auto">
+         <main ref={rifScorrimento} className="flex-1 px-4 pb-4 overflow-y-auto">
            <Tabs value={vista} onValueChange={cambiaVista} className="w-full">
                {/* Stesse schede di Lista («Esplora | Candidature»): chi le ha
                    usate là sa già come funzionano. */}
-               <TabsList className="w-full h-12 p-1 mb-4 bg-muted sagoma-quartiere rounded-[19px]">
-                 <TabsTrigger
-                   value="chat"
-                   className="linguetta flex-1 h-full rounded-[15px] font-[Shinjo,Outfit,sans-serif] [font-synthesis:none] tracking-[-0.04em] text-[15px] text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm transition-all duration-200"
-                 >
-                   Chat
-                 </TabsTrigger>
-                 <TabsTrigger
-                   value="bacheca"
-                   className="linguetta flex-1 h-full rounded-[15px] font-[Shinjo,Outfit,sans-serif] [font-synthesis:none] tracking-[-0.04em] text-[15px] text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm transition-all duration-200"
-                 >
-                   Bacheca
-                   {daFare > 0 && (
-                     <span className="ml-1.5 h-2 w-2 rounded-full bg-danger" aria-label={`${daFare} da ${isEmployer ? 'decidere' : 'recensire'}`} />
-                   )}
-                 </TabsTrigger>
-               </TabsList>
+               {/* Le linguette restano IN ALTO mentre la lista scorre (5 dicembre):
+                   dentro l'area che scorre sparivano, e per cambiare linguetta si
+                   doveva prima risalire — la posizione di ognuna non sarebbe servita
+                   (`useMemoriaScorrimento`). Il fondo copre ciò che ci passa sotto. */}
+               <div className="sticky top-0 z-20 -mx-4 bg-background px-4 pb-4">
+                 <TabsList className="w-full h-12 p-1 bg-muted sagoma-quartiere rounded-[19px]">
+                   <TabsTrigger
+                     value="chat"
+                     className="linguetta flex-1 h-full rounded-[15px] font-[Shinjo,Outfit,sans-serif] [font-synthesis:none] tracking-[-0.04em] text-[15px] text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm transition-all duration-200"
+                   >
+                     Chat
+                   </TabsTrigger>
+                   <TabsTrigger
+                     value="bacheca"
+                     className="linguetta flex-1 h-full rounded-[15px] font-[Shinjo,Outfit,sans-serif] [font-synthesis:none] tracking-[-0.04em] text-[15px] text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm transition-all duration-200"
+                   >
+                     Bacheca
+                     {daFare > 0 && (
+                       <span className="ml-1.5 h-2 w-2 rounded-full bg-danger" aria-label={`${daFare} da ${isEmployer ? 'decidere' : 'recensire'}`} />
+                     )}
+                   </TabsTrigger>
+                 </TabsList>
+               </div>
                <TabsContent value="chat" className="mt-0 focus-visible:outline-none">
                  {listaChat}
                </TabsContent>

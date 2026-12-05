@@ -75,12 +75,18 @@ export type StatoBlocco = "io" | "altro" | null;
  * c'è anche l'altro verso), 'altro' = mi ha bloccato lei. Se la funzione non
  * c'è ancora o la rete cade: nessun blocco, come prima.
  */
-export function useStatoBlocco(altroId: string | null | undefined) {
+export function useStatoBlocco(altroId: string | null | undefined, opzioni?: { dalVivo?: boolean }) {
   const { user } = useAuth();
   return useQuery({
     queryKey: [CHIAVE_STATO, user?.id, altroId],
     enabled: !!user && !!altroId && altroId !== user.id,
-    staleTime: 60_000,
+    /* Si rilegge a ogni apertura (5 dicembre: Tommaso ha bloccato da un
+       telefono e sull'altro la chat aperta mostrava ancora il campo). Chi è
+       bloccato non può leggere la riga del blocco, quindi il tempo reale
+       non glielo porta: con la chat aperta (`dalVivo`) si chiede ogni 20 s,
+       una funzione leggera. Se scrive prima, il rifiuto rilegge lo stesso. */
+    staleTime: 0,
+    refetchInterval: opzioni?.dalVivo ? 20_000 : false,
     queryFn: async (): Promise<StatoBlocco> => {
       // ⚠️ Sempre `supabase.rpc(...)` sul client, mai staccato (§2, lezione 13).
       const { data, error } = await supabase.rpc("stato_blocco", { p_altro: altroId! });

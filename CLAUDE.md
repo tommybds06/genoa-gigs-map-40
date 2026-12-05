@@ -4406,3 +4406,49 @@ si perdono»).
   righe tolte, sciolti gli `<ins>`): il confronto mostra solo l'ultimo
   passo. Se un giorno i messaggi di chi è bloccato si salvassero senza
   arrivare (come WhatsApp), l'art. 6 va riscritto.
+
+---
+
+# 39. Dal vivo e la memoria dello scorrimento — 5 dicembre 2026
+
+Tommaso, provando il giro intero con due telefoni (candidatura → accetta →
+assumi → blocca). Quattro difetti, tutti riprodotti sul banco col tocco vero
+prima di correggerli (`prova-dal-vivo.mjs` nella sessione, 29 casi; col
+codice vecchio la prova di Annunci fallisce).
+
+- **Il worker accettato con l'app aperta non vedeva niente** finché non la
+  chiudeva. Le pagine della barra restano montate (§25) e l'app non rilegge
+  al ritorno in primo piano (`refetchOnWindowFocus: false`); in più
+  sull'accettazione NON parte nessuna notifica (solo «ti ha scelto», cioè
+  l'assunzione). Ora `notifiche/AggiornaDalVivo` (montato in App accanto a
+  `GestoreNotifiche`): tempo reale su `applications` (le RLS valgono anche
+  lì) → rilegge candidature, annunci dell'attività, chat, candidati della
+  bacheca; al ritorno in primo piano rilegge le candidature e le letture
+  scadute.
+- **L'attività, tornando dalla chat, vedeva la candidatura ancora da
+  accettare**: i candidati di un annuncio erano uno stato locale letto
+  all'apertura. Ora in react-query (`['applications','annuncio',id]`), e
+  Accetta/Rifiuta scrivono subito lo stato nella cache.
+- **Il blocco non arrivava dall'altra parte**: chi è bloccato non può leggere
+  la riga di `blocchi`, quindi il tempo reale non gliela porta. `stato_blocco`
+  ora si rilegge a ogni apertura della chat (`staleTime: 0`) e ogni 20 s a
+  chat aperta (`useStatoBlocco(id, { dalVivo })`); resta il rifiuto del
+  database al primo messaggio, che rilegge lo stato.
+- **La memoria dello scorrimento** (`hooks/useMemoriaScorrimento`): fra le
+  schede della barra c'era già (pagine montate). Mancava DENTRO le pagine:
+  Esplora | Candidature, Chat | Bacheca, elenco ↔ annuncio in Annunci. Il
+  gancio dà un ref per l'area che scorre e ricorda una posizione per chiave.
+  ⚠️ `TabsContent` di Radix monta il contenuto in un SECONDO giro: rimessa
+  subito, la posizione veniva tagliata a 0 (misurato 329 → 0). Ora la si
+  rimette appena l'area è lunga abbastanza (fotogramma per fotogramma, max
+  20), senza registrare le posizioni tagliate; il dito che tocca vince.
+- ⚠️ **Le linguette ora sono FISSE in alto** (Lista e Messaggi, `sticky` con
+  il fondo della pagina): stavano dentro l'area che scorre, e chi era sceso
+  doveva risalire in cima per cambiare linguetta — la memoria non sarebbe
+  servita a niente. Come le linguette del profilo di Instagram.
+- Banco: `AggiornaDalVivo` montato in `Guida.tsx` e `apri_chat` finto (una
+  chat per coppia), così «Accetta» si prova fino alla chat.
+- **Da decidere** (Tommaso): una notifica quando l'attività RISPONDE
+  (accettata o non scelta). Oggi non c'è: con l'app chiusa il worker lo
+  scopre solo aprendola. Serve una migration (trigger sul cambio di stato +
+  un tipo in `crea_notifica` + il link in `apriNotifica`).

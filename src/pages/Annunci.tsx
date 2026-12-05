@@ -1,6 +1,7 @@
 import { FreccettaIcon } from "@/components/icons/uiIcons";
 import { SpuntaIcon } from "@/components/icons/uiIcons";
 import { useEffect, useRef, useState } from 'react';
+import { useMemoriaScorrimento } from '@/hooks/useMemoriaScorrimento';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Header } from '@/components/layout/Header';
 import { useAuth } from '@/hooks/useAuth';
@@ -120,8 +121,9 @@ const Annunci = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [selectedJob, setSelectedJob] = useState<Annuncio | null>(null);
-  const [applications, setApplications] = useState<Application[]>([]);
-  const [loadingApplications, setLoadingApplications] = useState(false);
+  /* La lista ritrova la sua posizione tornando da un annuncio (5 dicembre);
+     un annuncio si apre dall'alto. */
+  const rifScorrimento = useMemoriaScorrimento(selectedJob ? `annuncio:${selectedJob.id}` : 'lista');
   const [processingAppId, setProcessingAppId] = useState<string | null>(null);
   const [passatiVisibili, setPassatiVisibili] = useState(PASSATI_ALLA_VOLTA);
 
@@ -186,13 +188,21 @@ const Annunci = () => {
    *  appena eliminato era ancora lì (Tommaso, 29 novembre). */
   const fetchJobs = () => queryClient.invalidateQueries({ queryKey: ['jobs'] });
 
-  const fetchApplications = async (jobId: string) => {
-    setLoadingApplications(true);
-    try {
+  /* I candidati dell'annuncio aperto, in react-query (5 dicembre). Erano uno
+     stato locale letto all'apertura: «Accetta» portava in chat senza
+     aggiornarlo, e tornando la candidatura era ancora da accettare
+     (Tommaso). Ora la chiave sta sotto `['applications']`: la rileggono
+     Accetta e Rifiuta, il tempo reale (`AggiornaDalVivo`) e il ritorno alla
+     pagina. */
+  const chiaveCandidati = ['applications', 'annuncio', selectedJob?.id] as const;
+  const { data: applications = [], isLoading: loadingApplications } = useQuery({
+    queryKey: chiaveCandidati,
+    enabled: !!selectedJob,
+    queryFn: async (): Promise<Application[]> => {
       const { data, error } = await supabase
         .from('applications')
         .select('id, created_at, status, applicant_id, job_id')
-        .eq('job_id', jobId)
+        .eq('job_id', selectedJob!.id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -204,34 +214,30 @@ const Annunci = () => {
         : { data: [] };
       const perId = new Map((profili || []).map((p) => [p.id, p]));
 
-      setApplications(
-        (data || []).map((app) => {
-          const p = perId.get(app.applicant_id);
-          return {
-            id: app.id,
-            created_at: app.created_at,
-            status: app.status,
-            job_id: app.job_id,
-            applicant: {
-              id: app.applicant_id,
-              full_name: p?.full_name || null,
-              // La prima foto come avatar, se c'è.
-              avatar_url: (p?.photos && p.photos.length > 0 ? p.photos[0] : p?.avatar_url) || null,
-              bio: p?.bio || null,
-            },
-          };
-        })
-      );
-    } catch (error) {
-      console.error('Error fetching applications:', error);
-    } finally {
-      setLoadingApplications(false);
-    }
-  };
+      return (data || []).map((app) => {
+        const p = perId.get(app.applicant_id);
+        return {
+          id: app.id,
+          created_at: app.created_at,
+          status: app.status,
+          job_id: app.job_id,
+          applicant: {
+            id: app.applicant_id,
+            full_name: p?.full_name || null,
+            // La prima foto come avatar, se c'è.
+            avatar_url: (p?.photos && p.photos.length > 0 ? p.photos[0] : p?.avatar_url) || null,
+            bio: p?.bio || null,
+          },
+        };
+      });
+    },
+  });
+  /** Lo stato nuovo SUBITO, prima della risposta del tempo reale. */
+  const segnaStato = (appId: string, status: string) =>
+    queryClient.setQueryData<Application[]>(chiaveCandidati, (v) => v?.map((a) => (a.id === appId ? { ...a, status } : a)));
 
   const handleJobClick = (job: Annuncio) => {
     setSelectedJob(job);
-    fetchApplications(job.id);
   };
 
   /* «?annuncio=<id>»: da una notifica (nuove candidature, in scadenza,
@@ -251,13 +257,11 @@ const Annunci = () => {
     const job = id ? jobs.find((j) => j.id === id) : undefined;
     if (!job) return;
     daAprire.current = null;
-    handleJobClick(job);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    setSelectedJob(job);
   }, [jobs, location.key]);
 
   const handleBack = () => {
     setSelectedJob(null);
-    setApplications([]);
   };
 
   const handleReject = async (app: Application) => {
@@ -270,9 +274,7 @@ const Annunci = () => {
 
       if (error) throw error;
 
-      setApplications(prev =>
-        prev.map(a => a.id === app.id ? { ...a, status: 'rejected' } : a)
-      );
+      segnaStato(app.id, 'rejected');
       await queryClient.invalidateQueries({ queryKey: ['applications'] });
       fetchJobs();
       toast.success('Candidatura rifiutata', { duration: 1500 });
@@ -296,6 +298,8 @@ const Annunci = () => {
         .eq('id', app.id);
 
       if (updateError) throw updateError;
+      // Tornando dalla chat la candidatura dice già «Accettato».
+      segnaStato(app.id, 'accepted');
 
       // 2. La chat della COPPIA (una sola per attività e studente, 15
       //    novembre): se esiste già, passa a questo lavoro con un timbro
@@ -349,7 +353,7 @@ const Annunci = () => {
       <div className="flex flex-col h-full bg-background">
         <Header />
 
-        <main className="flex-1 px-4 pb-4 overflow-y-auto">
+        <main ref={rifScorrimento} className="flex-1 px-4 pb-4 overflow-y-auto">
           <div className="flex items-start gap-3 mb-3">
             <TesseraIndietro onClick={handleBack} />
             <div className="min-w-0 flex-1 pt-1">
@@ -489,7 +493,7 @@ const Annunci = () => {
       <div className="flex flex-col h-full bg-background">
         <Header />
 
-        <main className="flex-1 px-4 pb-6 overflow-y-auto">
+        <main ref={rifScorrimento} className="flex-1 px-4 pb-6 overflow-y-auto">
           <h2 className="titolo-sezione mb-3">I tuoi annunci</h2>
 
           {/* L'azione principale della pagina: grande, a tutta larghezza. */}
