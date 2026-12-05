@@ -4396,5 +4396,13 @@ si perdono»).
   Marea–Marco), `stato_blocco` finto, i messaggi fra bloccati rifiutati come
   dal database. Prove col tocco: 32 casi; tolte le due correzioni della
   chat, 3 falliscono.
-- ⚠️ Nell'informativa i blocchi non ci sono ancora (dato nuovo: chi hai
-  bloccato e quando): da aggiungere nella prossima versione.
+- **Informativa 0.9.2, in vigore dal 5 dicembre** (decisa da Tommaso:
+  subito, non insieme alle modifiche dei legali): i blocchi negli artt. 2
+  (dati), 3 (finalità, con le segnalazioni: legittimo interesse), 4 (mai
+  visibili agli altri), 6 (cosa fa un blocco) e 11 (fino allo sblocco o
+  all'eliminazione di uno dei due account). PDF finale e con le modifiche
+  rispetto alla 0.9.1. ⚠️ Prima di aggiungere i segni della 0.9.2, quelli
+  della 0.9.1 in `privacy.html` sono stati ACCETTATI (via i `<del>` e le
+  righe tolte, sciolti gli `<ins>`): il confronto mostra solo l'ultimo
+  passo. Se un giorno i messaggi di chi è bloccato si salvassero senza
+  arrivare (come WhatsApp), l'art. 6 va riscritto.

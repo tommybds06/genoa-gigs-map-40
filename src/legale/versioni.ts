@@ -71,6 +71,15 @@ export const VERSIONI_LEGALI: Record<DocumentoLegale, VersioneLegale[]> = {
       ],
       carica: () => import("./privacy-0.9.1.json").then(json),
     },
+    {
+      versione: "0.9.2",
+      inVigoreDal: "2026-12-05",
+      novita: [
+        "Si può bloccare un account: conserviamo chi hai bloccato e da quando, fino allo sblocco o all'eliminazione di uno dei due account.",
+        "Chi è bloccato non riceve avvisi: in chat legge solo che non può più scrivere.",
+      ],
+      carica: () => import("./privacy-0.9.2.json").then(json),
+    },
   ],
 };
 
