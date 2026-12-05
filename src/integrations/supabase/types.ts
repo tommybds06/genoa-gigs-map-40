@@ -112,6 +112,43 @@ export type Database = {
           },
         ]
       }
+      blocchi: {
+        Row: {
+          bloccato: string
+          chi_blocca: string
+          creato_il: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bloccato: string
+          chi_blocca: string
+          creato_il?: string
+          id?: string
+        }
+        Update: {
+          bloccato?: string
+          chi_blocca?: string
+          creato_il?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blocchi_bloccato_fkey"
+            columns: ["bloccato"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "blocchi_chi_blocca_fkey"
+            columns: ["chi_blocca"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cartellini: {
         Row: {
           application_id: string
@@ -1132,7 +1169,9 @@ export type Database = {
       }
     }
     Functions: {
+      annuncio_bloccato: { Args: { p_job: string }; Returns: boolean }
       apri_chat: { Args: { p_candidatura: string }; Returns: string }
+      blocco_con: { Args: { p_altro: string }; Returns: boolean }
       cambia_lavoro_chat: {
         Args: { p_chat: string; p_job: string }
         Returns: undefined
@@ -1220,6 +1259,7 @@ export type Database = {
         Returns: undefined
       }
       sono_moderatore: { Args: Record<PropertyKey, never>; Returns: boolean }
+      stato_blocco: { Args: { p_altro: string }; Returns: string }
       testo_paga: {
         Args: { p_importo: number; p_lorda: boolean; p_tipo: string }
         Returns: string
