@@ -59,6 +59,9 @@ ALTER TABLE public.blocchi ENABLE ROW LEVEL SECURITY;
 -- Supabase dà tutto alle tabelle nuove: si toglie, poi si ridà il giusto.
 REVOKE ALL ON public.blocchi FROM anon, authenticated;
 GRANT SELECT, INSERT, DELETE ON public.blocchi TO authenticated;
+-- Il servizio interno (funzioni del server), come per le altre tabelle:
+-- mancava, l'ha notato Lovable.
+GRANT ALL ON public.blocchi TO service_role;
 
 DROP POLICY IF EXISTS "Leggo i blocchi che ho fatto" ON public.blocchi;
 CREATE POLICY "Leggo i blocchi che ho fatto"
