@@ -23,9 +23,10 @@ import { CHIAVE_CANDIDATI } from "@/hooks/useCartellini";
  *   (Lista, lettere, bacheca del worker, candidati di un annuncio), gli
  *   annunci dell'attività (i conteggi), la lista delle chat (lo stato), chi
  *   si può appendere alla bacheca.
- * - AL RITORNO IN PRIMO PIANO: si rileggono le letture scadute delle pagine
- *   in vista, come al cambio di scheda. Col telefono in tasca il tempo reale
- *   può essersi interrotto senza dirlo.
+ * - AL RITORNO IN PRIMO PIANO: si rileggono le candidature, i messaggi, la
+ *   lista delle chat e le letture scadute delle pagine in vista, come al
+ *   cambio di scheda. Col telefono in tasca il tempo reale può essersi
+ *   interrotto senza dirlo.
  */
 export function AggiornaDalVivo() {
   const { user } = useAuth();
@@ -53,6 +54,11 @@ export function AggiornaDalVivo() {
     const torna = () => {
       if (document.visibilityState !== "visible") return;
       qc.invalidateQueries({ queryKey: ["applications"] });
+      // I messaggi (la chat aperta si rilegge, le altre alla prossima
+      // apertura) e la lista delle chat: un timbro arrivato col telefono in
+      // tasca non è passato dal tempo reale.
+      qc.invalidateQueries({ queryKey: ["messaggi"] });
+      qc.invalidateQueries({ queryKey: ["chats"] });
       qc.refetchQueries({ type: "active", stale: true });
     };
     document.addEventListener("visibilitychange", torna);

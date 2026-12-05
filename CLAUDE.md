@@ -4471,3 +4471,33 @@ codice vecchio la prova di Annunci fallisce).
 - Prove sul banco col tocco vero: 23 casi (`prova-risposta-barra.mjs`), più
   i 29 di prima rilanciati. Sul banco Marco ha la notifica «ha risposto»
   (`momento=scelto`).
+- **L'ASSUNZIONE vista dal worker** (Tommaso, sempre coi due telefoni): la
+  lista diceva «Complimenti! Hai ottenuto questo lavoro», ma entrando nella
+  chat il timbro non c'era; e la bacheca non diceva «Assunto».
+  - ⚠️ **`refetchOnMount: "always"` vale solo quando l'osservatore NASCE.**
+    `useMessaggi` nasce una volta (Messaggi resta montata) e aprendo una chat
+    cambia solo la CHIAVE: react-query rilegge solo se i dati sono vecchi per
+    lo `staleTime` (60 s di serie, `shouldFetchOptionally` in
+    `queryObserver.js`). Una chat vista meno di un minuto prima si riapriva
+    com'era. Ora `staleTime` 2 s sui messaggi (il precaricamento al tocco
+    della riga legge sempre, `staleTime: 0`). Vale per ogni query di una
+    pagina della barra che cambia chiave invece di montarsi.
+  - Il canale di tutti i messaggi (quello della lista) mette il messaggio
+    anche nella memoria della SUA chat, se c'è, e la segna vecchia: riaprendo
+    è lì al primo fotogramma.
+  - La striscia della chat aperta segue la candidatura dal vivo (tempo reale
+    su `applications`, filtro `job_id`) e si rilegge tornando in primo piano;
+    prima si leggeva solo aprendo la chat.
+  - Tornando in primo piano `AggiornaDalVivo` rilegge anche messaggi e lista
+    delle chat.
+  - La bacheca era già a posto col codice non ancora pubblicato
+    (`AggiornaDalVivo`): nel telefono di Tommaso c'era la versione di prima.
+  - **Il banco ha il TEMPO REALE FINTO**: `supabase.channel` sostituito
+    nell'effetto della rete finta (e rimesso nel cleanup); la prova spedisce
+    un evento con `window.__tempoReale(tabella, evento, riga)` (filtro
+    `colonna=eq.valore` compreso), dopo aver cambiato `window.__db`.
+  - Prova `prova-assunzione.mjs`: 17 casi (chat vista e riaperta, chat aperta
+    durante l'assunzione, telefono in tasca senza eventi); col codice di
+    prima 4 falliscono. ⚠️ Il testo del timbro è anche nell'anteprima della
+    lista SOTTO la chat: le ricerche vanno fatte nel pannello della chat, se
+    no la prova passa per sbaglio (successo).

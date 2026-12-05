@@ -63,7 +63,7 @@ import type { Job } from "@/hooks/useJobs";
 import { GenericoIcon } from "@/components/icons/roleIcons";
 import { OrologioIcon, InfoIcon } from "@/components/icons/uiIcons";
 import { useAttachmentUrl } from "@/hooks/useAttachmentUrl";
-import { useMessaggi, inserisciMessaggio, aggiornaMessaggio, type Messaggio, precaricaMessaggi } from "@/hooks/useMessaggi";
+import { useMessaggi, inserisciMessaggio, aggiornaMessaggio, type Messaggio, precaricaMessaggi, chiaveMessaggi } from "@/hooks/useMessaggi";
 import { CartaCard } from "@/components/ui/CartaCard";
 import { Ventose } from "@/components/ui/Ventose";
 
@@ -292,13 +292,25 @@ const Messaggi = () => {
           schema: 'public',
           table: 'messages',
         },
-        () => {
+        (payload) => {
           // La lista va aggiornata SEMPRE, a ogni messaggio: cambiano ordine,
           // anteprima e contatore. Prima questa riga stava dentro l'if qui
           // sotto, quindi non scattava per i messaggi scritti da me ne' per
           // quelli ricevuti mentre ero dentro quella chat — e la lista si
           // riordinava solo al refresh della pagina.
           queryClient.invalidateQueries({ queryKey: ['chats'] });
+
+          /* E nei messaggi della SUA chat, anche se è chiusa (5 dicembre):
+             riaprendola c'è al primo fotogramma (il timbro dell'assunzione
+             che la lista annunciava). Solo se quella chat è già in memoria:
+             se no la si legge intera all'apertura. Segnata «vecchia» senza
+             rileggerla: la rilegge chi la apre. Per la chat aperta lo fa
+             anche il suo canale qui sotto: stesso id, nessun doppione. */
+          const m = payload.new as Messaggio;
+          if (m?.chat_id && queryClient.getQueryData(chiaveMessaggi(m.chat_id))) {
+            inserisciMessaggio(queryClient, m.chat_id, { ...m, stato: undefined });
+            queryClient.invalidateQueries({ queryKey: chiaveMessaggi(m.chat_id), refetchType: 'none' });
+          }
 
           // L'avviso di un messaggio nuovo non sta più qui: è una notifica
           // (GestoreNotifiche, §28), con raggruppamento e tocco che porta alla chat.
@@ -353,12 +365,32 @@ const Messaggi = () => {
             aggiornaMessaggio(queryClient, chatId, payload.new.id as string, payload.new as Partial<Messaggio>);
           }
         }
-      )
-      .subscribe();
+      );
+    /* LO STATO DELLA STRISCIA DAL VIVO (5 dicembre): assunto, concluso.
+       Prima si leggeva solo aprendo la chat, e chi era dentro quando
+       l'attività assumeva vedeva arrivare il timbro con la striscia ferma.
+       Le regole di lettura valgono anche qui: solo le proprie candidature,
+       o quelle ai propri annunci. */
+    if (jobId) {
+      channel.on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'applications', filter: `job_id=eq.${jobId}` },
+        (payload) => {
+          if (isMounted && payload.new?.applicant_id === workerId) fetchApplicationStatus();
+        }
+      );
+    }
+    channel.subscribe();
+
+    // Col telefono in tasca il tempo reale si perde senza dirlo: tornando in
+    // primo piano si rilegge (i messaggi li rilegge AggiornaDalVivo).
+    const torna = () => document.visibilityState === 'visible' && fetchApplicationStatus();
+    document.addEventListener('visibilitychange', torna);
 
     return () => {
       isMounted = false;
       supabase.removeChannel(channel);
+      document.removeEventListener('visibilitychange', torna);
     };
   }, [selectedChat?.id, selectedChat?.job_id, selectedChat?.worker_id, user?.id, queryClient]);
 

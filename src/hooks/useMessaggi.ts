@@ -48,21 +48,39 @@ async function leggiMessaggi(chatId: string) {
 }
 
 /**
+ * Letti da meno di così (il precaricamento al tocco della riga, qui sotto):
+ * aprendo la chat non si rileggono una seconda volta.
+ */
+const APPENA_LETTI = 2_000;
+
+/**
  * Al TOCCO di una riga della lista (`pointerdown`), prima che si apra la
  * chat: la lettura parte ~100 ms prima. Se all'apertura è ancora in corso,
- * react-query non ne fa una seconda.
+ * react-query non ne fa una seconda. Sempre, anche con dati recenti
+ * (`staleTime: 0`): vedi `useMessaggi`.
  */
 export function precaricaMessaggi(qc: QueryClient, chatId: string) {
-  qc.prefetchQuery({ queryKey: chiaveMessaggi(chatId), queryFn: () => leggiMessaggi(chatId) });
+  qc.prefetchQuery({ queryKey: chiaveMessaggi(chatId), queryFn: () => leggiMessaggi(chatId), staleTime: 0 });
 }
 
+/**
+ * ⚠️ SEMPRE RILETTI ALL'APERTURA (5 dicembre). Tommaso, assunto con due
+ * telefoni: la lista diceva «Complimenti! Hai ottenuto questo lavoro», ma
+ * entrando nella chat il timbro non c'era. `refetchOnMount: "always"` vale
+ * solo quando l'osservatore NASCE; qui nasce una volta (Messaggi resta
+ * montata, §25) e all'apertura di una chat cambia solo la chiave: react-query
+ * allora rilegge solo se i dati sono «vecchi» per lo `staleTime`, che di
+ * serie è 60 s. Chi riapriva una chat vista meno di un minuto prima la
+ * ritrovava com'era, e il tempo reale della chat copre solo da quando è
+ * aperta. Ora vecchi dopo 2 s: si apre subito con quelli in memoria e si
+ * rilegge dietro.
+ */
 export function useMessaggi(chatId: string | undefined) {
   return useQuery({
     queryKey: chiaveMessaggi(chatId),
     queryFn: () => leggiMessaggi(chatId!),
     enabled: !!chatId,
-    // Sempre rilette all'apertura (in background): i messaggi li scrivono
-    // anche gli altri, e il tempo reale copre solo da quando la chat è aperta.
+    staleTime: APPENA_LETTI,
     refetchOnMount: "always",
   });
 }
