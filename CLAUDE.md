@@ -2299,8 +2299,8 @@ del campo. Verificato ingrandendo a 2,625.
 
 **ELIMINARE UN PROPRIO MESSAGGIO (7 dicembre)**, come Telegram (Tommaso:
 «si elimina per entrambi senza tracce»). Migration
-`20261207150000_elimina_messaggio.sql` (PGlite, 26 casi, due giri), ⚠️ PRIMA
-del push.
+`20261207150000_elimina_messaggio.sql` (PGlite, 26 casi, due giri). ✅
+Applicata il 7 dicembre (drizzle 0033, identica), prima del push.
 - Pressione lunga su un PROPRIO messaggio → «Elimina» →
   `chat/FinestraEliminaMessaggio` («Sparisce anche dalla chat di …»), che
   aspetta il database. Nessun limite di tempo, mai i timbri. Un messaggio
@@ -2368,7 +2368,8 @@ campanella (in tutte e due le linguette: la testata non cambia), apre
 - **Messaggi**: il testo di TUTTE le chat, dal database
   (`hooks/useCercaMessaggi` → `cerca_messaggi`, migration
   `20261207160000_cerca_messaggi.sql`, PGlite 17 casi, due giri, 4
-  controprove), 250 ms dopo l'ultima lettera. La funzione è SECURITY
+  controprove; ✅ applicata il 7 dicembre, drizzle 0034, identica), 250 ms
+  dopo l'ultima lettera. La funzione è SECURITY
   INVOKER: valgono le regole di lettura dei messaggi. L'app rifiltra col
   testo di adesso (`cercaMessaggi` + `testoDaCercare` in `lib/allegati.ts`,
   le stesse regole di «Cerca in chat») e toglie le chat ELIMINATE dalla
