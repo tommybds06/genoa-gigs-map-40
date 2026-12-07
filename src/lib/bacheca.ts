@@ -371,12 +371,14 @@ export function quantoManca(dataFine: string | null): string {
 // `20261021120000_assunzione_cuore.sql` per le regole complete.
 // ---------------------------------------------------------------------------
 
-/** Giorni pieni concessi all'employer dopo la data di fine, prima della chiusura automatica. */
-export const GIORNI_PER_DECIDERE = 5;
+/** Giorni pieni concessi all'employer dopo la data di fine, prima della chiusura automatica.
+ *  Erano 5, una settimana dal 7 dicembre (Tommaso): va cambiato INSIEME a
+ *  `chiudi_lavori_scaduti` nel database (`data_fine + N < CURRENT_DATE`). */
+export const GIORNI_PER_DECIDERE = 7;
 
 /**
  * Il giorno in cui un lavoro assunto si chiude da solo se l'employer non
- * sceglie: fine 10 → domanda l'11 → chiusura il 16. La chiusura vera la fa
+ * sceglie: fine 10 → domanda l'11 → chiusura il 18. La chiusura vera la fa
  * il server (pg_cron, `chiudi_lavori_scaduti`): qui si calcola solo per dirlo.
  */
 export function chiusuraAutomatica(dataFine: string): string {
@@ -425,7 +427,7 @@ export type TipoPromemoria = "scadenza" | "trimestrale";
 /**
  * Cosa chiedere adesso, UNA cosa alla volta, in quest'ordine:
  *   1. SCADENZA — data di fine passata: estendi o concludi. Per gli assunti
- *      c'è il conto alla rovescia: dopo 5 giorni pieni si chiude da solo
+ *      c'è il conto alla rovescia: dopo 7 giorni pieni si chiude da solo
  *      (lo fa il server, `chiudi_lavori_scaduti` via pg_cron).
  *   (Il CUORE a lavoro concluso è stato tolto il 1° dicembre: un giudizio
  *   pubblico dell'employer sul worker, rischioso sul piano legale.)

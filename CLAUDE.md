@@ -1730,12 +1730,17 @@ fine → recensione del worker + **cuore** dell'employer.
   stato, e il modulo deve trovarlo.
 - **Data di fine, anche indicativa.** Dal giorno dopo, `PromemoriaScadenza`
   chiede estendi / concludi. Per gli **assunti** c'è il conto alla rovescia:
-  **5 giorni pieni**, poi il lavoro **si chiude da solo** (fine 10 →
-  domanda l'11 → chiusura il 16). La chiusura la fa il **server**:
-  `chiudi_lavori_scaduti()` ogni giorno alle 03:15 UTC con **pg_cron**
-  (migration `20261021120100_cron_chiusura_lavori.sql`, a parte apposta), e
-  scrive in chat «Il lavoro si è chiuso automaticamente». I cartellini «in
-  prova» non si chiudono da soli: non sono ancora un lavoro.
+  **7 giorni pieni** (erano 5 fino al 7 dicembre, Tommaso: «una
+  settimana»), poi il lavoro **si chiude da solo** (fine 10 → domanda
+  l'11 → chiusura la notte del 18). ⚠️ Il numero sta in DUE posti da
+  cambiare insieme: `GIORNI_PER_DECIDERE` in `lib/bacheca.ts` (il testo
+  «si chiude da solo il …») e `data_fine + 7` in `chiudi_lavori_scaduti`
+  (migration `20261207120000_chiusura_dopo_una_settimana.sql`, provata su
+  PGlite: 12 casi, con la versione a 5 ne falliscono 2). La chiusura la fa
+  il **server**: `chiudi_lavori_scaduti()` ogni giorno alle 03:15 UTC con
+  **pg_cron** (migration `20261021120100_cron_chiusura_lavori.sql`, a parte
+  apposta), e scrive in chat «Il lavoro si è chiuso automaticamente». I
+  cartellini «in prova» non si chiudono da soli: non sono ancora un lavoro.
 - **Senza data di fine: ogni 3 mesi dalla data di ASSUNZIONE** l'app chiede
   «è ancora attivo?». `assunto_il` lo scrive il trigger all'assunzione, non
   si vede in interfaccia; `ultimo_controllo` ricorda solo l'ultima risposta.
