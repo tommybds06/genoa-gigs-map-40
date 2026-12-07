@@ -1172,6 +1172,10 @@ export type Database = {
     }
     Functions: {
       annuncio_bloccato: { Args: { p_job: string }; Returns: boolean }
+      anteprima_notifica_messaggio: {
+        Args: { p_allegato: string; p_contenuto: string }
+        Returns: string
+      }
       apri_chat: { Args: { p_candidatura: string }; Returns: string }
       blocco_con: { Args: { p_altro: string }; Returns: boolean }
       cambia_lavoro_chat: {
@@ -1211,6 +1215,7 @@ export type Database = {
       }
       e_moderatore: { Args: { p_utente?: string }; Returns: boolean }
       elimina_dati_account: { Args: { p_utente: string }; Returns: undefined }
+      elimina_messaggio: { Args: { p_messaggio: string }; Returns: string }
       get_user_role: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["user_role"]
