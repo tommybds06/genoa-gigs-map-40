@@ -25,6 +25,8 @@ interface MessageBubbleProps {
   chiudeGruppo: boolean;
   /** Rimanda un messaggio che non è partito. */
   onRiprova?: (message: Messaggio) => void;
+  /** Tocco sulla foto: a tutto schermo (7 dicembre). */
+  onApriFoto?: (message: Messaggio) => void;
 }
 
 const SWIPE_THRESHOLD = 50; // px per far scattare la risposta
@@ -81,6 +83,7 @@ export const MessageBubble = ({
   continuaGruppo,
   chiudeGruppo,
   onRiprova,
+  onApriFoto,
 }: MessageBubbleProps) => {
   const [, setShowReplyIcon] = useState(false);
   const tipo = tipoAllegato(message.attachment_url);
@@ -119,7 +122,17 @@ export const MessageBubble = ({
     if (pressione.current) window.clearTimeout(pressione.current.timer);
     pressione.current = null;
   };
+  /* Il tocco sulla foto la apre, ma non quello che chiude una pressione lunga
+     (il dito che si alza dopo il menu) né la fine di uno scorrimento o del
+     trascinamento per rispondere. */
+  const mosso = useRef(false);
+  const toccoFoto = () => {
+    if (!onApriFoto || message.stato || mosso.current) return;
+    if (Date.now() - menuAperto.current < 800) return;
+    onApriFoto(message);
+  };
   const iniziaPressione = (e: PointerEvent) => {
+    mosso.current = false;
     if (e.pointerType === "mouse" || (e.target as HTMLElement).closest("a, button")) return;
     ascoltaScorrimento();
     annullaPressione();
@@ -127,7 +140,10 @@ export const MessageBubble = ({
   };
   const muoviPressione = (e: PointerEvent) => {
     const p = pressione.current;
-    if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TOLLERANZA_DITO) annullaPressione();
+    if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TOLLERANZA_DITO) {
+      mosso.current = true;
+      annullaPressione();
+    }
   };
   const x = useMotionValue(0);
   const controls = useAnimation();
@@ -269,7 +285,17 @@ export const MessageBubble = ({
           ) : (
             attachmentUrl && (
               <div className="-mx-1.5 mb-1.5 mt-0.5">
-                <img src={attachmentUrl} onError={ripiegaAllegato} onLoad={allegatoCaricato} decoding="async" alt="Allegato" className="h-auto max-h-64 max-w-full rounded-xl object-cover" />
+                <img
+                  src={attachmentUrl}
+                  onError={ripiegaAllegato}
+                  onLoad={allegatoCaricato}
+                  onClick={toccoFoto}
+                  decoding="async"
+                  alt="Foto"
+                  role={onApriFoto ? "button" : undefined}
+                  aria-label={onApriFoto ? "Apri la foto a tutto schermo" : undefined}
+                  className="h-auto max-h-64 max-w-full cursor-zoom-in rounded-xl object-cover"
+                />
               </div>
             )
           )}

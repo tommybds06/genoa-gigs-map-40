@@ -1,6 +1,7 @@
 import { CopiaIcon, FreccettaIcon, RispondiIcon, SegnalaIcon, SpuntaIcon } from "@/components/icons/uiIcons";
 import { SchedaSegnala } from "@/components/segnala/SchedaSegnala";
 import { FinestraEliminaMessaggio } from "@/components/chat/FinestraEliminaMessaggio";
+import { FotoATuttoSchermo } from "@/components/chat/FotoATuttoSchermo";
 import { FinestraBlocca, type PersonaDaBloccare } from "@/components/blocchi/FinestraBlocca";
 import { erroreBloccato, rileggiStatoBlocco, sbloccaEDillo, useMieiBlocchi, useStatoBlocco } from "@/hooks/useBlocchi";
 import { Fragment, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -87,6 +88,17 @@ const Messaggi = () => {
   /* I messaggi della chat aperta, dalla cache (useMessaggi): riaprendo una
      chat ci sono al primo fotogramma, niente più lista vuota e poi il salto. */
   const { data: messages = [], isFetched: messaggiCaricati } = useMessaggi(selectedChat?.id);
+  /* LA FOTO A TUTTO SCHERMO (7 dicembre): dalla bolla o da «Cerca in chat»,
+     e da lì si scorre fra tutte le foto di questa chat. Solo quelle partite
+     e non tolte dalla moderazione. */
+  const [fotoAperta, setFotoAperta] = useState<string | null>(null);
+  const fotoChat = useMemo(
+    () => messages.filter((m) => !m.stato && !m.nascosto_il && tipoAllegato(m.attachment_url) === 'foto'),
+    [messages]
+  );
+  const chiudiFoto = useCallback(() => setFotoAperta(null), []);
+  // Chiusa la chat (o cambiata), il visore non deve riaprirsi alla prossima.
+  useEffect(() => setFotoAperta(null), [selectedChat?.id]);
   const [newMessage, setNewMessage] = useState('');
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -1097,6 +1109,7 @@ const Messaggi = () => {
                       continuaGruppo={!nuovoGiorno && stessoGruppo(prec, msg)}
                       chiudeGruppo={!stessoGruppo(msg, succ)}
                       onRiprova={riprovaMessaggio}
+                      onApriFoto={(m) => setFotoAperta(m.id)}
                     />
                   </Fragment>
                 );
@@ -1246,6 +1259,18 @@ const Messaggi = () => {
           isEmployer={isEmployer}
           onChiudi={() => setCercaAperta(false)}
           onVai={vaiAlMessaggio}
+          onApriFoto={setFotoAperta}
+        />
+        <FotoATuttoSchermo
+          foto={fotoChat}
+          apertaSu={fotoAperta}
+          mioId={user?.id}
+          nomeAltro={selectedChat.other_user?.full_name || 'Utente'}
+          onChiudi={chiudiFoto}
+          onMostraInChat={(id) => {
+            setFotoAperta(null);
+            vaiAlMessaggio(id);
+          }}
         />
         <SchedaAllega aperta={allegaAperta} onChiudi={() => setAllegaAperta(false)} onFile={caricaAllegato} />
         <MenuContestuale

@@ -23,16 +23,20 @@ import { cn } from "@/lib/utils";
  * - si SCRIVE → i messaggi che contengono il testo (senza badare ad accenti
  *   e maiuscole), col pezzo trovato in evidenza.
  *
- * Toccando una foto o un risultato la scheda si chiude e la chat scorre a
- * quel messaggio (`onVai`), che lampeggia: si ritrova la cosa DENTRO il
- * discorso. Un documento invece si apre: è quello che si vuole da un PDF.
+ * Toccando un risultato la scheda si chiude e la chat scorre a quel
+ * messaggio (`onVai`), che lampeggia: si ritrova la cosa DENTRO il
+ * discorso. Una FOTO si apre a tutto schermo sopra la scheda (`onApriFoto`,
+ * 7 dicembre), e da lì «Mostra nella chat» fa lo stesso giro. Un documento
+ * si apre: è quello che si vuole da un PDF.
  *
  * - I messaggi sono già tutti in memoria (`useMessaggi`): cercare non va in
  *   rete, quindi risponde a ogni lettera.
  * - Alta FISSA (`h-[88dvh]`): cambiando linguetta o scrivendo non salta.
  * - La tastiera NON si apre da sola: coprirebbe le foto, e chi ha toccato la
  *   lente magari voleva quelle (come la scelta del quartiere, §22).
- * - I messaggi automatici non si cercano: non li ha scritti nessuno.
+ * - I messaggi automatici non si cercano: non li ha scritti nessuno. Quelli
+ *   TOLTI dalla moderazione nemmeno, e le loro foto non stanno fra le Foto
+ *   (7 dicembre: prima sì, mentre in chat al loro posto c'era la scritta).
  * - `z-[70]`: sopra la chat aperta (§16).
  * - ⚠️ `repositionInputs={false}` (15 novembre). Tommaso, dal Pixel: cercando
  *   «sparisce tutto, lo schermo diventa del colore dello sfondo». Con un campo
@@ -47,19 +51,21 @@ import { cn } from "@/lib/utils";
 type Vista = "foto" | "documenti";
 
 const testoCercabile = (m: Messaggio) => {
-  if (m.is_system) return "";
+  // Un messaggio tolto dalla moderazione in chat è «Messaggio tolto…»: qui
+  // non deve ricomparire col testo di prima.
+  if (m.is_system || m.nascosto_il) return "";
   if (!eSegnaposto(m.content)) return m.content ?? "";
   return tipoAllegato(m.attachment_url) === "documento" ? nomeAllegato(m.attachment_url!) : "";
 };
 
 const quando = (iso: string) => `${etichettaGiorno(iso)}, ${oraMessaggio(iso)}`;
 
-function Miniatura({ m, employer, onVai }: { m: Messaggio; employer: boolean; onVai: (id: string) => void }) {
+function Miniatura({ m, employer, onApri }: { m: Messaggio; employer: boolean; onApri: (id: string) => void }) {
   const { url, ripiega, caricata } = useAllegato(m.attachment_url, MISURA_FOTO.miniatura);
   return (
     <button
       type="button"
-      onClick={() => onVai(m.id)}
+      onClick={() => onApri(m.id)}
       aria-label={`Foto, ${quando(m.created_at)}`}
       className="block w-full transition-transform active:scale-95"
     >
@@ -115,6 +121,7 @@ export function CercaInChat({
   isEmployer,
   onChiudi,
   onVai,
+  onApriFoto,
 }: {
   aperta: boolean;
   messaggi: Messaggio[];
@@ -123,6 +130,8 @@ export function CercaInChat({
   isEmployer: boolean;
   onChiudi: () => void;
   onVai: (idMessaggio: string) => void;
+  /** Una foto toccata si apre a tutto schermo (7 dicembre), sopra la scheda. */
+  onApriFoto: (idMessaggio: string) => void;
 }) {
   const [cerca, setCerca] = useState("");
   const [vista, setVista] = useState<Vista>("foto");
@@ -132,7 +141,7 @@ export function CercaInChat({
   }, [aperta]);
 
   const { foto, documenti } = useMemo(() => {
-    const conAllegato = messaggi.filter((m) => !!m.attachment_url && !m.stato).reverse();
+    const conAllegato = messaggi.filter((m) => !!m.attachment_url && !m.stato && !m.nascosto_il).reverse();
     return {
       foto: conAllegato.filter((m) => tipoAllegato(m.attachment_url) === "foto"),
       documenti: conAllegato.filter((m) => tipoAllegato(m.attachment_url) === "documento"),
@@ -237,7 +246,7 @@ export function CercaInChat({
                   ) : (
                     <div className="grid grid-cols-3 gap-x-3 gap-y-5 px-1 pt-3">
                       {foto.map((m) => (
-                        <Miniatura key={m.id} m={m} employer={m.sender_id === mioId ? isEmployer : !isEmployer} onVai={onVai} />
+                        <Miniatura key={m.id} m={m} employer={m.sender_id === mioId ? isEmployer : !isEmployer} onApri={onApriFoto} />
                       ))}
                     </div>
                   )

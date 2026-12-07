@@ -2111,7 +2111,7 @@ della chat → `chat/CercaInChat.tsx`, una scheda alta fissa (88dvh).
   Un documento invece si apre.
 - La tastiera non si apre da sola. ⚠️ Con la lente, nella testata il titolo
   dell'annuncio si tronca prima («Cameriere per s…») quando c'è «Assumi».
-- Non fatto: la foto a tutto schermo (in chat non c'è nemmeno dalla bolla),
+- Non fatto allora: la foto a tutto schermo (fatta il 7 dicembre, sotto) e
   la ricerca fra TUTTE le chat dalla lista.
 
 **Il secondo giro, 15 novembre** (Tommaso, dal Pixel con dati veri):
@@ -2326,6 +2326,39 @@ del push.
   `__tempoReale(…, "DELETE", { id })`, file tolti in `window.__rimossi`,
   una funzione che rifiuta risponde 400 come PostgREST. Prova col tocco: 30
   casi; senza l'ascolto senza filtro l'anteprima in lista resta vecchia.
+
+**LA FOTO A TUTTO SCHERMO (7 dicembre)** — `chat/FotoATuttoSchermo.tsx`.
+Prima una foto in chat non si poteva aprire. Si apre toccandola nella bolla
+o in «Cerca in chat» (lì SOPRA la scheda, che resta).
+- La foto INTERA (`object-contain`, misura grande), non la Polaroid
+  quadrata: in chat si mandano turni, documenti, scontrini, che vanno letti
+  fino al bordo. Fondo d'inchiostro, testata (chi, quando, «1 di 3») e
+  didascalia su due sfumature; «Mostra nella chat» chiude tutto e scorre al
+  messaggio, come un risultato della ricerca.
+- Gesti lisci (è il dito): a lato → la foto dopo/prima di QUESTA chat
+  (elastico sulla prima e sull'ultima); giù → si chiude, il fondo sfuma col
+  dito; due dita → ingrandisce attorno al punto fra le dita (max 4×); doppio
+  tocco → 2,5× sul punto o di nuovo intera; ingrandita, un dito la sposta
+  senza uscire dai bordi VERI della foto (calcolati dalla misura naturale);
+  un tocco → nasconde e mostra testata e didascalia. Trasformazioni negli
+  stili, mai nello stato.
+- Nella bolla il tocco apre il visore, la pressione lunga il menu: niente
+  apertura se il dito si è mosso o se il menu si è appena aperto.
+- ⚠️ Portal a `z-[82]` sopra vaul: ferma il `pointerdown` e dichiara
+  `pointer-events: auto` (§12), se no il tocco chiudeva la scheda sotto.
+- ⚠️ Alzando le dita dopo un pizzico, l'ultimo dito valeva come un TOCCO e
+  nascondeva la testata: il gesto «sposta» nato da un pizzico non conta come
+  tocco (`dopoPizzico`).
+- Una foto eliminata mentre la si guarda: si resta sulla vicina; finite le
+  foto, si chiude. Cambiando chat si chiude.
+- ⚠️ Il banco firmava gli allegati senza `signedURL`: ogni foto della chat
+  era un'immagine rotta (anche nell'Atlante), e la prima prova passava
+  muovendo un `<img>` vuoto. Ora la firma finta restituisce un indirizzo e la
+  prova lo serve con `page.route`, e controlla `naturalWidth`. Prova col
+  tocco: 36 casi.
+- ⚠️ «Cerca in chat» mostrava ancora le foto dei messaggi TOLTI dalla
+  moderazione (e ne trovava il testo), mentre in chat al loro posto c'era
+  «Messaggio tolto…». Ora li esclude; senza la correzione 2 casi falliscono.
 
 # 17. Lo splash d'apertura — ottobre 2026
 
