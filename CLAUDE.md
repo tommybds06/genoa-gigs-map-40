@@ -1637,9 +1637,13 @@ e i tag di durata si leggono nella scheda; il mestiere lo dice già l'icona.
 - **La paga in Shinjo**: è un valore, e la regola dice che i valori stanno in
   Outfit (il select del quartiere). Qui è però un uso da *display* a 28px, che è
   esattamente ciò per cui Shinjo esiste. Se stona, è una riga da cambiare.
-- Manca la **distanza** («a 800 m da te»), che su un'app centrata sulla mappa
-  sarebbe il secondo dato più utile dopo la paga. Servono le coordinate
-  dell'utente nella scheda: oggi non ci arrivano.
+- ~~La **distanza** («a 800 m da te»)~~: **SCARTATA** (Tommaso, 7 dicembre:
+  «io non la metterei»; d'accordo). A Genova la distanza in linea d'aria
+  inganna: con salite, crêuze e ascensori 800 m possono essere 5 minuti o
+  20. Per i privati la posizione è spostata fino a 100 m dentro un'area di
+  300, quindi il numero sarebbe falso proprio lì. Il «dove» lo dice già la
+  mappa col punto «tu sei qui», e la Lista è già ordinata per vicinanza.
+  Non riproporla.
 
 ---
 
