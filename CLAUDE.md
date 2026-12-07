@@ -2503,9 +2503,10 @@ Il parametro `?splash` non c'è più: basta ricaricare.
 - **Con «riduci movimento»**: `goToAndStop` sull'ultimo fotogramma, fermo 1 s.
 - **Il ripiego** è `logo-worker-v2.svg` al **79% della larghezza**: misurato,
   è quanto occupa il logo nell'ultimo fotogramma (852 su 1080, centrato a metà
-  altezza). ⚠️ **L'arancio del Lottie è `#E9A55C`, quello del logo dell'app
-  `#F6A24D`**: un arancio più spento (R 233 contro 246). Da decidere quale è
-  quello giusto.
+  altezza). ✅ **L'arancio del Lottie è quello del logo, `#F6A24D`**
+  (Tommaso, 7 dicembre). Era `#E9A55C`, più spento (R 233 contro 246): i 23
+  colori del file (riempimenti e tratti) cambiati a mano nel JSON, nient'altro
+  toccato. Confrontato l'ultimo fotogramma col logo: uguali.
 - ⚠️ **Il tocco non deve chiudere i dialog sotto**: all'avvio si aprono proprio
   lì il promemoria recensioni e l'avviso di fine lavoro. `stopPropagation` sul
   `pointerdown` + `pointer-events: auto` esplicito (§12). Verificato: si chiude
