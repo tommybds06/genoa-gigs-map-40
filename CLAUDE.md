@@ -1173,12 +1173,15 @@ sì** (design comunitario anche non registrato, 3 anni, senza depositi). Il
 "ricalco in Illustrator" è molto più rischioso qui che nella giurisdizione da cui
 viene quella prassi.
 
-Serve anche la licenza **App** per l'embedding nel binario (Fase 10, Despia), e
-un chiarimento sul caricamento su **Mapbox** (hosting di terzi).
-
-**Testo della mail pronto in `brand/POLITASK-mail-licenza-shinjo.md`.** Non c'è
-un indirizzo pubblico: si passa dal bottone *Contact* sul profilo Creative
-Market. Piano B se non rispondono: **Gabarito**, licenza SIL aperta.
+✅ **7 dicembre: la mail non serve più** (`brand/POLITASK-mail-licenza-shinjo.md`,
+riscritto). Tommaso ha comprato la licenza **App** (Despia); il web lo copre
+la **Webfont** (la App da sola no: le FAQ escludono web app e siti); Mapbox è
+superato (scritte in Outfit, §11). Da controllare sullo scontrino: Webfont e
+App ci sono, e i limiti (visualizzazioni al mese, utenti attivi al mese).
+Resta solo il caso del LOGO depositato come marchio UE: le FAQ chiedono di
+«disconoscere» il font, ma l'EUIPO i disclaimer non li accetta più dal 23 marzo
+2016 (Reg. 2015/2424). Il marchio denominativo (la parola) non ha il problema.
+Mail corta pronta nel file, solo per quel caso.
 
 ## Sicurezza
 
@@ -1361,7 +1364,7 @@ LIKE '%@demo.politask.invalid'` (cascata) e togliere le colonne `is_demo` da
    e `window.__senzaColonneNuove` per fingere la vista di prima.
 5. **Disegni mancanti** (avatar e pin non più: §6): cornici di chip e contenitore, eventuali
    illustrazioni per gli empty state.
-6. **Licenza Shinjo** — mail da mandare.
+6. ~~**Licenza Shinjo** — mail da mandare~~: non serve più (7 dicembre, §13).
 7. **Landing/waitlist** su `politask.app`, con privacy e termini (servono anche
    per pubblicare l'app Google e per il GDPR).
 
@@ -3620,8 +3623,8 @@ Solo ciò che Tommaso ha DECISO; le proposte in discussione non stanno qui.
 - **Il nome RESTA Politask** (Tommaso, 19 novembre: «mi sa che non lo
   cambio»). Quindi si sbloccano dominio, mittente e testi delle email (§24).
 - **Shinjo nel logo**: Tommaso ha modificato le lettere «abbastanza» e non
-  manda la mail per il logo. ⚠️ Restano aperte le altre due ragioni della
-  mail (§13): l'uso come font dell'app (web) e la licenza App per Despia.
+  manda la mail per il logo. Le altre due ragioni sono chiuse: il 7 dicembre
+  ha la licenza App, il web lo copre la Webfont (§13).
 
 ## Le regole (decise il 19 novembre)
 - **Il polpo per tracce, mai il corpo**: il TENTACOLO (un gesto: entra dal
