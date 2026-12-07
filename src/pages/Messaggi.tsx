@@ -1,5 +1,6 @@
 import { CopiaIcon, FreccettaIcon, RispondiIcon, SegnalaIcon, SpuntaIcon } from "@/components/icons/uiIcons";
 import { SchedaSegnala } from "@/components/segnala/SchedaSegnala";
+import { FinestraEliminaMessaggio } from "@/components/chat/FinestraEliminaMessaggio";
 import { FinestraBlocca, type PersonaDaBloccare } from "@/components/blocchi/FinestraBlocca";
 import { erroreBloccato, rileggiStatoBlocco, sbloccaEDillo, useMieiBlocchi, useStatoBlocco } from "@/hooks/useBlocchi";
 import { Fragment, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -63,7 +64,7 @@ import type { Job } from "@/hooks/useJobs";
 import { GenericoIcon } from "@/components/icons/roleIcons";
 import { OrologioIcon, InfoIcon } from "@/components/icons/uiIcons";
 import { useAttachmentUrl } from "@/hooks/useAttachmentUrl";
-import { useMessaggi, inserisciMessaggio, aggiornaMessaggio, type Messaggio, precaricaMessaggi, chiaveMessaggi } from "@/hooks/useMessaggi";
+import { useMessaggi, inserisciMessaggio, aggiornaMessaggio, togliMessaggio, type Messaggio, precaricaMessaggi, chiaveMessaggi } from "@/hooks/useMessaggi";
 import { CartaCard } from "@/components/ui/CartaCard";
 import { Ventose } from "@/components/ui/Ventose";
 
@@ -104,6 +105,8 @@ const Messaggi = () => {
   const [menuMessaggio, setMenuMessaggio] = useState<{ msg: Message; ancora: AncoraMenu } | null>(null);
   /** Il messaggio che si sta segnalando (30 novembre). */
   const [segnalaMessaggio, setSegnalaMessaggio] = useState<Message | null>(null);
+  /** Il proprio messaggio da eliminare per tutti e due (7 dicembre): il cartello di conferma. */
+  const [daEliminare, setDaEliminare] = useState<Message | null>(null);
   const [menuChat, setMenuChat] = useState<{ chat: Chat; ancora: AncoraMenu } | null>(null);
   const [cercaAperta, setCercaAperta] = useState(false);
   const premiChat = usePressioneLunga<Chat>((chat, el) =>
@@ -317,6 +320,24 @@ const Messaggi = () => {
           // (GestoreNotifiche, §28), con raggruppamento e tocco che porta alla chat.
         }
       )
+      /* UN MESSAGGIO ELIMINATO da chi l'aveva scritto (7 dicembre), qui o
+         sull'altro telefono: sparisce dalla chat, dall'anteprima della lista
+         e dal centro notifiche. ⚠️ Supabase manda le cancellazioni SENZA
+         filtro e con il solo id (non sa più di che chat era, e le regole di
+         lettura non si possono controllare su una riga che non c'è): le
+         riceve chiunque sia collegato, e la chat si trova per id. Per questo
+         il canale della chat aperta, filtrato, non basta. */
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'messages' },
+        (payload) => {
+          const id = (payload.old as { id?: string } | null)?.id;
+          if (!id) return;
+          togliMessaggio(queryClient, id);
+          queryClient.invalidateQueries({ queryKey: ['chats'] });
+          queryClient.invalidateQueries({ queryKey: ['notifiche'] });
+        }
+      )
       .subscribe();
 
     return () => {
@@ -364,6 +385,8 @@ const Messaggi = () => {
             inserisciMessaggio(queryClient, chatId, { ...(payload.new as Messaggio), stato: undefined });
           } else if (payload.eventType === 'UPDATE') {
             aggiornaMessaggio(queryClient, chatId, payload.new.id as string, payload.new as Partial<Messaggio>);
+          } else if (payload.eventType === 'DELETE' && payload.old?.id) {
+            togliMessaggio(queryClient, payload.old.id as string);
           }
         }
       );
@@ -657,6 +680,17 @@ const Messaggi = () => {
     } else {
       setDaBloccare({ id: altro.id, nome, ruolo: altro.id === chat.employer_id ? 'employer' : 'worker' });
     }
+  };
+  /* ELIMINA (7 dicembre): un messaggio partito chiede conferma, perché
+     sparisce anche all'altro; uno «Non inviato» l'altro non l'ha mai visto,
+     e se ne va subito, solo da qui. */
+  const chiediEliminaMessaggio = (msg: Message) => {
+    if (msg.stato === 'errore') {
+      vocaliDaCaricare.current.delete(msg.id);
+      togliMessaggio(queryClient, msg.id);
+      return;
+    }
+    setDaEliminare(msg);
   };
   const copiaMessaggio = async (msg: Message) => {
     try {
@@ -1218,12 +1252,15 @@ const Messaggi = () => {
           ancora={menuMessaggio?.ancora ?? null}
           onChiudi={chiudiMenuMessaggio}
           voci={[
-            {
-              chiave: 'rispondi',
-              testo: 'Rispondi',
-              icona: <RispondiIcon className="h-5 w-5" />,
-              onScegli: () => menuMessaggio && handleReply(menuMessaggio.msg),
-            },
+            // Non a un messaggio «Non inviato»: per l'altro non esiste.
+            ...(menuMessaggio?.msg.stato
+              ? []
+              : [{
+                  chiave: 'rispondi',
+                  testo: 'Rispondi',
+                  icona: <RispondiIcon className="h-5 w-5" />,
+                  onScegli: () => menuMessaggio && handleReply(menuMessaggio.msg),
+                }]),
             // Copia solo se c'è del testo scritto (non il segnaposto di una foto).
             ...(menuMessaggio?.msg.content && !eSegnaposto(menuMessaggio.msg.content)
               ? [{ chiave: 'copia', testo: 'Copia', icona: <CopiaIcon className="h-5 w-5" />, onScegli: () => copiaMessaggio(menuMessaggio.msg) }]
@@ -1232,7 +1269,16 @@ const Messaggi = () => {
             ...(menuMessaggio && menuMessaggio.msg.sender_id !== user?.id && !menuMessaggio.msg.is_system && !menuMessaggio.msg.nascosto_il
               ? [{ chiave: 'segnala', testo: 'Segnala', icona: <SegnalaIcon className="h-5 w-5" />, onScegli: () => setSegnalaMessaggio(menuMessaggio.msg) }]
               : []),
+            // Elimina: solo i propri, mai un timbro. Per tutti e due (7 dicembre).
+            ...(menuMessaggio && menuMessaggio.msg.sender_id === user?.id && !menuMessaggio.msg.is_system
+              ? [{ chiave: 'elimina', testo: 'Elimina', icona: <BidoneIcon className="h-5 w-5" />, onScegli: () => chiediEliminaMessaggio(menuMessaggio.msg) }]
+              : []),
           ]}
+        />
+        <FinestraEliminaMessaggio
+          messaggio={daEliminare}
+          nomeAltro={selectedChat.other_user?.full_name || 'questa persona'}
+          onChiudi={() => setDaEliminare(null)}
         />
         <SchedaSegnala
           aperta={!!segnalaMessaggio}

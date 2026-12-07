@@ -63,7 +63,8 @@ const TOLLERANZA_DITO = 10; // px: oltre, è uno scorrimento e non una pressione
  *   proprie. Prima il gesto era acceso solo sui messaggi dell'altro, e a un
  *   proprio messaggio non si poteva rispondere («non si può rispondere ad un
  *   proprio messaggio», Tommaso).
- * - PRESSIONE LUNGA (o tasto destro) → `onMenu`: Rispondi, Copia. Per questo
+ * - PRESSIONE LUNGA (o tasto destro) → `onMenu`: Rispondi, Copia, e sui
+ *   propri Elimina (per tutti e due, 7 dicembre). Per questo
  *   sul telefono il testo non si seleziona più tenendo premuto (c'è «Copia»);
  *   col mouse sì.
  * - ALLEGATI: una foto, oppure un DOCUMENTO PDF (`lib/allegati.ts`): una riga
@@ -104,7 +105,8 @@ export const MessageBubble = ({
   const pressione = useRef<{ timer: number; x: number; y: number } | null>(null);
   const menuAperto = useRef(0);
   const apriMenu = () => {
-    if (!onMenu || message.stato) return;
+    // «In invio» no; «Non inviato» sì (Copia, Elimina: 7 dicembre).
+    if (!onMenu || message.stato === "invio") return;
     if (Date.now() - menuAperto.current < 800) return;
     if (Date.now() - ultimoScorrimento < QUIETE) return;
     menuAperto.current = Date.now();

@@ -104,6 +104,24 @@ export function inserisciMessaggio(qc: QueryClient, chatId: string, m: Messaggio
   });
 }
 
+/**
+ * Toglie un messaggio ELIMINATO (7 dicembre) da tutte le chat in memoria, e
+ * la sua citazione dalle risposte che lo citavano (nel database
+ * `reply_to_id` diventa vuoto da solo). Per id: col tempo reale una
+ * cancellazione porta solo l'id, non la chat.
+ */
+export function togliMessaggio(qc: QueryClient, id: string) {
+  // `reply_to?.id` anche: l'aggiornamento delle risposte (reply_to_id vuoto)
+  // può arrivare col tempo reale PRIMA della cancellazione.
+  const cita = (m: Messaggio) => m.reply_to_id === id || m.reply_to?.id === id;
+  qc.setQueriesData<Messaggio[]>({ queryKey: ["messaggi"] }, (prima) => {
+    if (!prima?.some((m) => m.id === id || cita(m))) return prima;
+    return prima
+      .filter((m) => m.id !== id)
+      .map((m) => (cita(m) ? { ...m, reply_to_id: null, reply_to: null } : m));
+  });
+}
+
 export function aggiornaMessaggio(qc: QueryClient, chatId: string, id: string, cambi: Partial<Messaggio>) {
   qc.setQueryData<Messaggio[]>(chiaveMessaggi(chatId), (prima = []) =>
     prima.map((m) => (m.id === id ? { ...m, ...cambi } : m))

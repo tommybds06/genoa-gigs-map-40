@@ -2297,6 +2297,36 @@ del campo. Verificato ingrandendo a 2,625.
   (`PlaySimbolo`, `PausaSimbolo`: i buchi dei suoi disegni nella stessa
   tavola, così restano al loro posto e alla loro misura).
 
+**ELIMINARE UN PROPRIO MESSAGGIO (7 dicembre)**, come Telegram (Tommaso:
+«si elimina per entrambi senza tracce»). Migration
+`20261207150000_elimina_messaggio.sql` (PGlite, 26 casi, due giri), ⚠️ PRIMA
+del push.
+- Pressione lunga su un PROPRIO messaggio → «Elimina» →
+  `chat/FinestraEliminaMessaggio` («Sparisce anche dalla chat di …»), che
+  aspetta il database. Nessun limite di tempo, mai i timbri. Un messaggio
+  «Non inviato» si toglie subito, solo dal telefono, senza cartello (il suo
+  menu: Copia ed Elimina, niente Rispondi).
+- **Decide `elimina_messaggio`** (sulla tabella nessuna regola di DELETE):
+  cancella la RIGA (niente scritta al suo posto), le risposte perdono la
+  citazione (`reply_to_id` ON DELETE SET NULL), e nel centro notifiche
+  dell'altro toglie quella col testo, o scala di uno il gruppo non letto
+  (tornato a uno, riprende il testo del messaggio che resta). Restituisce il
+  percorso dell'allegato: il FILE lo toglie l'app dallo Storage.
+- ⚠️ **Le cancellazioni in tempo reale arrivano SENZA filtro e col solo id**
+  (Supabase non può valutare filtri e regole su una riga che non c'è più):
+  le ascolta il canale di TUTTI i messaggi in Messaggi, non quello della
+  chat aperta, e `togliMessaggio` la cerca per id in tutte le chat in
+  memoria. Le riceve chiunque sia collegato: solo un id, niente contenuto.
+- Restano, di proposito: la copia in una SEGNALAZIONE già fatta (se no si
+  insulta e si cancella) e il PUSH già arrivato (ritirarlo vorrebbe dire
+  mandarne un altro, §28).
+- Informativa: una riga alla prossima versione (chi scrive può eliminare un
+  suo messaggio, per tutti e due). Non cambia cosa si raccoglie.
+- Banco: `elimina_messaggio` finta, cancellazioni senza filtro in
+  `__tempoReale(…, "DELETE", { id })`, file tolti in `window.__rimossi`,
+  una funzione che rifiuta risponde 400 come PostgREST. Prova col tocco: 30
+  casi; senza l'ascolto senza filtro l'anteprima in lista resta vecchia.
+
 # 17. Lo splash d'apertura — ottobre 2026
 
 ⚠️ **Dal 19 novembre di nuovo A OGNI APERTURA** (Tommaso: «rimetti
