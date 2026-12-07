@@ -1,6 +1,7 @@
 import { PointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import { consumaSaltoSplash, fineSplash, splashDaMostrare, splashDaSaltare } from "@/lib/splash";
 import type { AnimationItem } from "lottie-web";
+import { srcLogo } from "@/lib/gerarchia";
 
 /**
  * SPLASH D'APERTURA — il logo animato in Lottie, a OGNI APERTURA dell'app
@@ -222,7 +223,7 @@ function SplashAnimato() {
               smette di occupare tutta la larghezza; il tetto in vh tiene
               il ripiego alla stessa misura. */}
           <img
-            src="/images/logo-worker-v2.svg"
+            src={srcLogo(false)}
             alt="Politask"
             style={{ width: "min(79vw, calc(79vh * 9 / 16))" }}
           />

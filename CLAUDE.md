@@ -283,7 +283,7 @@ profili leggendo «tieni i profili così» come «lasciali chiari»: voleva dire
 che lì gli scuri sono GIÀ i colori principali. Rotellina e freccia del
 profilo pubblico restavano pastello. Esclusione tolta. ⚠️ Non è
 un'inversione pura: testi e icone su carta restano scuri, il pastello come
-testo non si legge. Resta pastello il Lottie dello splash (file di Tommaso).
+testo non si legge. Il Lottie dello splash è scuro anche lui dal 7 dicembre (§17).
 **Committata e pushata il 24 ottobre** come base («si parte da qui»).
 
 ⚠️ **Google e Apple in Auth sono `ghost`, SENZA contorno**: a schermo non
@@ -2503,10 +2503,13 @@ Il parametro `?splash` non c'è più: basta ricaricare.
 - **Con «riduci movimento»**: `goToAndStop` sull'ultimo fotogramma, fermo 1 s.
 - **Il ripiego** è `logo-worker-v2.svg` al **79% della larghezza**: misurato,
   è quanto occupa il logo nell'ultimo fotogramma (852 su 1080, centrato a metà
-  altezza). ✅ **L'arancio del Lottie è quello del logo, `#F6A24D`**
-  (Tommaso, 7 dicembre). Era `#E9A55C`, più spento (R 233 contro 246): i 23
-  colori del file (riempimenti e tratti) cambiati a mano nel JSON, nient'altro
-  toccato. Confrontato l'ultimo fotogramma col logo: uguali.
+  altezza). ✅ **Il Lottie è nell'arancio SCURO del logo, `#A7531B`**
+  (Tommaso, 7 dicembre: quello dell'icona dell'app e del logo della
+  gerarchia scura, §5). Era `#E9A55C`; un primo giro l'aveva messo al
+  pastello `#F6A24D`, ma «quello del logo» voleva dire questo. I 23 colori
+  del file (riempimenti e tratti) cambiati a mano nel JSON, nient'altro
+  toccato. Il ripiego (logo fermo) ora è `srcLogo(false)`, cioè lo stesso
+  logo scuro. Confrontato l'ultimo fotogramma col logo: uguali.
 - ⚠️ **Il tocco non deve chiudere i dialog sotto**: all'avvio si aprono proprio
   lì il promemoria recensioni e l'avviso di fine lavoro. `stopPropagation` sul
   `pointerdown` + `pointer-events: auto` esplicito (§12). Verificato: si chiude
