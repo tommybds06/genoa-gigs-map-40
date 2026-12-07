@@ -1182,6 +1182,27 @@ export type Database = {
         Args: { p_chat: string; p_job: string }
         Returns: undefined
       }
+      cerca_messaggi: {
+        Args: { p_testo: string }
+        Returns: {
+          attachment_url: string | null
+          chat_id: string
+          content: string
+          created_at: string
+          id: string
+          is_read: boolean
+          is_system: boolean
+          nascosto_il: string | null
+          reply_to_id: string | null
+          sender_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "messages"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       chat_da_cancellare: { Args: { p_utente: string }; Returns: string[] }
       chiama_invio_notifiche: {
         Args: Record<PropertyKey, never>
@@ -1271,6 +1292,7 @@ export type Database = {
         Args: { p_importo: number; p_lorda: boolean; p_tipo: string }
         Returns: string
       }
+      testo_per_cercare: { Args: { p_testo: string }; Returns: string }
     }
     Enums: {
       user_role: "worker" | "employer"
