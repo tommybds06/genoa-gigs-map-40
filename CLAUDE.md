@@ -1328,9 +1328,10 @@ LIKE '%@demo.politask.invalid'` (cascata) e togliere le colonne `is_demo` da
    `/rest/v1/jobs?select=scade_il&limit=0` → 200, non 400/42703. Poi provare
    il flusso intero con dati veri.
    **Applicata il 23 ottobre** la scadenza (verificata via REST, pushato il
-   codice). Restano: il cron, e `20261023130000_titolo_chat_annunci_chiusi.sql`
-   (solo la vista, nessun codice dipende da lei: si può applicare quando si
-   vuole).
+   codice). La vista del titolo in chat è applicata (drizzle 0004).
+   ✅ **Il cron applicato il 7 dicembre**, in un colpo solo con la funzione a
+   7 giorni (§16): drizzle 0030, identica al carattere alle nostre due
+   migration messe in fila. `cron.job` letto da Lovable: tutti `active`.
 1. **Bacheca, employer e worker**: provarle con dati veri (appendere,
    assumere, terminare, l'avviso di scadenza; lato worker gli stati e la
    recensione dalla card) — scritte e verificate solo con dati finti.
@@ -1739,7 +1740,8 @@ fine → recensione del worker + **cuore** dell'employer.
   PGlite: 12 casi, con la versione a 5 ne falliscono 2). La chiusura la fa
   il **server**: `chiudi_lavori_scaduti()` ogni giorno alle 03:15 UTC con
   **pg_cron** (migration `20261021120100_cron_chiusura_lavori.sql`, a parte
-  apposta), e scrive in chat «Il lavoro si è chiuso automaticamente». I
+  apposta; ⚠️ applicata solo il 7 dicembre: fino ad allora nessun lavoro si
+  è mai chiuso da solo), e scrive in chat «Il lavoro si è chiuso automaticamente». I
   cartellini «in prova» non si chiudono da soli: non sono ancora un lavoro.
 - **Senza data di fine: ogni 3 mesi dalla data di ASSUNZIONE** l'app chiede
   «è ancora attivo?». `assunto_il` lo scrive il trigger all'assunzione, non
