@@ -8,6 +8,7 @@ import {
   riduciPicchi,
   ePdf,
   eSegnaposto,
+  testoDaCercare,
   etichettaMessaggio,
   nomeAllegato,
   nomePulito,
@@ -98,4 +99,16 @@ test("vocali: durata leggibile ed estensione", () => {
   assert.equal(durataVocale(90.9), "1:30");
   assert.equal(estensioneVocale("audio/mp4;codecs=mp4a.40.2"), "m4a");
   assert.equal(estensioneVocale("audio/webm;codecs=opus"), "webm");
+});
+
+test("il testo in cui si cerca un messaggio", () => {
+  const base = { content: "Ci vediamo alle 9", attachment_url: null };
+  assert.equal(testoDaCercare(base), "Ci vediamo alle 9");
+  assert.equal(testoDaCercare({ ...base, is_system: true }), "");
+  assert.equal(testoDaCercare({ ...base, nascosto_il: "2026-12-07T10:00:00Z" }), "");
+  assert.equal(testoDaCercare({ content: "📷 Foto", attachment_url: "c/u/1-foto.jpg" }), "");
+  assert.equal(testoDaCercare({ content: "🎤 Vocale", attachment_url: "c/u/1731400000000-vocale-12s-0123456789012345678901234567890123456789.m4a" }), "");
+  assert.equal(testoDaCercare({ content: "📄 CV-Sara.pdf", attachment_url: "c/u/1731400000000-CV-Sara.pdf" }), "CV-Sara.pdf");
+  // Un testo scritto accanto a un documento: si cerca nel testo.
+  assert.equal(testoDaCercare({ content: "Ecco il mio CV", attachment_url: "c/u/1731400000000-CV-Sara.pdf" }), "Ecco il mio CV");
 });

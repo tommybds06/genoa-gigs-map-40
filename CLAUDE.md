@@ -2360,6 +2360,39 @@ o in «Cerca in chat» (lì SOPRA la scheda, che resta).
   moderazione (e ne trovava il testo), mentre in chat al loro posto c'era
   «Messaggio tolto…». Ora li esclude; senza la correzione 2 casi falliscono.
 
+**CERCA NELLE CHAT (7 dicembre)** — la lente in Messaggi, accanto alla
+campanella (in tutte e due le linguette: la testata non cambia), apre
+`chat/CercaNelleChat.tsx`. Come WhatsApp e Telegram, due sezioni:
+- **Chat**: nome della persona o titolo dell'annuncio (`cercaChat` in
+  `lib/chatLista.ts`; il nome vince). Le chat sono già in memoria.
+- **Messaggi**: il testo di TUTTE le chat, dal database
+  (`hooks/useCercaMessaggi` → `cerca_messaggi`, migration
+  `20261207160000_cerca_messaggi.sql`, PGlite 17 casi, due giri, 4
+  controprove), 250 ms dopo l'ultima lettera. La funzione è SECURITY
+  INVOKER: valgono le regole di lettura dei messaggi. L'app rifiltra col
+  testo di adesso (`cercaMessaggi` + `testoDaCercare` in `lib/allegati.ts`,
+  le stesse regole di «Cerca in chat») e toglie le chat ELIMINATE dalla
+  propria lista.
+- Senza accenti e maiuscole: `testo_per_cercare` nel database e
+  `senzaAccenti` nell'app sono la STESSA regola (da tenere uguali); l'
+  apostrofo curvo dell'iPhone vale come quello dritto, anche in «Cerca in
+  chat». ⚠️ Il database piega solo le lettere accentate di italiano,
+  francese e spagnolo; l'app tutte.
+- ✅ Ordine indifferente: senza la funzione (PGRST202) si ripiega su
+  `ilike` (`perLike`: `%` e `_` restano caratteri), che non ignora gli
+  accenti. Nessun tipo scritto a mano in `types.ts`: la funzione si chiama
+  con un tipo generico, SUL client (§2, lezione 13), così una migration di
+  Lovable applicata prima non rompe il build (§35).
+- Toccando un messaggio si apre la sua chat già SU di lui (`daMostrare` in
+  Messaggi aspetta i messaggi, poi `mostraMessaggio` senza scorrere: si
+  arriva da fuori), che lampeggia come da «Cerca in chat». La tastiera si
+  apre subito (su iPhone dopo un tocco sul campo).
+- Banco: `cerca_messaggi` finta, `ilike` in `postgrest.ts`,
+  `window.__senzaCercaMessaggi` (il database di prima) e
+  `__erroreCercaMessaggi`. Prova col tocco: 38 casi; tolto il filtro delle
+  chat eliminate la scheda va in errore, tolto l'effetto la chat resta in
+  fondo (4 casi falliscono).
+
 # 17. Lo splash d'apertura — ottobre 2026
 
 ⚠️ **Dal 19 novembre di nuovo A OGNI APERTURA** (Tommaso: «rimetti

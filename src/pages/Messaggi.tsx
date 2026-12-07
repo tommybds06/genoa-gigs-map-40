@@ -34,6 +34,7 @@ import { chatInLista } from "@/lib/chatLista";
 import { usePressioneLunga } from "@/hooks/usePressioneLunga";
 import { MenuContestuale, type AncoraMenu } from "@/components/ui/MenuContestuale";
 import { CercaInChat } from "@/components/chat/CercaInChat";
+import { CercaNelleChat } from "@/components/chat/CercaNelleChat";
 import { Puntina1 } from "@/components/icons/puntine";
 import { SearchIcon, BidoneIcon, AnnunciIcon, BloccaIcon } from "@/components/icons/uiIcons";
 import { ChatListSkeleton } from "@/components/skeletons/ChatListSkeleton";
@@ -121,6 +122,11 @@ const Messaggi = () => {
   const [daEliminare, setDaEliminare] = useState<Message | null>(null);
   const [menuChat, setMenuChat] = useState<{ chat: Chat; ancora: AncoraMenu } | null>(null);
   const [cercaAperta, setCercaAperta] = useState(false);
+  /* «CERCA NELLE CHAT» (7 dicembre): la lente in testata. Toccando un
+     messaggio trovato si apre la sua chat su quel messaggio: `daMostrare`
+     aspetta che la chat e i suoi messaggi ci siano. */
+  const [cercaTutteAperta, setCercaTutteAperta] = useState(false);
+  const [daMostrare, setDaMostrare] = useState<{ chatId: string; id: string } | null>(null);
   const premiChat = usePressioneLunga<Chat>((chat, el) =>
     setMenuChat({ chat, ancora: { rett: el.getBoundingClientRect(), lato: 'sx', raggio: 14 } })
   );
@@ -173,9 +179,7 @@ const Messaggi = () => {
      tastiera che si chiude nello stesso momento, è il modo più sicuro di
      spostare lo schermo dove non c'è niente. E la chat smette di restare
      incollata in fondo, se no la prima foto che si carica la riporterebbe giù. */
-  const vaiAlMessaggio = (id: string) => {
-    (document.activeElement as HTMLElement | null)?.blur();
-    setCercaAperta(false);
+  const mostraMessaggio = (id: string, { ritardo, liscio }: { ritardo: number; liscio: boolean }) => {
     window.setTimeout(() => {
       const area = messagesContainerRef.current;
       const riga = area?.querySelector<HTMLElement>(`[data-messaggio="${id}"]`);
@@ -186,13 +190,29 @@ const Messaggi = () => {
       incollato.current = false;
       area.scrollTo({
         top: area.scrollTop + r.top - a.top - Math.max(0, (a.height - r.height) / 2),
-        behavior: fermo ? 'auto' : 'smooth',
+        behavior: liscio && !fermo ? 'smooth' : 'auto',
       });
       riga.animate(
         [{ backgroundColor: 'hsl(var(--accent))' }, { backgroundColor: 'hsl(var(--accent))', offset: 0.6 }, { backgroundColor: 'transparent' }],
         { duration: 1800, delay: fermo ? 0 : 250 }
       );
-    }, 320);
+    }, ritardo);
+  };
+  const vaiAlMessaggio = (id: string) => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    setCercaAperta(false);
+    mostraMessaggio(id, { ritardo: 320, liscio: true });
+  };
+
+  /* Da «Cerca nelle chat». Una chat: si apre. Un messaggio: si apre la sua
+     chat e, appena i messaggi ci sono, si va lì SENZA scorrere (si arriva da
+     fuori: partire dal fondo e risalire tutta la conversazione sarebbe solo
+     strada) e il messaggio lampeggia come da «Cerca in chat». */
+  const apriDaRicerca = (chat: Chat, idMessaggio?: string) => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    setCercaTutteAperta(false);
+    setSelectedChat(chat);
+    setDaMostrare(idMessaggio ? { chatId: chat.id, id: idMessaggio } : null);
   };
 
   /* Bacheca: per tutti e due i ruoli — l'employer ci appende chi lavora con
@@ -282,6 +302,7 @@ const Messaggi = () => {
     setAllegaAperta(false);
     setMenuMessaggio(null);
     setCercaAperta(false);
+    setCercaTutteAperta(false);
     setSchedaBachecaAperta(false);
   }, [visibile]);
 
@@ -479,6 +500,19 @@ const Messaggi = () => {
     prevMessagesCountRef.current = 0;
     inFondo();
   }, [selectedChat?.id, messaggiCaricati]);
+
+  // Da «Cerca nelle chat»: appena ci sono i messaggi della chat, a quello
+  // trovato. Chiusa la chat prima (o aperta un'altra), non serve più.
+  useEffect(() => {
+    if (!daMostrare) return;
+    if (selectedChat?.id !== daMostrare.chatId) {
+      setDaMostrare(null);
+      return;
+    }
+    if (!messages.some((m) => m.id === daMostrare.id)) return;
+    setDaMostrare(null);
+    mostraMessaggio(daMostrare.id, { ritardo: 0, liscio: false });
+  }, [daMostrare, selectedChat?.id, messages]);
 
   // Chi sale da solo si stacca; chi torna in fondo si riattacca.
   useEffect(() => {
@@ -1555,7 +1589,26 @@ const Messaggi = () => {
        <div className="flex flex-col h-full bg-background">
          {/* La testata di tutte le schede (layout/Header): il contenuto
              parte subito sotto, come in Lista. */}
-         <Header />
+         {/* La lente (7 dicembre): cerca in TUTTE le chat. Come la lente
+             nella testata di una chat e la campanella: 28 px nel colore del
+             ruolo, bersaglio da 44. In tutte e due le linguette: la testata
+             non cambia passando da Chat a Bacheca. */}
+         <Header
+           azioni={
+             <button
+               type="button"
+               onClick={() => setCercaTutteAperta(true)}
+               aria-label="Cerca nelle chat"
+               title="Cerca nelle chat"
+               className={cn(
+                 'shrink-0 rounded-full p-2 transition-transform active:scale-95',
+                 isEmployer ? 'hover:bg-employer-50' : 'hover:bg-accent'
+               )}
+             >
+               <SearchIcon className={cn('h-7 w-7', isEmployer ? 'text-employer' : 'text-primary')} />
+             </button>
+           }
+         />
 
          <main ref={rifScorrimento} className="flex-1 px-4 pb-4 overflow-y-auto">
            <Tabs value={vista} onValueChange={cambiaVista} className="w-full">
@@ -1630,6 +1683,15 @@ const Messaggi = () => {
        }
      />
      <FinestraBlocca persona={daBloccare} onChiudi={() => setDaBloccare(null)} />
+     <CercaNelleChat
+       aperta={cercaTutteAperta}
+       chats={inLista}
+       mioId={user?.id}
+       isEmployer={isEmployer}
+       onChiudi={() => setCercaTutteAperta(false)}
+       onApriChat={(chat) => apriDaRicerca(chat)}
+       onApriMessaggio={apriDaRicerca}
+     />
     </>
   );
 };

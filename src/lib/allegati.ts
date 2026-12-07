@@ -91,6 +91,25 @@ export const segnapostoAllegato = (percorso: string) => {
 export const eSegnaposto = (testo: string | null | undefined) =>
   !!testo && (testo === SEGNAPOSTO_FOTO || testo === SEGNAPOSTO_VOCALE || testo.startsWith(PREFISSO_DOCUMENTO));
 
+/**
+ * Il testo in cui si CERCA un messaggio («Cerca in chat», «Cerca nelle chat»):
+ * - i messaggi automatici no (non li ha scritti nessuno), quelli tolti dalla
+ *   moderazione nemmeno (in chat al loro posto c'è «Messaggio tolto…»);
+ * - di un documento mandato da solo, il nome del file;
+ * - di una foto o di un vocale da soli, niente: «Foto» troverebbe tutte le
+ *   foto, che stanno già nella loro linguetta.
+ */
+export function testoDaCercare(m: {
+  content: string | null;
+  attachment_url: string | null;
+  is_system?: boolean | null;
+  nascosto_il?: string | null;
+}): string {
+  if (m.is_system || m.nascosto_il) return "";
+  if (!eSegnaposto(m.content)) return m.content ?? "";
+  return m.attachment_url && tipoAllegato(m.attachment_url) === "documento" ? nomeAllegato(m.attachment_url) : "";
+}
+
 /* ------------------------------------------------------------------ */
 /* Vocali                                                              */
 /* ------------------------------------------------------------------ */

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cercaMessaggi, chatInLista, eNascosta, ritaglio, senzaAccenti } from "./chatLista.ts";
+import { cercaChat, cercaMessaggi, chatInLista, eNascosta, perLike, ritaglio, senzaAccenti, trovaIn } from "./chatLista.ts";
 
 const m = (iso: string) => ({ created_at: iso });
 
@@ -50,4 +50,32 @@ test("il ritaglio porta la corrispondenza a inizio riga", () => {
   assert.equal(r.prima.startsWith("…"), true);
   assert.equal(r.prima.length, 25);
   assert.equal(ritaglio({ testo: "domani sì", inizio: 0, fine: 6 }).prima, "");
+});
+
+test("l'apostrofo curvo dell'iPhone vale come quello dritto", () => {
+  assert.equal(senzaAccenti("Sant\u2019Ilario"), "sant'ilario");
+  assert.deepEqual(trovaIn("Ci vediamo a Sant\u2019Ilario", "sant'ilario"), { inizio: 13, fine: 24 });
+  assert.deepEqual(trovaIn("Ci vediamo a Sant'Ilario", "sant\u2019ilario"), { inizio: 13, fine: 24 });
+});
+
+test("cercare fra le chat: prima il nome, poi l'annuncio, nell'ordine della lista", () => {
+  const chats = [
+    { id: "a", nome: "Caffè Marea", annuncio: "Barista per il weekend" },
+    { id: "b", nome: "Marco Rossi", annuncio: "Cameriere da Marco" },
+    { id: "c", nome: "Trattoria Da Ugo", annuncio: "Cameriere per il pranzo" },
+    { id: "d", nome: null, annuncio: null },
+  ];
+  const campi = (c: (typeof chats)[number]) => ({ nome: c.nome, annuncio: c.annuncio });
+  assert.deepEqual(cercaChat(chats, "marco", campi).map((t) => [t.chat.id, t.campo]), [["b", "nome"]]);
+  assert.deepEqual(cercaChat(chats, "CAMERIERE", campi).map((t) => [t.chat.id, t.campo]), [["b", "annuncio"], ["c", "annuncio"]]);
+  const caffe = cercaChat(chats, "caffe", campi)[0];
+  assert.equal(caffe.testo.slice(caffe.inizio, caffe.fine), "Caffè");
+  assert.deepEqual(cercaChat(chats, "m", campi), []);
+  assert.deepEqual(cercaChat(chats, "zzz", campi), []);
+});
+
+test("il testo per ilike: %, _ e la barra rovesciata diventano letterali", () => {
+  assert.equal(perLike(" 50% "), "50\\%");
+  assert.equal(perLike("a_b\\c"), "a\\_b\\\\c");
+  assert.equal(perLike("caffè"), "caffè");
 });

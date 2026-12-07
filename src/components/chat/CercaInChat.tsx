@@ -6,7 +6,7 @@ import { useAllegato } from "@/hooks/useAttachmentUrl";
 import { useTastiera } from "@/hooks/useTastiera";
 import { FotoStampata } from "@/components/ui/FotoStampata";
 import { MISURA_FOTO } from "@/lib/foto";
-import { eSegnaposto, nomeAllegato, tipoAllegato } from "@/lib/allegati";
+import { nomeAllegato, testoDaCercare, tipoAllegato } from "@/lib/allegati";
 import { cercaMessaggi, ritaglio } from "@/lib/chatLista";
 import { etichettaGiorno, oraMessaggio } from "@/lib/dates";
 import type { Messaggio } from "@/hooks/useMessaggi";
@@ -49,14 +49,6 @@ import { cn } from "@/lib/utils";
  *   `-foto-b` alternate: su miniature da ~110 px due forme diverse vicine.
  */
 type Vista = "foto" | "documenti";
-
-const testoCercabile = (m: Messaggio) => {
-  // Un messaggio tolto dalla moderazione in chat è «Messaggio tolto…»: qui
-  // non deve ricomparire col testo di prima.
-  if (m.is_system || m.nascosto_il) return "";
-  if (!eSegnaposto(m.content)) return m.content ?? "";
-  return tipoAllegato(m.attachment_url) === "documento" ? nomeAllegato(m.attachment_url!) : "";
-};
 
 const quando = (iso: string) => `${etichettaGiorno(iso)}, ${oraMessaggio(iso)}`;
 
@@ -147,7 +139,7 @@ export function CercaInChat({
       documenti: conAllegato.filter((m) => tipoAllegato(m.attachment_url) === "documento"),
     };
   }, [messaggi]);
-  const trovati = useMemo(() => cercaMessaggi(messaggi, cerca, testoCercabile), [messaggi, cerca]);
+  const trovati = useMemo(() => cercaMessaggi<Messaggio>(messaggi, cerca, testoDaCercare), [messaggi, cerca]);
   const staCercando = cerca.trim().length >= 2;
   const chi = (m: Messaggio) => (m.sender_id === mioId ? "Tu" : nomeAltro);
   const inchiostro = isEmployer ? "text-employer-800" : "text-primary-strong";
