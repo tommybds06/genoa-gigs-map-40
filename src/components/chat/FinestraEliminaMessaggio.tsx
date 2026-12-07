@@ -12,9 +12,18 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Ventose } from "@/components/ui/Ventose";
+import { USCITA_CARTELLO } from "@/components/ui/Cartello";
 import { supabase } from "@/integrations/supabase/client";
-import { togliMessaggio, type Messaggio } from "@/hooks/useMessaggi";
+import { togliMessaggioDopo, type Messaggio } from "@/hooks/useMessaggi";
 import { toStoragePath } from "@/hooks/useAttachmentUrl";
+
+/**
+ * Il messaggio esce quando il cartello se n'è andato (sale e il velo sfuma in
+ * `USCITA_CARTELLO`). Non prima: partito a metà, l'uscita perdeva tre
+ * fotogrammi proprio quando la finestra si smonta (misurato: un buco di
+ * 47 ms, ogni volta; dal vivo, senza finestra, nessuno).
+ */
+const RITARDO_USCITA = USCITA_CARTELLO + 40;
 
 /**
  * «ELIMINARE IL MESSAGGIO?» (7 dicembre) — come Telegram: un proprio
@@ -52,9 +61,11 @@ export function FinestraEliminaMessaggio({
     try {
       const { data: allegato, error } = await supabase.rpc("elimina_messaggio", { p_messaggio: messaggio.id });
       if (error) throw error;
-      togliMessaggio(queryClient, messaggio.id);
-      queryClient.invalidateQueries({ queryKey: ["chats"] });
+      // Prima il cartello se ne va, poi il messaggio esce (`UscitaMessaggio`):
+      // tolto subito, la sua uscita si vedrebbe sotto il velo scuro.
       onChiudi();
+      togliMessaggioDopo(queryClient, messaggio.id, RITARDO_USCITA);
+      queryClient.invalidateQueries({ queryKey: ["chats"] });
       if (allegato) {
         const { error: errFile } = await supabase.storage.from("chat-attachments").remove([toStoragePath(allegato)]);
         if (errFile) console.error("[Politask] file del messaggio eliminato rimasto nello Storage", errFile);

@@ -1,6 +1,8 @@
 import { CopiaIcon, FreccettaIcon, RispondiIcon, SegnalaIcon, SpuntaIcon } from "@/components/icons/uiIcons";
 import { SchedaSegnala } from "@/components/segnala/SchedaSegnala";
 import { FinestraEliminaMessaggio } from "@/components/chat/FinestraEliminaMessaggio";
+import { UscitaMessaggio } from "@/components/chat/UscitaMessaggio";
+import { useMessaggiUscenti } from "@/hooks/useMessaggiUscenti";
 import { FotoATuttoSchermo } from "@/components/chat/FotoATuttoSchermo";
 import { FinestraBlocca, type PersonaDaBloccare } from "@/components/blocchi/FinestraBlocca";
 import { erroreBloccato, rileggiStatoBlocco, sbloccaEDillo, useMieiBlocchi, useStatoBlocco } from "@/hooks/useBlocchi";
@@ -89,6 +91,8 @@ const Messaggi = () => {
   /* I messaggi della chat aperta, dalla cache (useMessaggi): riaprendo una
      chat ci sono al primo fotogramma, niente più lista vuota e poi il salto. */
   const { data: messages = [], isFetched: messaggiCaricati } = useMessaggi(selectedChat?.id);
+  // I messaggi da disegnare: quelli veri più quelli che stanno uscendo.
+  const righe = useMessaggiUscenti(messages, selectedChat?.id);
   /* LA FOTO A TUTTO SCHERMO (7 dicembre): dalla bolla o da «Cerca in chat»,
      e da lì si scorre fra tutte le foto di questa chat. Solo quelle partite
      e non tolte dalla moderazione. */
@@ -995,7 +999,7 @@ const Messaggi = () => {
                   {(selectedChat.other_user?.full_name || 'U')[0].toUpperCase()}
                 </AvatarFallback>
               </Avatar>
-              <span className="min-w-0 flex-1 truncate text-[17px] font-semibold leading-tight">
+              <span className="nome-chat min-w-0 flex-1 truncate text-lg leading-tight">
                 {selectedChat.other_user?.full_name || 'Utente'}
               </span>
             </button>
@@ -1080,9 +1084,19 @@ const Messaggi = () => {
                messaggi riempiono lo schermo non cambia niente: si resta
                incollati al fondo (`incollato`). */
             <div ref={contenutoChatRef} className="pb-3 pt-1">
-              {messages.map((msg, i) => {
-                const prec = messages[i - 1];
-                const succ = messages[i + 1];
+              {righe.map(({ m: msg, uscente }, i) => {
+                /* Con un messaggio che sta USCENDO (`UscitaMessaggio`):
+                   - la forma delle bolle (gruppi) la decidono solo i messaggi
+                     che restano: chi resta prende subito la forma finale;
+                   - il separatore del giorno invece resta dov'era: se il
+                     giorno ha altri messaggi, sta fuori dal messaggio che
+                     esce (e non salta sotto di lui); se era l'unico, se ne
+                     va con lui. */
+                const vero = (j: number, passo: number) => {
+                  for (let k = j + passo; k >= 0 && k < righe.length; k += passo) if (!righe[k].uscente) return righe[k].m;
+                  return undefined;
+                };
+                const prec = righe[i - 1]?.m;
                 const nuovoGiorno = !prec || chiaveGiorno(prec.created_at) !== chiaveGiorno(msg.created_at);
                 /* Stesso gruppo = stessa persona, stesso giorno, a meno di
                    5 minuti: le bolle si stringono e solo l'ultima ha l'angolo
@@ -1092,6 +1106,10 @@ const Messaggi = () => {
                   a.sender_id === b.sender_id &&
                   chiaveGiorno(a.created_at) === chiaveGiorno(b.created_at) &&
                   Math.abs(new Date(b.created_at).getTime() - new Date(a.created_at).getTime()) < 5 * 60_000;
+                const precGruppo = uscente ? prec : vero(i, -1);
+                const succGruppo = uscente ? righe[i + 1]?.m : vero(i, 1);
+                const succ = righe[i + 1]?.m;
+                const separatoreResta = uscente && !!succ && chiaveGiorno(succ.created_at) === chiaveGiorno(msg.created_at);
 
                 const separatore = nuovoGiorno && (
                   <div role="separator" className="flex items-center gap-3 pb-1 pt-4">
@@ -1111,9 +1129,7 @@ const Messaggi = () => {
                   const tipo = tipoDiSistema(msg.content);
                   const Icona =
                     tipo === 'assunzione' ? GenericoIcon : tipo === 'chiusura' ? OrologioIcon : tipo === 'lavoro' ? AnnunciIcon : InfoIcon;
-                  return (
-                    <Fragment key={msg.id}>
-                      {separatore}
+                  const timbro = (
                       <div className="flex justify-center py-2">
                         <span
                           className={cn(
@@ -1127,24 +1143,57 @@ const Messaggi = () => {
                           <span>{testoDiSistema(msg.content, { isEmployer, nomeAltro: selectedChat.other_user?.full_name })}</span>
                         </span>
                       </div>
+                  );
+                  return (
+                    <Fragment key={msg.id}>
+                      {uscente ? (
+                        <>
+                          {separatoreResta && separatore}
+                          <UscitaMessaggio mio={false}>
+                            {!separatoreResta && separatore}
+                            {timbro}
+                          </UscitaMessaggio>
+                        </>
+                      ) : (
+                        <>
+                          {separatore}
+                          {timbro}
+                        </>
+                      )}
                     </Fragment>
                   );
                 }
 
+                const mio = msg.sender_id === user?.id;
+                const bolla = (
+                  <MessageBubble
+                    message={msg}
+                    isOwn={mio}
+                    isEmployer={isEmployer}
+                    onReply={handleReply}
+                    onMenu={apriMenuMessaggio}
+                    continuaGruppo={!nuovoGiorno && stessoGruppo(precGruppo, msg)}
+                    chiudeGruppo={!stessoGruppo(msg, succGruppo)}
+                    onRiprova={riprovaMessaggio}
+                    onApriFoto={(m) => setFotoAperta(m.id)}
+                  />
+                );
                 return (
                   <Fragment key={msg.id}>
-                    {separatore}
-                    <MessageBubble
-                      message={msg}
-                      isOwn={msg.sender_id === user?.id}
-                      isEmployer={isEmployer}
-                      onReply={handleReply}
-                      onMenu={apriMenuMessaggio}
-                      continuaGruppo={!nuovoGiorno && stessoGruppo(prec, msg)}
-                      chiudeGruppo={!stessoGruppo(msg, succ)}
-                      onRiprova={riprovaMessaggio}
-                      onApriFoto={(m) => setFotoAperta(m.id)}
-                    />
+                    {uscente ? (
+                      <>
+                        {separatoreResta && separatore}
+                        <UscitaMessaggio mio={mio}>
+                          {!separatoreResta && separatore}
+                          {bolla}
+                        </UscitaMessaggio>
+                      </>
+                    ) : (
+                      <>
+                        {separatore}
+                        {bolla}
+                      </>
+                    )}
                   </Fragment>
                 );
               })}
@@ -1507,7 +1556,7 @@ const Messaggi = () => {
                        />
                        <div className="min-w-0 flex-1">
                          <div className="flex items-center gap-2">
-                           <h3 className={cn('truncate text-[15px]', nonLetti > 0 ? 'font-bold' : 'font-semibold')}>
+                           <h3 className="nome-chat truncate text-[15px]">
                              {chat.other_user?.full_name || 'Utente'}
                            </h3>
                            {isHired && <StatusBadge stato="hired" />}

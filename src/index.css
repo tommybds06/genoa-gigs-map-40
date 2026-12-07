@@ -531,6 +531,18 @@
     letter-spacing: -0.045em;
   }
 
+  /* I NOMI nelle chat (lista, testata della chat, «Cerca nelle chat») in
+     Shinjo, come i titoli. In lista lo dava il tag `h3`; in testata il nome
+     era un `h2` finché il 23 ottobre non è diventato un bottone, e da lì era
+     Outfit senza che nessuno lo decidesse. Una classe, così non dipende più
+     dal tag. La misura la mette chi la usa. */
+  .nome-chat {
+    font-family: 'Shinjo', 'Outfit', sans-serif;
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: -0.045em;
+  }
+
   /* LA CARD — dal 18 novembre è un componente, `ui/CartaCard.tsx`: contorno
      calcolato su tutti i lati + spessore. Qui c'era `.material-card`, la
      sagoma a 9 sezioni con le quattro varianti ribaltate (sagoma-card-*,

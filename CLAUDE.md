@@ -353,7 +353,14 @@ schermata: convertiti ai fondi `-soft`.
   bottoni**. Mai sotto i ~18px: l'irregolarità diventa rumore.
 - **Outfit** per il testo di lettura. ⚠️ Provato **Gabarito** al suo posto e
   riportato indietro: vince come display, ma sul testo minuto è meno neutro.
-- Classi: `.titolo-sezione`, `.titolo-vuoto`, `.titolo-mini`.
+- Classi: `.titolo-sezione`, `.titolo-vuoto`, `.titolo-mini`, e
+  `.nome-chat` per i nomi nelle chat (lista, testata, «Cerca nelle chat»).
+- ⚠️ **Shinjo arriva da solo SOLO a `h1`–`h6` e `label`** (regola globale
+  in `index.css`): cambiando il tag cambia il carattere senza che nessuno lo
+  decida. Il nome nella testata della chat era un `h2`; il 23 ottobre è
+  diventato un bottone e per sei settimane è stato Outfit (Tommaso, 7
+  dicembre: «perché il nome è diventato Outfit?»). Dove Shinjo è una scelta,
+  va una classe, non il tag.
 - `font-synthesis: none` — con un peso solo, il finto grassetto imbratta.
 
 ## Altre regole
@@ -2320,6 +2327,28 @@ Applicata il 7 dicembre (drizzle 0033, identica), prima del push.
 - Restano, di proposito: la copia in una SEGNALAZIONE già fatta (se no si
   insulta e si cancella) e il PUSH già arrivato (ritirarlo vorrebbe dire
   mandarne un altro, §28).
+- **L'USCITA** (Tommaso: «scompare in un millisecondo, nessuna
+  microanimazione»): `useMessaggiUscenti` tiene in vista per 320 ms il
+  messaggio tolto, al suo posto, e `chat/UscitaMessaggio` lo fa sfumare
+  rimpicciolendolo verso il suo lato mentre il suo spazio si chiude (curva
+  dolce ai due capi: con un ease-out chi stava vicino si muoveva di 16 px in
+  un fotogramma). Liscia, non a scatti (lo scotch del toast insegna, §30).
+  Vale anche per l'eliminazione dal vivo e per «Non inviato»; non per un
+  cambio di chat né per più di 3 messaggi insieme; con «riduci movimento»
+  niente.
+  - Eliminato da qui, esce DOPO il cartello (`togliMessaggioDopo`, 460 +
+    40 ms): a metà si vedeva sotto il velo, e perdeva tre fotogrammi
+    proprio quando la finestra si smonta. La cancellazione che intanto
+    torna col tempo reale viene ignorata (`tolgoDopo`).
+  - Chi resta prende subito la forma finale (i gruppi si calcolano senza
+    chi esce), e il suo margine SCIVOLA (`transition` su `margin-top` in
+    `MessageBubble`): senza, un sobbalzo di 10 px all'inizio. Il separatore
+    del giorno resta fermo se il giorno ha altri messaggi, se no esce col
+    messaggio.
+  - Misurato a ogni fotogramma (390 × 2,625, GPU vera): nessun salto, un
+    solo fotogramma lungo (32 ms) al primo passo dell'uscita, a bolla
+    ancora ferma. Prova col tocco: 37 casi; tre controprove (senza margine
+    che scivola, senza uscita, separatore sempre dentro) falliscono.
 - Informativa: una riga alla prossima versione (chi scrive può eliminare un
   suo messaggio, per tutti e due). Non cambia cosa si raccoglie.
 - Banco: `elimina_messaggio` finta, cancellazioni senza filtro in

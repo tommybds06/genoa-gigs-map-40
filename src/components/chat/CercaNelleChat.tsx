@@ -182,7 +182,7 @@ export function CercaNelleChat({
                       >
                         {fotoDi(t.chat, "h-11 w-11")}
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[15px] font-semibold text-ink">
+                          <span className="nome-chat block truncate text-[15px] text-ink">
                             {t.campo === "nome" ? evidenzia(t, inchiostro) : t.chat.other_user?.full_name || "Utente"}
                           </span>
                           {t.chat.job?.title && (
@@ -213,7 +213,7 @@ export function CercaNelleChat({
                           {fotoDi(chat, "h-10 w-10")}
                           <span className="min-w-0 flex-1">
                             <span className="flex items-baseline gap-2">
-                              <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">
+                              <span className="nome-chat min-w-0 flex-1 truncate text-[15px] text-ink">
                                 {chat.other_user?.full_name || "Utente"}
                               </span>
                               <span className="shrink-0 text-xs text-muted-foreground">

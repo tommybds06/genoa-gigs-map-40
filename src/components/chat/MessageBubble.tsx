@@ -192,8 +192,18 @@ export const MessageBubble = ({
   return (
     /* `data-messaggio`: «Cerca in chat» scorre fin qui e fa lampeggiare la
        riga. `-mx-4 px-4`: la riga arriva ai bordi dello schermo (il
-       contenitore ha `px-4`), così il lampo e il trascinamento li prendono. */
-    <div data-messaggio={message.id} className={cn("group relative -mx-4 px-4", continuaGruppo ? "mt-0.5" : "mt-3")}>
+       contenitore ha `px-4`), così il lampo e il trascinamento li prendono.
+       Il margine SCIVOLA: quando un messaggio vicino se ne va
+       (`UscitaMessaggio`) questo può cambiare gruppo, e i 10 px di
+       differenza a scatto si vedevano come un sobbalzo. Un messaggio nuovo
+       nasce già col suo margine: la transizione non parte. */
+    <div
+      data-messaggio={message.id}
+      className={cn(
+        "group relative -mx-4 px-4 [transition:margin-top_260ms_cubic-bezier(0.4,0,0.2,1)]",
+        continuaGruppo ? "mt-0.5" : "mt-3"
+      )}
+    >
       <motion.div
         aria-hidden="true"
         className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-muted p-2"

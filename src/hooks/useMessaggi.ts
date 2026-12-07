@@ -105,12 +105,33 @@ export function inserisciMessaggio(qc: QueryClient, chatId: string, m: Messaggio
 }
 
 /**
+ * Eliminati da QUESTO telefono e non ancora tolti: escono dopo un attimo
+ * (`togliMessaggioDopo`), e intanto la cancellazione che torna col tempo
+ * reale non deve toglierli prima.
+ */
+const tolgoDopo = new Set<string>();
+
+/**
+ * Come `togliMessaggio`, ma fra `ms`: chi elimina un suo messaggio lo vede
+ * uscire quando il cartello di conferma se n'è quasi andato, non sotto il
+ * velo scuro (`FinestraEliminaMessaggio`).
+ */
+export function togliMessaggioDopo(qc: QueryClient, id: string, ms: number) {
+  tolgoDopo.add(id);
+  window.setTimeout(() => {
+    tolgoDopo.delete(id);
+    togliMessaggio(qc, id);
+  }, ms);
+}
+
+/**
  * Toglie un messaggio ELIMINATO (7 dicembre) da tutte le chat in memoria, e
  * la sua citazione dalle risposte che lo citavano (nel database
  * `reply_to_id` diventa vuoto da solo). Per id: col tempo reale una
  * cancellazione porta solo l'id, non la chat.
  */
 export function togliMessaggio(qc: QueryClient, id: string) {
+  if (tolgoDopo.has(id)) return;
   // `reply_to?.id` anche: l'aggiornamento delle risposte (reply_to_id vuoto)
   // può arrivare col tempo reale PRIMA della cancellazione.
   const cita = (m: Messaggio) => m.reply_to_id === id || m.reply_to?.id === id;
