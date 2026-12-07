@@ -2827,8 +2827,19 @@ risponde 200 ma con `[]`: le RLS non gli danno righe).
   annunci chiedono `profiles(tipo_employer, …)`, e una colonna che non c'è
   fa fallire tutta la lettura (42703). Successo il 24 ottobre in locale prima
   di applicare la migration: niente era stato cancellato.
-- ⚠️ Non fatto: cambiare l'area da Modifica profilo (oggi solo in
-  configurazione). Il controllo dei 18 anni per chi non manda la data: ✅
+- ✅ **La zona si cambia anche da Modifica profilo** (7 dicembre): la mappa
+  della configurazione (`AreaPicker`) con sotto «Gli annunci già pubblicati
+  restano dove sono: la zona nuova vale per i prossimi». Decisione di
+  Tommaso: la zona è del profilo, non del singolo annuncio (un trasloco, la
+  babysitter dai nonni), e chi si è candidato l'ha fatto per quel posto.
+  ⚠️ Nel database succedeva il contrario: `pubblica_riservati` spostava
+  TUTTI gli annunci del privato, e `posizione_annuncio` (BEFORE UPDATE) li
+  rimetteva sulla zona attuale a OGNI modifica, anche la chiusura di notte.
+  Migration `20261207140000_annunci_del_privato_fermi.sql` (PGlite: 11
+  casi; coi trigger di prima ne falliscono 4): la zona passa a un annuncio
+  solo quando nasce. Il quartiere del campo si calcola dal centro SPOSTATO
+  (centro vero + `spostamento_*` dai riservati), come fa il database. Sul
+  banco col tocco (Caffè Marea fatta privato nei dati finti): 8 casi. Il controllo dei 18 anni per chi non manda la data: ✅
   4 dicembre (§36).
 
 ---

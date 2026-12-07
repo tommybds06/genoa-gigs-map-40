@@ -20,7 +20,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { TesseraIndietro } from "@/components/ui/Tessera";
 import type { SocialLinks } from "@/contexts/UserContext";
 import { etichettaInstagram, leggiSocial } from "@/lib/social";
-import { MESSAGGI_PARTITA_IVA, verificaPartitaIva } from "@/lib/registrazione";
+import { MESSAGGI_PARTITA_IVA, RAGGIO_AREA, salvaRiservati, verificaPartitaIva } from "@/lib/registrazione";
+import { AreaPicker } from "@/components/onboarding/AreaPicker";
 import { VerificaIdentita } from "@/components/profile/VerificaIdentita";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Ventose } from "@/components/ui/Ventose";
@@ -55,6 +56,46 @@ const EditProfile = () => {
     if (esito === "valida" || esito === "non_valida") await refetch();
   };
   const queryClient = useQueryClient();
+
+  /* LA ZONA DEL PRIVATO (7 dicembre): si cambia anche da qui, non solo in
+     configurazione. Il centro vero e lo spostamento casuale stanno nei dati
+     riservati (li legge solo lui). Gli annunci già pubblicati restano dove
+     sono: lo decide il database (`20261207140000_annunci_del_privato_fermi`),
+     la zona nuova vale per i prossimi. */
+  const [areaLat, setAreaLat] = useState<number | null>(null);
+  const [areaLng, setAreaLng] = useState<number | null>(null);
+  const { data: areaSalvata } = useQuery({
+    queryKey: ["riservati-area", user?.id],
+    enabled: !!user?.id && privato,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profili_riservati")
+        .select("area_lat, area_lng, spostamento_nord_m, spostamento_est_m")
+        .eq("id", user!.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data ?? null;
+    },
+  });
+  useEffect(() => {
+    if (!areaSalvata) return;
+    setAreaLat(areaSalvata.area_lat);
+    setAreaLng(areaSalvata.area_lng);
+  }, [areaSalvata]);
+  const areaCambiata =
+    privato && areaLat !== null && areaLng !== null &&
+    (areaLat !== areaSalvata?.area_lat || areaLng !== areaSalvata?.area_lng);
+  /* Il quartiere lo decide il centro che VEDONO gli altri (quello spostato,
+     `quartiere_profilo`): mentre si sposta il cerchio lo si calcola uguale,
+     con lo stesso spostamento, così il campo cambia subito ed è quello vero. */
+  const centroPubblico =
+    privato && areaLat !== null && areaLng !== null &&
+    areaSalvata?.spostamento_nord_m != null && areaSalvata?.spostamento_est_m != null
+      ? {
+          lat: areaLat + areaSalvata.spostamento_nord_m / 111320,
+          lng: areaLng + areaSalvata.spostamento_est_m / (111320 * Math.cos((areaLat * Math.PI) / 180)),
+        }
+      : null;
   
   const [fullName, setFullName] = useState("");
   const [bio, setBio] = useState("");
@@ -104,8 +145,9 @@ const EditProfile = () => {
     }
   }, [profileData]);
 
-  const quartiereDalPin =
-    isEmployer && profileData?.lat != null && profileData?.lng != null
+  const quartiereDalPin = centroPubblico
+    ? quartiereVicino(centroPubblico.lat, centroPubblico.lng)
+    : isEmployer && profileData?.lat != null && profileData?.lng != null
       ? quartiereVicino(profileData.lat, profileData.lng)
       : null;
 
@@ -126,6 +168,12 @@ const EditProfile = () => {
     setIsSaving(true);
     
     try {
+      // Prima la zona: il database sposta il profilo (e il suo quartiere).
+      if (areaCambiata) {
+        await salvaRiservati(user.id, { area_lat: areaLat!, area_lng: areaLng!, area_raggio: RAGGIO_AREA });
+        await queryClient.invalidateQueries({ queryKey: ["riservati-area"] });
+      }
+
       const updateData: Record<string, unknown> = {
         full_name: fullName.trim(),
         bio: bio.trim(),
@@ -247,6 +295,28 @@ const EditProfile = () => {
               />
             )}
           </div>
+
+          {/* La zona del privato: il cerchio, come in configurazione. */}
+          {privato && (
+            <div className="space-y-2">
+              <Label className="text-sm font-medium flex items-center gap-2">
+                <MappaIcon className="h-4 w-4 shrink-0" />
+                La tua zona
+              </Label>
+              <AreaPicker
+                lat={areaLat}
+                lng={areaLng}
+                onChange={(lat, lng) => {
+                  setAreaLat(lat);
+                  setAreaLng(lng);
+                }}
+              />
+              {/* Come il suggerimento sotto la mappa (AreaPicker): stessa misura. */}
+              <p className="text-xs text-muted-foreground">
+                Gli annunci già pubblicati restano dove sono: la zona nuova vale per i prossimi.
+              </p>
+            </div>
+          )}
 
           {/* Address Field - solo per le ATTIVITÀ: un privato non lo dà mai. */}
           {isEmployer && !privato && (
