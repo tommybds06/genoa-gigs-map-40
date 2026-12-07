@@ -1112,10 +1112,12 @@ export type Database = {
           employer_photos: string[] | null
           id: string | null
           job_id: string | null
+          job_tags: string[] | null
           job_title: string | null
           last_message_content: string | null
           last_message_created_at: string | null
           last_message_has_attachment: boolean | null
+          last_message_is_system: boolean | null
           last_message_sender_id: string | null
           unread_for_employer: number | null
           unread_for_worker: number | null

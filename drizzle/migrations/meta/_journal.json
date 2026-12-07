@@ -218,6 +218,13 @@
       "when": 1796606719514,
       "tag": "0030_chiusura_lavori_sette_giorni",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796608927189,
+      "tag": "0031_chat_overview_sistema_e_tag",
+      "breakpoints": true
     }
   ]
 }
