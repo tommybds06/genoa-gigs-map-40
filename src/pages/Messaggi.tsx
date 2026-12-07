@@ -209,19 +209,20 @@ const Messaggi = () => {
     : null;
   const [schedaBachecaAperta, setSchedaBachecaAperta] = useState(false);
   /* L'icona del MESTIERE (dai tag dell'annuncio), non quella generica del
-     negozio. I tag li hanno già cartellino e lavoro; se no si leggono
-     dall'annuncio (una volta, in cache). Il worker non legge gli annunci
-     chiusi (§18): lì resta la valigetta generica. */
+     negozio. I tag li hanno già cartellino e lavoro, e dal 7 dicembre la
+     vista della lista (`job_tags`); se no si leggono dall'annuncio (una
+     volta, in cache). Un annuncio che chi guarda non può leggere: resta la
+     valigetta generica. */
   const { data: tagAnnuncio } = useQuery({
     queryKey: ['tag-annuncio', selectedChat?.job_id],
     queryFn: async () => {
       const { data } = await supabase.from('jobs').select('tags').eq('id', selectedChat!.job_id).maybeSingle();
       return (data?.tags as string[] | null) ?? [];
     },
-    enabled: !!selectedChat?.job_id && !cartellinoChat && !lavoroChat,
+    enabled: !!selectedChat?.job_id && !cartellinoChat && !lavoroChat && !selectedChat?.job?.tags,
     staleTime: Infinity,
   });
-  const IconaLavoro = getJobIconFromTags(cartellinoChat?.tags ?? lavoroChat?.tags ?? tagAnnuncio ?? []);
+  const IconaLavoro = getJobIconFromTags(cartellinoChat?.tags ?? lavoroChat?.tags ?? selectedChat?.job?.tags ?? tagAnnuncio ?? []);
   /* Il pallino: qualcosa da decidere (employer: una data di fine passata) o
      da fare (worker: un lavoro da recensire). */
   const daFare = isEmployer
@@ -1366,7 +1367,8 @@ const Messaggi = () => {
                        ultimo.content,
                        ultimo.has_attachment,
                        ultimo.sender_id === user?.id,
-                       { isEmployer, nomeAltro: chat.other_user?.full_name }
+                       { isEmployer, nomeAltro: chat.other_user?.full_name },
+                       ultimo.is_system
                      )
                    : '';
                  const apri = () => setSelectedChat(chat);

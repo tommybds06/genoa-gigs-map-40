@@ -87,10 +87,13 @@ export function formatOrarioChat(dateString: string | null | undefined): string 
 }
 
 /**
- * I messaggi generati dall'app: vedi `lib/messaggiSistema.ts`. L'anteprima li
- * riconosce dal testo perché la vista `chat_overview` non porta `is_system`
- * (migration rimandata, CLAUDE.md §14): così non dice «Tu: …» a chi quel
- * messaggio non l'ha scritto, e lo scrive per chi legge.
+ * I messaggi generati dall'app: vedi `lib/messaggiSistema.ts`. Non dicono
+ * «Tu: …» a chi quel messaggio non l'ha scritto, e si scrivono per chi legge.
+ * ⚠️ Dal 7 dicembre decide `is_system`, che la vista `chat_overview` ora
+ * porta: riconoscerli DAL TESTO voleva dire che chi scriveva a mano
+ * «Assunzione confermata per questo incarico.» faceva leggere all'altro, in
+ * lista, «Complimenti! Hai ottenuto questo lavoro.». Il testo decide solo
+ * se la vista non ha ancora la colonna (`diSistema` undefined).
  */
 
 /**
@@ -102,9 +105,11 @@ export function anteprimaMessaggio(
   contenuto: string | null | undefined,
   haAllegato: boolean,
   inviatoDaMe: boolean,
-  lettore: Lettore = { isEmployer: false }
+  lettore: Lettore = { isEmployer: false },
+  diSistema?: boolean
 ): string {
   const testo = (contenuto || "").trim();
+  const automatico = diSistema ?? eMessaggioDiSistema(testo);
 
   // Il segnaposto degli allegati è salvato con l'emoji dentro al DB. In lista
   // mostriamo l'etichetta pulita, coerente col resto dell'app.
@@ -114,7 +119,7 @@ export function anteprimaMessaggio(
   }
 
   // I messaggi automatici non sono "tuoi", anche se risultano inviati da te.
-  if (eMessaggioDiSistema(testo)) {
+  if (automatico) {
     return testoDiSistema(testo, lettore);
   }
 

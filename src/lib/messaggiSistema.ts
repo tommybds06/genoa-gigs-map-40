@@ -39,7 +39,8 @@ const INIZIO_CHIUSURA_AUTOMATICA = "Il lavoro si è chiuso automaticamente";
  */
 const INIZIO_NUOVO_LAVORO = "Nuovo lavoro:";
 
-/** È un messaggio scritto dall'app? (Per l'anteprima, che non ha `is_system`.) */
+/** È un messaggio scritto dall'app? Dal testo: solo il RIPIEGO dell'anteprima quando la
+ *  vista non porta ancora `is_system` (vedi `anteprimaMessaggio`). */
 export function eMessaggioDiSistema(contenuto: string | null | undefined): boolean {
   const t = (contenuto || "").trim();
   return TESTI_ASSUNZIONE.includes(t) || t.startsWith(INIZIO_CHIUSURA_AUTOMATICA) || t.startsWith(INIZIO_NUOVO_LAVORO);

@@ -9,6 +9,9 @@ export interface Chat {
   created_at: string;
   job?: {
     title: string;
+    /** I tag del lavoro corrente (l'icona del mestiere nella striscia della
+     *  chat). Assenti se la vista non li ha ancora o l'annuncio non si legge. */
+    tags?: string[];
   };
   other_user?: {
     id: string;
@@ -25,8 +28,17 @@ export interface Chat {
     created_at: string;
     sender_id: string;
     has_attachment: boolean;
+    /** Scritto dall'app (assunzione, chiusura, nuovo lavoro). `undefined` se
+     *  la vista non ha ancora la colonna: allora decide il testo. */
+    is_system?: boolean;
   } | null;
 }
+
+/* Le due colonne aggiunte il 7 dicembre
+   (`20261207130000_lista_chat_messaggi_automatici.sql`). Lette così e non dai
+   tipi generati, perché il codice deve reggere anche col database di prima:
+   lì non ci sono e valgono `undefined`. */
+type ColonneNuove = { last_message_is_system?: boolean | null; job_tags?: string[] | null };
 
 const STALE_TIME = 1000 * 60 * 2; // 2 minutes cache (reduced for faster updates)
 
@@ -67,7 +79,8 @@ export function useChats(userId: string | undefined) {
       if (scelte.error) console.warn("[Politask] chat fissate e nascoste non lette:", scelte.error.message);
       const sceltaDi = new Map((scelte.data ?? []).map((r) => [r.chat_id, r]));
 
-      return (data || []).map((r): Chat => {
+      return (data || []).map((riga): Chat => {
+        const r = riga as typeof riga & ColonneNuove;
         // La vista restituisce ENTRAMBI i profili e ENTRAMBI i conteggi: chi
         // sono "io" lo decide il client. E' voluto — cosi' la vista non dipende
         // da auth.uid() nel proprio corpo ed e' piu' facile da ragionare.
@@ -83,7 +96,7 @@ export function useChats(userId: string | undefined) {
           worker_id: r.worker_id as string,
           employer_id: r.employer_id as string,
           created_at: r.created_at as string,
-          job: r.job_title ? { title: r.job_title } : undefined,
+          job: r.job_title ? { title: r.job_title, tags: r.job_tags ?? undefined } : undefined,
           other_user: {
             id: (sonoIlWorker ? r.employer_id : r.worker_id) as string,
             full_name: nome,
@@ -101,6 +114,7 @@ export function useChats(userId: string | undefined) {
                 created_at: r.last_message_created_at,
                 sender_id: r.last_message_sender_id as string,
                 has_attachment: !!r.last_message_has_attachment,
+                is_system: r.last_message_is_system ?? undefined,
               }
             : null,
         };

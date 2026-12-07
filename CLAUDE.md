@@ -1342,10 +1342,23 @@ LIKE '%@demo.politask.invalid'` (cascata) e togliere le colonne `is_demo` da
    registrazione, onboarding, home, scheda annuncio, messaggi e chat (§18).
    Restano lista, annunci, crea annuncio, profilo, profilo pubblico, modifica profilo,
    impostazioni.
-4. **Due migration rimandate**: trigger su `chats.updated_at`, e
-   `lm.is_system` + `j.tags` nella vista `chat_overview`. (`is_system` su
-   `messages` invece C'È già e la chat lo usa: è l'anteprima in lista, che
-   legge dalla vista, a riconoscere i messaggi automatici dal testo.)
+4. ✅ **Le due migration rimandate** (7 dicembre). Il trigger su
+   `chats.updated_at` c'era GIÀ dall'8 agosto (`touch_chat_updated_at`):
+   questa voce era vecchia. L'altra è
+   `20261207130000_lista_chat_messaggi_automatici.sql`: la vista
+   `chat_overview` porta in fondo `last_message_is_system` e `job_tags`.
+   ⚠️ Riconoscere i messaggi automatici DAL TESTO era una falla piccola: chi
+   scriveva a mano «Assunzione confermata per questo incarico.» faceva
+   leggere all'altro, in lista, «Complimenti! Hai ottenuto questo lavoro.».
+   Ora decide `is_system` (`anteprimaMessaggio`, 5° argomento); il testo
+   solo se la colonna manca. I tag danno l'icona della striscia della chat
+   senza la lettura `tag-annuncio`, che resta come ripiego. Le colonne si
+   leggono con un tipo a parte in `useChats` (`ColonneNuove`), non dai tipi
+   generati: il codice regge col database di prima e di dopo, ordine
+   indifferente. Provata su PGlite (12 casi, sopra la vista di drizzle 0026,
+   due giri) e sul banco col tocco (8 casi; col codice di prima ne falliscono
+   2). Il banco ha `window.__richieste = []` per sapere quali letture partono
+   e `window.__senzaColonneNuove` per fingere la vista di prima.
 5. **Disegni mancanti** (avatar e pin non più: §6): cornici di chip e contenitore, eventuali
    illustrazioni per gli empty state.
 6. **Licenza Shinjo** — mail da mandare.
