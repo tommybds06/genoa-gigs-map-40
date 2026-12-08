@@ -8,14 +8,18 @@
 
 # 1. Che cos'è Politask, e perché
 
-**Un marketplace di lavoretti per Genova**, che mette in contatto studenti in
-cerca di occasioni con chi le offre — bar, negozi, privati. L'esperienza è
-**mobile-first e centrata sulla mappa**: apri l'app e vedi *dove* ci sono
-lavori, non una lista.
+**Il posto dove a Genova si incontrano chi offre un impiego e chi lo cerca**:
+bar, negozi, attività e privati da una parte, persone in cerca di lavoro
+dall'altra. Impieghi di ogni durata, da una sola serata a un posto
+continuativo, e ognuno con la stessa dignità: in questa app non esiste un
+«lavoretto». L'esperienza è **mobile-first e centrata sulla mappa**: apri
+l'app e vedi *dove* c'è da lavorare, non una lista.
 
-Il target sono studenti universitari genovesi, Gen Z. Da lì discendono la
-navigazione a swipe, la bottom bar, i drawer, e il tono: diretto, senza gergo
-da risorse umane.
+Il pubblico da cui si parte sono gli studenti universitari genovesi, Gen Z: da
+lì discendono la navigazione a swipe, la bottom bar, i drawer, e il tono:
+diretto, senza gergo da risorse umane. Ma l'app è aperta a chiunque cerchi un
+impiego, per qualunque ragione lo cerchi: i testi non devono dare per scontato
+chi c'è dall'altra parte, né far sembrare piccolo il lavoro che si offre.
 
 Il nome gioca su due piani: **poli-** come molteplicità, e il **polpo** —
 intelligenza pratica, tentacoli che arrivano dappertutto. È anche un animale
