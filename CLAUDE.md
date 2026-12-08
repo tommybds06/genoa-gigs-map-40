@@ -1304,6 +1304,14 @@ produzione (successo con lo snapshot di `applications`).
 
 ## Da fare
 
+⚠️ **AL LANCIO: togliere il `noindex`** (`<meta name="robots">` in
+`index.html`, 8 dicembre). Fino ad allora politask.app sta fuori dai motori
+di ricerca (Tommaso: cercando «Politask» su Google usciva il sito e l'AI
+Overview). `robots.txt` resta tutto `Allow`: con un `Disallow` Google non
+rilegge la pagina, non vede il `noindex` e l'indirizzo può restare nei
+risultati. Per toglierlo subito senza aspettare: Search Console →
+Rimozioni (temporanea, ~6 mesi; il `noindex` lo tiene fuori dopo).
+
 ⚠️ **PRIMA DEL LANCIO: togliere i dati di esempio.** Il 21 ottobre sono stati
 preparati 12 annunci finti (12 account employer senza password, email su
 `@demo.politask.invalid`, tutto `is_demo = true`) per una presentazione.
