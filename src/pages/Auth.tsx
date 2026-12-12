@@ -44,12 +44,6 @@ const LogoGoogle = () => (
   </svg>
 );
 
-const LogoApple = () => (
-  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="currentColor" aria-hidden>
-    <path d="M16.4 12.8c0-2.4 2-3.6 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.1-.8-1.6 0-3.1.9-3.9 2.4-1.7 2.9-.4 7.2 1.2 9.6.8 1.2 1.7 2.4 3 2.4 1.2 0 1.6-.8 3.1-.8 1.4 0 1.8.8 3.1.8 1.3 0 2.1-1.2 2.9-2.3.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.5-1-2.5-3.8zM14 5.6c.7-.8 1.1-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z" />
-  </svg>
-);
-
 const emailSchema = z.string().trim().email('Email non valida').max(255, 'Email troppo lunga');
 const nameSchema = z.string().trim().max(100, 'Nome troppo lungo').optional();
 
@@ -733,23 +727,7 @@ const Auth = () => {
                 )}
               </Button>
 
-              <Button
-                type="button"
-                variant="ghost"
-                size="lg"
-                onClick={() => accediCon('apple')}
-                disabled={!!social}
-                className="w-full font-medium sagoma-btn sagoma-btn-lg rounded-full"
-              >
-                {social === 'apple' ? (
-                  <Ventose className="w-5 h-5" />
-                ) : (
-                  <>
-                    <LogoApple />
-                    Continua con Apple
-                  </>
-                )}
-              </Button>
+              {/* Accesso Apple temporaneamente nascosto finché non sarà disponibile. */}
             </div>
           </div>
 
