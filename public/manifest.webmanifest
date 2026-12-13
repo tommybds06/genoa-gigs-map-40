@@ -1,7 +1,7 @@
 {
   "name": "Politask",
   "short_name": "Politask",
-  "description": "Lavoretti a Genova, sulla mappa.",
+  "description": "Impieghi a Genova, sulla mappa.",
   "lang": "it",
   "start_url": "/",
   "scope": "/",

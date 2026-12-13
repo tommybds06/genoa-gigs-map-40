@@ -4400,7 +4400,13 @@ ripubblicata non si distingue da fuori senza accesso.
   Attività, solo clausole, errori, il link che non spunta, indice, avviso
   dell'informativa con «Leggi» e ritorno, Impostazioni, pagina, Auth.
 
-## Termini 0.9.1 — annunciati il 13 dicembre, in vigore dal 12 gennaio 2027
+## Termini 0.9.1 — preparati il 13 dicembre, NON pubblicati
+⚠️ Tolti dal registro lo stesso giorno (Tommaso: fino al lancio l'app la
+usano in pochi, un'accettazione in più pesa; tutto si fa chiaro coi Termini
+1.0 della S.r.l.). Il JSON, i PDF e i segni in `termini.html` restano pronti
+per la 1.0 (il numero lì andrà cambiato). Nell'app resta la 0.9, che dice
+48 ore: l'app dà di più, ed è il verso giusto. Quanto segue è com'era la
+versione annunciata.
 Art. 4.4 (7 giorni invece di 48 ore) e art. 7.5 (solo il potenziamento).
 30 giorni come chiede l'art. 14; l'app dà già i 7 giorni da subito (è più
 di quanto promette la 0.9, e l'art. 14.3 lascia togliere funzioni). Prima
