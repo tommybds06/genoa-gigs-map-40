@@ -62,8 +62,31 @@ export function consumaSaltoSplash() {
  */
 let decisione: boolean | null = null;
 export function splashDaMostrare(): boolean {
-  if (decisione === null) decisione = !splashDaSaltare();
+  if (decisione === null) decisione = !splashDaSaltare() && !eUnRitorno();
   return decisione;
+}
+
+/**
+ * UN RITORNO NON È UN'APERTURA (13 dicembre). Tommaso: «se tengo l'app
+ * aperta, faccio altro nel telefono e ci torno dopo un po', lo schermo è
+ * bianco e fa fatica ad attivarsi». Android, mentre si usano altre app,
+ * CHIUDE la pagina per liberare memoria, e Chrome la ricarica quando si
+ * torna: per lo splash era un'apertura, e ripartiva il logo, che comincia da
+ * carta vuota (la prima lettera arriva dopo 1,2 s). Misurato sul banco con
+ * l'app vera: app coperta per 5,5 s dopo il ritorno. Congelata e ripresa,
+ * invece, risponde in 160 ms: il caso lento è solo la ricarica.
+ * Si salta quando la pagina è stata scartata da Chrome (`wasDiscarded`) o è
+ * una ricarica / un ripristino (`reload`, `back_forward`). Un'apertura dalla
+ * schermata Home è una navigazione nuova: lì il logo c'è sempre.
+ */
+export function eUnRitorno(): boolean {
+  try {
+    if ((document as Document & { wasDiscarded?: boolean }).wasDiscarded) return true;
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    return nav?.type === "reload" || nav?.type === "back_forward";
+  } catch {
+    return false;
+  }
 }
 
 /**
