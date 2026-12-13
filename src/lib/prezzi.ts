@@ -9,6 +9,8 @@ import { PREZZI } from "../config/prezzi.ts";
 
 export type Durata = "occasionale" | "giornaliero" | "settimanale" | "mensile" | "continuativo";
 export type TipoPaga = "oraria" | "giornaliera" | "settimanale" | "mensile" | "forfait";
+/** «allungamento» e «pacchetto» restano solo per gli annunci di prima del
+ *  13 dicembre: l'app oggi offre il solo potenziamento. */
 export type Opzione = "nessuna" | "potenziamento" | "allungamento" | "pacchetto";
 
 /**
@@ -133,21 +135,16 @@ const alCentesimo = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 export interface Prezzi {
   potenziamento: number;
-  allungamento: number;
-  pacchetto: number;
 }
 
 /**
- * I tre prezzi, al centesimo (mai all'euro: 2,51 resta 2,51).
- * Allungamento e pacchetto partono dal potenziamento GIÀ arrotondato, così
- * i conti che si vedono sulle card tornano.
+ * Il prezzo del potenziamento, al centesimo (mai all'euro: 2,51 resta 2,51).
+ * Era uno di tre (con allungamento e pacchetto, tolti il 13 dicembre).
  */
 export function calcolaPrezzi(valore: number): Prezzi {
   const grezzo = PREZZI.k * Math.pow(Math.max(0, valore), PREZZI.esponente);
   const potenziamento = alCentesimo(Math.min(PREZZI.massimo, Math.max(PREZZI.minimo, grezzo)));
-  const allungamento = alCentesimo(potenziamento * PREZZI.quotaAllungamento);
-  const pacchetto = alCentesimo((potenziamento + allungamento) * (1 - PREZZI.scontoPacchetto));
-  return { potenziamento, allungamento, pacchetto };
+  return { potenziamento };
 }
 
 /** «2,51 €» */

@@ -1,17 +1,19 @@
 /**
  * LA SCADENZA DEGLI ANNUNCI — sorgente unica (decisa da Tommaso il 23 ottobre).
  *
- * - Un annuncio gratuito dura 48 ore; la data la scrive il database
- *   (`jobs.scade_il`, migration `20261023120000_scadenza_annunci.sql`), e un
- *   utente non può spostarla.
- * - NESSUNA ripubblicazione gratuita: allo scadere l'employer riceve l'avviso e
- *   può pagare per estenderlo a 7 giorni (Fase 8, Stripe), se no resta scaduto.
+ * - Un annuncio dura 7 GIORNI (Tommaso, 13 dicembre; erano 48 ore). La data
+ *   la scrive il database (`jobs.scade_il`, trigger
+ *   `proteggi_scadenza_annuncio`, migration
+ *   `20261213120000_annunci_sette_giorni.sql`), e un utente non può spostarla.
+ *   ⚠️ Il numero sta anche lì: vanno cambiati insieme.
+ * - Niente più allungamento a pagamento: valeva solo per chi non sapeva di
+ *   poter ripubblicare gratis, e con 48 ore la mappa restava vuota (a parità di
+ *   annunci pubblicati, 7 giorni la riempiono 3,5 volte tanto).
  * - Lo scaduto sparisce da mappa, Lista e profilo pubblico, ma NON da Annunci
  *   per chi l'ha pubblicato.
  */
 
-export const ORE_GRATUITE = 48;
-export const GIORNI_A_PAGAMENTO = 7;
+export const GIORNI_ANNUNCIO = 7;
 
 interface ConScadenza {
   scade_il?: string | null;
@@ -25,7 +27,7 @@ interface ConScadenza {
  */
 export function scadenzaDi(a: ConScadenza): Date | null {
   if (a.scade_il) return new Date(a.scade_il);
-  if (a.created_at) return new Date(new Date(a.created_at).getTime() + ORE_GRATUITE * 3600_000);
+  if (a.created_at) return new Date(new Date(a.created_at).getTime() + GIORNI_ANNUNCIO * 86_400_000);
   return null;
 }
 
@@ -34,7 +36,8 @@ export function annuncioScaduto(a: ConScadenza | null | undefined, adesso: numbe
   return scade !== null && scade.getTime() <= adesso;
 }
 
-/** «Scade tra 5 ore», «Scade tra 40 minuti», «Scaduto». */
+/** «Scade tra 3 giorni», «Scade tra 5 ore», «Scade tra 40 minuti», «Scaduto».
+ *  Sopra le 24 ore i giorni: «Scade tra 150 ore» non si legge. */
 export function testoScadenza(a: ConScadenza, adesso: number = Date.now()): string {
   const scade = scadenzaDi(a);
   if (!scade) return "";
@@ -43,7 +46,9 @@ export function testoScadenza(a: ConScadenza, adesso: number = Date.now()): stri
   const minuti = Math.round(ms / 60_000);
   if (minuti < 60) return `Scade tra ${minuti} minut${minuti === 1 ? "o" : "i"}`;
   const ore = Math.round(minuti / 60);
-  return `Scade tra ${ore} or${ore === 1 ? "a" : "e"}`;
+  if (ore < 24) return `Scade tra ${ore} or${ore === 1 ? "a" : "e"}`;
+  const giorni = Math.round(ore / 24);
+  return `Scade tra ${giorni} giorn${giorni === 1 ? "o" : "i"}`;
 }
 
 /** Per le query: «ancora visibile» = scade dopo adesso. */

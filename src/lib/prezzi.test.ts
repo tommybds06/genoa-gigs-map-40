@@ -27,11 +27,10 @@ test("minimo: un annuncio da pochi euro costa comunque 1,50", () => {
   assert.equal(calcolaPrezzi(5).potenziamento, 1.5);
 });
 
-test("allungamento e pacchetto partono dal potenziamento, al centesimo", () => {
-  const p = calcolaPrezzi(50); // 2,51
-  assert.equal(p.allungamento, 1.51); // 2,51 × 0,6 = 1,506
-  assert.equal(p.pacchetto, 3.22); // (2,51 + 1,51) × 0,8 = 3,216
-  for (const v of Object.values(p)) assert.equal(Math.round(v * 100) / 100, v);
+test("solo il potenziamento, al centesimo (allungamento e pacchetto tolti il 13 dicembre)", () => {
+  const p = calcolaPrezzi(50);
+  assert.deepEqual(Object.keys(p), ["potenziamento"]);
+  assert.equal(p.potenziamento, 2.51);
 });
 
 test("valore dell'annuncio, durata per durata", () => {

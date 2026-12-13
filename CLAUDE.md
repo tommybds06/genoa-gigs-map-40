@@ -2437,6 +2437,27 @@ campanella (in tutte e due le linguette: la testata non cambia), apre
 
 # 17. Lo splash d'apertura — ottobre 2026
 
+⚠️ **UN RITORNO NON È UN'APERTURA (13 dicembre)** — `eUnRitorno` in
+`lib/splash.ts`. Tommaso: «tengo l'app aperta, faccio altro, ci torno dopo
+un po': schermo bianco e fa fatica ad attivarsi». Android CHIUDE la pagina
+mentre si usano altre app e Chrome la ricarica al ritorno: per lo splash era
+un'apertura, e il logo (che parte da carta vuota) ripartiva. Lo splash si
+salta se la pagina è `wasDiscarded` o la navigazione è `reload` /
+`back_forward`; dalla schermata Home (navigazione nuova) c'è sempre.
+Misurato col banco del ritorno (l'app VERA dal server di sviluppo, rete
+verso il database tutta finta, CPU 4×, 390 × 2,625): ricaricata, app coperta
+5,5 s → mappa con i pin in 1,1–1,5 s. Gli altri due ritorni erano già
+buoni: congelata e ripresa col token scaduto (rinnovo lento di 1,5 s), tocco
+sulla barra in 160 ms; scheda grafica persa (`WEBGL_lose_context`), mappa
+ridisegnata in 0,2 s. Resta il bianco PRIMA dell'HTML: `index.html` è
+`no-cache` (i file in `/assets` sono `immutable`, in memoria), quindi una
+ricarica aspetta un giro di rete; si toglierebbe solo con la cache nel
+service worker, che oggi di proposito non c'è (§28).
+⚠️ Il banco del ritorno: Supabase oggi risponde da un dominio
+`*.lovable.cloud`, NON `*.supabase.co`: un `ctx.route` sul solo
+`supabase.co` lascia passare tutto al database vero (successo: 401 col
+token finto, nessun dato toccato). Prendere l'host dal `.env`.
+
 ⚠️ **Dal 19 novembre di nuovo A OGNI APERTURA** (Tommaso: «rimetti
 l'animazione del logo ad ogni entrata»). Tolta solo la regola del giorno
 (`splashDaMostrare` guarda il salto della registrazione e basta); resta
@@ -2540,6 +2561,20 @@ Il parametro `?splash` non c'è più: basta ricaricare.
 ---
 
 # 19. La scadenza degli annunci — 23 ottobre 2026
+
+✅ **Dal 13 dicembre: 7 GIORNI per tutti, niente allungamento** (decisione
+di Tommaso). L'allungamento lo comprava solo chi non sapeva di poter
+ripubblicare gratis, e con 48 ore la mappa restava vuota: a parità di
+annunci pubblicati, 7 giorni la riempiono 3,5 volte. Migration
+`20261213120000_annunci_sette_giorni.sql` (PGlite: 14 casi, due giri;
+senza, 8 falliscono): `proteggi_scadenza_annuncio` dà 7 giorni a ogni
+annuncio nuovo, traduce «allungamento» → nessuna e «pacchetto» →
+potenziamento (un'app vecchia rimasta aperta), default della colonna a 7
+giorni, e gli annunci ATTIVI arrivano a 7 giorni dalla pubblicazione (gli
+scaduti NON tornano). ⚠️ ORDINE: prima la migration, poi push e Publish. Il
+numero sta in due posti: `GIORNI_ANNUNCIO` (`lib/scadenzaAnnunci.ts`) e la
+funzione. `testoScadenza` sopra le 24 ore dice i giorni. Via «Estendi a 7
+giorni · presto» dall'avviso di scadenza. Quello che segue è la storia.
 
 Decisa da Tommaso: **48 ore gratis, nessuna ripubblicazione gratuita**. Allo
 scadere l'employer riceve l'avviso e gli si chiede di **pagare per estendere
@@ -3413,6 +3448,18 @@ prima di smontare rimettere l'originale, se no il banco resta modificato.
 ---
 
 # 26. Le opzioni a pagamento degli annunci — fase di prova (5 novembre 2026)
+
+✅ **Dal 13 dicembre l'opzione è UNA, il potenziamento** (§19): una card
+sola, «Pubblica con il potenziamento» / «Pubblica gratis», «Resta visibile
+sulla mappa per 7 giorni». `calcolaPrezzi` dà solo `potenziamento`; tolti
+`quotaAllungamento` e `scontoPacchetto`. Nel database colonne e valori di
+allungamento e pacchetto restano per gli annunci di prima (`potenziato()`
+conta ancora «pacchetto»). La simulazione della visibilità (13 dicembre,
+regole prese dal codice, abitudini ipotizzate): in centro ×1,2 con 5
+annunci, ×1,9 con 40, ×2,4 con 100; in periferia (Pegli, Bolzaneto) ×4–5
+perché la Lista ordina per distanza. Il potenziamento vale per chi riceve
+poche candidature. ⚠️ Nel testo della card (di Tommaso) c'è «ragazzi»: da
+rivedere con §1.
 
 Specifica di Tommaso. Tra il form (`CreateJob`, ora con «Prosegui») e la
 pubblicazione c'è **`pages/OpzioniAnnuncio.tsx`** (`/create-job/opzioni`):
@@ -4352,6 +4399,20 @@ ripubblicata non si distingue da fuori senza accesso.
 - Prove col tocco (390 × 844 × 2,625): 27 casi — schermata worker e
   Attività, solo clausole, errori, il link che non spunta, indice, avviso
   dell'informativa con «Leggi» e ritorno, Impostazioni, pagina, Auth.
+
+## Termini 0.9.1 — annunciati il 13 dicembre, in vigore dal 12 gennaio 2027
+Art. 4.4 (7 giorni invece di 48 ore) e art. 7.5 (solo il potenziamento).
+30 giorni come chiede l'art. 14; l'app dà già i 7 giorni da subito (è più
+di quanto promette la 0.9, e l'art. 14.3 lascia togliere funzioni). Prima
+dei segni della 0.9.1 quelli della 0.9 sono stati ACCETTATI in
+`termini.html` (come per l'informativa 0.9.2); il JSON nuovo differisce dalla
+0.9 solo in quei due commi (confrontati). PDF finale e con le modifiche.
+⚠️ Il 12 gennaio a tutti la spunta per accettarli: se i Termini 1.0 della
+S.r.l. arrivano a ridosso, sono due accettazioni in un mese.
+Banco: `?accettazioni=termini-vecchi` (accettata la 0.9: l'avviso della
+0.9.1); di serie ora le versioni IN VIGORE oggi, non l'ultima (con una
+versione annunciata il banco fermava ogni scena dell'employer davanti al
+cancello). Prova col tocco: 9 casi.
 
 ---
 

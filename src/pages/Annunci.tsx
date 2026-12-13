@@ -521,7 +521,7 @@ const Annunci = () => {
               <TesseraIcona icona={AnnunciIcon} misura="lg" className="mx-auto mb-4" />
               <h3 className="titolo-vuoto mb-1">Nessun annuncio</h3>
               <p className="mx-auto max-w-[280px] text-sm text-muted-foreground">
-                Resta sulla mappa 48 ore, e ti avvisiamo a ogni candidatura.
+                Resta sulla mappa 7 giorni, e ti avvisiamo a ogni candidatura.
               </p>
             </div>
           ) : (

@@ -7,8 +7,10 @@
  * ricalcolati: sono scritti su questi valori.
  *
  *   potenziamento = k × valore^esponente, tra minimo e massimo (€)
- *   allungamento  = potenziamento × quotaAllungamento
- *   pacchetto     = (potenziamento + allungamento) × (1 − scontoPacchetto)
+ *
+ * Dal 13 dicembre l'opzione è UNA: il potenziamento. Allungamento e
+ * pacchetto sono stati tolti insieme alle 48 ore (ogni annuncio dura 7
+ * giorni): nel database restano solo sugli annunci di prima.
  */
 export const PREZZI = {
   k: 0.25,
@@ -17,10 +19,6 @@ export const PREZZI = {
   minimo: 1.5,
   /** Prezzo massimo del potenziamento, in euro. */
   massimo: 15.0,
-  /** L'allungamento costa questa frazione del potenziamento. */
-  quotaAllungamento: 0.6,
-  /** Sconto del pacchetto sulla somma dei due (0,2 = 20%). */
-  scontoPacchetto: 0.2,
   /** Oltre queste settimane il valore di un lavoro non cresce più. */
   settimaneMassime: 4,
   /**
@@ -28,7 +26,7 @@ export const PREZZI = {
    * dicono «Gratis durante la fase di prova».
    * ⚠️ Va tenuto insieme alla funzione `prova_gratuita()` del database
    * (migration 20261105120000_opzioni_annuncio.sql): è lei che decide
-   * davvero se l'allungamento si applica gratis.
+   * davvero se un'opzione scelta si applica gratis.
    */
   pagamentiAttivi: false,
 } as const;

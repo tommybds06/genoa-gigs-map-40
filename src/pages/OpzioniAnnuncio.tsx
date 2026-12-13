@@ -17,33 +17,19 @@ import { calcolaPrezzi, campiQuantita, testoPaga, testoPrezzo, valoreAnnuncio, t
 import { PREZZI } from '@/config/prezzi';
 import { cancellaBozza, leggiBozza, type BozzaAnnuncio } from '@/lib/bozzaAnnuncio';
 import { chiediPermessoDopo } from '@/lib/notifiche/permesso';
-import { GIORNI_A_PAGAMENTO, ORE_GRATUITE } from '@/lib/scadenzaAnnunci';
+import { GIORNI_ANNUNCIO } from '@/lib/scadenzaAnnunci';
 import { cn } from '@/lib/utils';
 import { CartaCard } from "@/components/ui/CartaCard";
 import { Ventose } from "@/components/ui/Ventose";
 
-type OpzionePagata = Exclude<Opzione, 'nessuna'>;
-
-/** Nome e descrizione di ogni opzione (quella del potenziamento è di Tommaso,
- *  le altre provvisorie). */
-const OPZIONI: { id: OpzionePagata; nome: string; conNome: string; descrizione: string }[] = [
+/** Nome e descrizione dell'opzione (il testo è di Tommaso). Dal 13 dicembre
+ *  è una sola: allungamento e pacchetto tolti con i 7 giorni per tutti. */
+const OPZIONI: { id: 'potenziamento'; nome: string; conNome: string; descrizione: string }[] = [
   {
     id: 'potenziamento',
     nome: 'Potenziamento',
     conNome: 'con il potenziamento',
     descrizione: 'In cima alle ricerche dei ragazzi interessati, evidenziato, e segnalato a chi cerca questo tipo di lavoro vicino a te.',
-  },
-  {
-    id: 'allungamento',
-    nome: 'Allungamento',
-    conNome: "con l'allungamento",
-    descrizione: `Resta visibile ${GIORNI_A_PAGAMENTO} giorni invece di ${ORE_GRATUITE} ore.`,
-  },
-  {
-    id: 'pacchetto',
-    nome: 'Pacchetto',
-    conNome: 'con il pacchetto',
-    descrizione: `Potenziamento e allungamento insieme, con il ${Math.round(PREZZI.scontoPacchetto * 100)}% di sconto.`,
   },
 ];
 
@@ -70,18 +56,18 @@ function righeRiepilogo(b: BozzaAnnuncio): string {
  * pubblicazione.
  *
  * - In alto il riepilogo dell'annuncio, per sapere di cosa si sta parlando.
- * - Tre card con il prezzo CALCOLATO dal valore dell'annuncio (lib/prezzi.ts,
- *   numeri in config/prezzi.ts): potenziamento, allungamento, pacchetto. Se
- *   ne sceglie una sola, o nessuna; toccare di nuovo quella scelta la toglie.
+ * - La card del potenziamento col prezzo CALCOLATO dal valore dell'annuncio
+ *   (lib/prezzi.ts, numeri in config/prezzi.ts); toccandola di nuovo si
+ *   toglie. Fino al 13 dicembre c'erano anche allungamento e pacchetto.
  * - «Pubblica gratis» è un bottone vero, grande quanto l'altro: chi non
  *   vuole niente non deve cercare l'uscita.
  *
  * FASE DI PROVA (`pagamentiAttivi = false`): niente pagamento, l'opzione si
- * applica gratis. Si salvano la scelta e i tre prezzi MOSTRATI, per capire
- * dopo il test cosa avrebbero comprato. L'allungamento lo applica il
- * database (`proteggi_scadenza_annuncio`, 7 giorni); il potenziamento lo
- * applicano le liste (lib/potenziamento.ts) e la notifica agli studenti
- * vicini (database, `notifica_lavoro_potenziato`).
+ * applica gratis. Si salvano la scelta e il prezzo MOSTRATO, per capire
+ * dopo il test chi l'avrebbe comprato. Il potenziamento lo applicano le
+ * liste (lib/potenziamento.ts) e la notifica a chi cerca vicino (database,
+ * `notifiche_lavoro_vicino`). La scadenza, 7 giorni per tutti, la decide il
+ * database (`proteggi_scadenza_annuncio`).
  */
 const OpzioniAnnuncio = () => {
   const navigate = useNavigate();
@@ -114,7 +100,6 @@ const OpzioniAnnuncio = () => {
   if (!bozza || !prezzi) return <Navigate to="/create-job" replace />;
 
   const Icona = getJobIcon(bozza.ruoloPersonalizzato ? null : bozza.ruolo);
-  const conAllungamento = scelta === 'allungamento' || scelta === 'pacchetto';
   const conScelta = OPZIONI.find((o) => o.id === scelta)?.conNome;
 
   const pubblica = async (opzione: Opzione) => {
@@ -146,12 +131,10 @@ const OpzioniAnnuncio = () => {
         ore_settimana: bozza.oreSettimana,
         giorni_settimana: bozza.giorniSettimana,
         settimane: bozza.settimane,
-        // La scelta e i prezzi VISTI qui. La scadenza la decide il database
-        // dall'opzione (48 ore, o 7 giorni in prova con l'allungamento).
+        // La scelta e il prezzo VISTI qui. La scadenza (7 giorni) la decide
+        // il database.
         opzione,
         prezzo_potenziamento: prezzi.potenziamento,
-        prezzo_allungamento: prezzi.allungamento,
-        prezzo_pacchetto: prezzi.pacchetto,
       });
       if (error) throw error;
 
@@ -224,7 +207,7 @@ const OpzioniAnnuncio = () => {
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-2">
                   <span className="font-[Shinjo,Outfit,sans-serif] text-[22px] leading-none tracking-[-0.02em] text-employer-800 [font-synthesis:none]">
-                    {testoPrezzo(prezzi[o.id])}
+                    {testoPrezzo(prezzi.potenziamento)}
                   </span>
                   <span
                     aria-hidden="true"
@@ -275,7 +258,7 @@ const OpzioniAnnuncio = () => {
           )}
         </Button>
         <p className="text-center text-[13px] text-muted-foreground">
-          Resta visibile sulla mappa per {conAllungamento ? `${GIORNI_A_PAGAMENTO} giorni` : `${ORE_GRATUITE} ore`}.
+          Resta visibile sulla mappa per {GIORNI_ANNUNCIO} giorni.
         </p>
       </div>
     </div>

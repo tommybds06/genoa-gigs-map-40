@@ -8,8 +8,9 @@
  * corrisponde ai filtri attivi. Un potenziato che non c'entra resta dov'è.
  *
  * Dura quanto l'annuncio: un annuncio scaduto non compare in nessuna lista,
- * quindi non serve una scadenza a parte (48 ore, o 7 giorni con
- * l'allungamento: la decide il database).
+ * quindi non serve una scadenza a parte (7 giorni: la decide il database).
+ * «pacchetto» conta come potenziato: c'è sugli annunci di prima del 13
+ * dicembre.
  *
  * ⚠️ Import relativi con l'estensione: i test girano col solo Node
  * (`npm test`), che non conosce l'alias `@/`.

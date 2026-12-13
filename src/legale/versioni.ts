@@ -55,6 +55,17 @@ export const VERSIONI_LEGALI: Record<DocumentoLegale, VersioneLegale[]> = {
       inVigoreDal: "2026-12-01",
       carica: () => import("./termini-0.9.json").then(json),
     },
+    {
+      // Pubblicata il 13 dicembre; 30 giorni dopo, come chiede l'art. 14.
+      // L'app dà già i 7 giorni da subito: è più di quanto promette la 0.9.
+      versione: "0.9.1",
+      inVigoreDal: "2027-01-12",
+      novita: [
+        "Ogni annuncio resta sulla mappa 7 giorni dalla pubblicazione, invece di 48 ore.",
+        "L'allungamento non c'è più: l'unica opzione per chi pubblica è il potenziamento.",
+      ],
+      carica: () => import("./termini-0.9.1.json").then(json),
+    },
   ],
   privacy: [
     {
