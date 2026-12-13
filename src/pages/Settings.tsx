@@ -1,5 +1,6 @@
 import { FreccettaIcon } from "@/components/icons/uiIcons";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { FinestraDiagnosi } from "@/components/diagnosi/FinestraDiagnosi";
 import { Foglietto } from "@/components/ui/Foglietto";
 import { srcLogo } from "@/lib/gerarchia";
 import { TesseraIcona, TesseraIndietro } from "@/components/ui/Tessera";
@@ -97,8 +98,21 @@ const Settings = () => {
     window.location.href = "mailto:politaskgenova@gmail.com";
   };
 
+  // Il registro degli avvii: 5 tocchi sul logo entro 3 s (14 dicembre).
+  const [diagnosi, setDiagnosi] = useState(false);
+  const tocchiLogo = useRef<number[]>([]);
+  const toccaLogo = () => {
+    const adesso = Date.now();
+    tocchiLogo.current = [...tocchiLogo.current.filter((t) => adesso - t < 3000), adesso];
+    if (tocchiLogo.current.length >= 5) {
+      tocchiLogo.current = [];
+      setDiagnosi(true);
+    }
+  };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background">
+      <FinestraDiagnosi aperta={diagnosi} onChiudi={() => setDiagnosi(false)} />
       {/* Header */}
       <header className="linea-sotto-sottile sticky top-0 z-40 bg-background px-4 pt-8 pb-3">
         <div className="flex min-h-14 items-center gap-3">
@@ -106,10 +120,13 @@ const Settings = () => {
           {/* Il logo alla stessa altezza che ha in Profilo, da cui si arriva:
               la riga è alta 56 in tutte le pagine (§25.11). `-ml-0.5` come
               in Header: il disegno comincia dove comincerebbe un titolo. */}
+          {/* 5 tocchi sul logo: il registro degli avvii (FinestraDiagnosi).
+              Nessuna risposta al tocco, di proposito: non è un bottone. */}
           <img
             src={srcLogo(isEmployer)}
             alt="Politask"
             className="-ml-0.5 h-14 w-auto"
+            onClick={toccaLogo}
           />
         </div>
       </header>

@@ -1568,3 +1568,21 @@ body [data-sonner-toaster] {
     animation: none !important;
   }
 }
+
+/* LE FOTO ENTRANO QUANDO SONO PRONTE (14 dicembre, lib/fotoMorbide.ts):
+   le foto delle persone (Supabase Storage) restano trasparenti finché non
+   sono scaricate e decodificate, poi sfumano. Prima si disegnavano a
+   strisce mentre arrivavano. Fuori dai layer: deve valere su qualunque
+   classe d'opacità dei componenti. */
+/* ⚠️ Solo sotto `html.foto-morbide`, la classe che mette avviaFotoMorbide:
+   una pagina che carica questo CSS senza farla partire (il banco, una
+   pagina di misura) avrebbe le foto invisibili per sempre. */
+html.foto-morbide img[src*="/storage/v1/"] {
+  transition: opacity 250ms ease-out;
+}
+html.foto-morbide img[src*="/storage/v1/"]:not([data-pronta]) {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.foto-morbide img[src*="/storage/v1/"] { transition: none; }
+}

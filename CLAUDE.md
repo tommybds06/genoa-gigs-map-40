@@ -2453,6 +2453,29 @@ ridisegnata in 0,2 s. Resta il bianco PRIMA dell'HTML: `index.html` è
 `no-cache` (i file in `/assets` sono `immutable`, in memoria), quindi una
 ricarica aspetta un giro di rete; si toglierebbe solo con la cache nel
 service worker, che oggi di proposito non c'è (§28).
+
+⚠️ **NON È BASTATO (14 dicembre)**. Tommaso, dal Pixel con la correzione
+online: «se entro nell'app dopo un po' che non ci entravo, con l'app non
+chiusa, schermo bianco». Il bianco PURO (il fondo del manifest è
+`#F3EFE3`, non bianco) è Chrome prima che arrivi la pagina: il giro di rete
+di `index.html` col telefono appena risvegliato. Due cose:
+- **LA COPIA DELLA PAGINA** in `public/sw.js` (§28): prima la rete; se il
+  server tarda più di 1,5 s, o non c'è rete, la copia dell'ultima pagina
+  arrivata. Banco di produzione (`vite preview` dietro un ponte con le
+  intestazioni di politask.app, pagina rallentata a 6 s): primo disegno da
+  6,1 s a 1,6 s; senza rete l'app si apre (prima: pagina d'errore); rete
+  normale → sempre la pagina del server. Col service worker di prima: 3 casi
+  su 11 falliscono.
+- **IL REGISTRO DEGLI AVVII** (`lib/diagnosiAvvio.ts`): solo sul telefono
+  (localStorage, niente in rete), le ultime 25 aperture e ritorni coi tempi
+  (tipo di navigazione, scartata, service worker, attesa della pagina, dalla
+  copia, primo disegno; ritorni dopo più di 10 s: primo fotogramma e
+  fotogramma più lungo; congelata/ripresa; mappa pronta). Si legge in
+  Impostazioni toccando **5 volte il logo** (`diagnosi/FinestraDiagnosi`,
+  «Copia» per incollarlo). Se dice `tipo: navigate` sui ritorni, Android ha
+  chiuso l'app intera e dall'icona riparte lo splash (che è voluto: «ad ogni
+  entrata»); allora la leva è una finestra di tempo (es. vista meno di 30
+  minuti fa = ritorno), da decidere con Tommaso.
 ⚠️ Il banco del ritorno: Supabase oggi risponde da un dominio
 `*.lovable.cloud`, NON `*.supabase.co`: un `ctx.route` sul solo
 `supabase.co` lascia passare tutto al database vero (successo: 401 col
@@ -3441,9 +3464,39 @@ prima di smontare rimettere l'originale, se no il banco resta modificato.
   (chrome://inspect via USB, debug USB acceso sul Pixel).
 - Il pacchetto `react-swipeable` non lo usa più nessuno: toglierlo cambia
   `bun.lock`, che aggiorna Lovable.
-- L'avvio: l'app è un file solo da 2,96 MB (875 KB compressi). Spezzare le
-  pagine rare (accesso, onboarding, crea annuncio…) lo accorcerebbe; lo
-  splash ne copre già buona parte.
+- ~~Spezzare le pagine rare~~: MISURATO e scartato (14 dicembre). Con la
+  mappa delle sorgenti della build: su 3124 KB, mapbox-gl 1647 (52,7%),
+  react-dom 196, le icone 169 (5,4%: i tracciati disegnati a mano), le
+  pagine rare (accesso, configurazione, crea annuncio, impostazioni…) 87
+  KB, il 2,8%. Un 3% in cambio di un rischio sui flussi d'accesso (lezione
+  12): non vale. Mapbox serve alla prima schermata.
+
+## 12. La mappa e le foto entrano PRONTE (14 dicembre)
+
+Tommaso: «la mappa si carica a blocchi», foto e messaggi «a pezzi».
+- **La mappa**: la prima volta per sessione è coperta dalla carta
+  (`bg-background`, sopra anche i pin) finché Mapbox non ha disegnato tutto
+  (`onIdle`), poi la carta sfuma in 300 ms. Al massimo 2,5 s DA QUANDO LA
+  MAPPA ESISTE (⚠️ non dal montaggio: prima c'è il segnaposto «Caricamento
+  mappa…», e il limite scadeva prima che la mappa nascesse). Le volte dopo
+  niente copertura (`mappaGiaVista`, variabile del modulo).
+- **Le foto** (`lib/fotoMorbide.ts`, avviato in `main.tsx`): le immagini
+  da Supabase Storage (indirizzo con `/storage/v1/`) restano trasparenti
+  finché non sono scaricate E decodificate, poi sfumano in 250 ms. Un
+  ascoltatore solo in cattura sul documento: nessun componente toccato.
+  ⚠️ Solo sotto `html.foto-morbide`, la classe che mette lui: il banco ha un
+  suo ingresso (`src/guida/main.tsx`) e senza la classe aveva le foto
+  invisibili per sempre. Il banco ora lo avvia come l'app.
+  ⚠️ Una foto GIÀ PRONTA quando entra nella pagina si mostra subito
+  (MutationObserver, prima del disegno): l'avatar di Radix inserisce l'img
+  solo a caricamento finito, e sfumandola fra le iniziali e la foto c'era
+  un cerchio vuoto. Controprova: senza quel ramo la prova fallisce.
+- Prova col tocco: 15 casi sul banco più 5 su Polaroid e avatar veri del
+  Profilo (foto di Caffè Marea puntate per la prova su `/storage/v1/`
+  serviti con 1,5 s di ritardo).
+- Corretti anche 16 attributi SVG scritti alla maniera HTML
+  (`stroke-width` → `strokeWidth`) in sette icone di `uiIcons.tsx`: React
+  li segnalava in console a ogni avvio.
 
 ---
 
@@ -3623,8 +3676,25 @@ PGlite: raggruppamenti, preferenze, silenzio, RLS, due giri), edge function
   disegno e misurate sul raggio: la `maskable` sta in un cerchio di raggio
   0,34 del lato (Android ritaglia a cerchio, la zona sicura è 0,40), le
   `any` a 0,40, il badge bianco a 0,46.
-  `public/sw.js`, cioè il service worker: SOLO `public/sw.js` — SOLO
-  push e tocco, nessuna cache (niente versioni vecchie servite per giorni).
+  `public/sw.js`, cioè il service worker: push e tocco, e dal 14 dicembre
+  **la COPIA DELLA PAGINA** (§17), nient'altro. Fino ad allora nessuna
+  cache, apposta («niente versioni vecchie servite per giorni»): per questo
+  la regola è PRIMA LA RETE. Solo le navigazioni dello stesso sito senza
+  estensione; se il server risponde entro 1,5 s si usa la sua pagina e se
+  ne tiene la copia (cache `politask-pagina-v1`, chiave `/`); se tarda o non
+  c'è rete, la copia, e la risposta vera la aggiorna per la volta dopo. Il
+  caso peggiore è una sessione con la versione di prima. I dati non passano
+  di qui. Navigation preload acceso.
+  ⚠️ La copia nomina i file del codice di quel giorno: si usa SOLO se sono
+  ancora nella memoria del browser (`fetch(…, { cache: "only-if-cached" })`),
+  se no un'app vuota. ⚠️ Funziona perché politask.app NON manda `Vary:
+  Origin` sui file in `/assets` (controllato con curl): lo script
+  `crossorigin` viene salvato con l'intestazione Origin, e con `Vary` una
+  richiesta senza non lo troverebbe. Se un giorno lo mandasse, la copia
+  semplicemente non si userebbe (come prima, mai un'app vuota). `vite
+  preview` lo manda: nelle prove va tolto.
+  La copia porta `<meta name="politask-copia">`: il registro sa quando è
+  stata usata.
   Registrato da `main.tsx`, mai dentro l'iframe di Lovable.
 - **`lib/notifiche/canale.ts`**: l'interfaccia `CanalePush` (stato, attiva,
   sincronizza, scollega). Oggi `web` (VAPID, chiave pubblica in

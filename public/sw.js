@@ -1,9 +1,5 @@
-/* IL SERVICE WORKER DI POLITASK (5 novembre 2026) — solo le notifiche.
- *
- * Niente cache, niente gestione delle richieste (nessun evento `fetch`): la
- * app si scarica sempre fresca come prima. Chrome non lo chiede più per
- * rendere l'app installabile; e un service worker che mette in cache è il
- * modo più sicuro di far vedere a qualcuno una versione vecchia per giorni.
+/* IL SERVICE WORKER DI POLITASK (5 novembre 2026) — le notifiche, e dal
+ * 14 dicembre la COPIA DELLA PAGINA per la rete lenta.
  *
  * - `push`: il server (edge function `invia-notifiche`) manda
  *   { titolo, testo, notifica, tag }. Stesso `tag` = la notifica raggruppata
@@ -11,12 +7,115 @@
  * - `notificationclick`: se l'app è già aperta le si dice quale notifica è
  *   stata toccata (la porta lei alla schermata giusta), se no la si apre su
  *   `/?notifica=<id>`.
+ * - `fetch`, SOLO la pagina (navigazioni): vedi «LA COPIA DELLA PAGINA».
  *
  * ⚠️ Se cambia, il browser lo riscarica da solo (lo confronta byte per byte):
  * non serve rinominarlo, a differenza degli asset.
  */
+
+/* LA COPIA DELLA PAGINA (14 dicembre). Tommaso: «se entro nell'app dopo un
+ * po' che non ci entravo, con l'app non chiusa, schermo bianco». Android
+ * chiude la pagina mentre si usano altre app; al ritorno Chrome la ricarica,
+ * e `index.html` (servito `no-cache`) va RICHIESTO AL SERVER ogni volta: col
+ * telefono appena risvegliato la rete può metterci secondi, e fino ad allora
+ * lo schermo è bianco. I file in /assets sono `immutable`, già nella memoria
+ * del browser: manca solo la pagina.
+ *
+ * Fino al 13 dicembre qui non c'era nessuna cache, apposta: «un service
+ * worker che mette in cache è il modo più sicuro di far vedere a qualcuno
+ * una versione vecchia per giorni». Per questo la regola è PRIMA LA RETE:
+ * se il server risponde entro 1,5 s si usa la sua pagina (sempre la versione
+ * nuova) e se ne tiene una copia; solo se tarda di più, o non c'è rete, si
+ * usa la copia, e intanto la risposta vera aggiorna la copia per la volta
+ * dopo. Il caso peggiore è una sessione con la versione di prima.
+ * Solo le navigazioni dello stesso sito, senza estensione (le pagine
+ * dell'app, non `guida.html` né i file); i dati (Supabase) non passano mai
+ * di qui. La copia porta `<meta name="politask-copia">`: il registro degli
+ * avvii (`lib/diagnosiAvvio.ts`) sa quando è stata usata.
+ */
+const CACHE_PAGINA = "politask-pagina-v1";
+const ATTESA_RETE_MS = 1500;
+
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (e) =>
+  e.waitUntil(
+    (async () => {
+      // La richiesta della pagina parte mentre il service worker si sveglia.
+      try {
+        if (self.registration.navigationPreload) await self.registration.navigationPreload.enable();
+      } catch {
+        /* non supportato: si chiede dopo */
+      }
+      await self.clients.claim();
+    })()
+  )
+);
+
+self.addEventListener("fetch", (e) => {
+  const r = e.request;
+  if (r.mode !== "navigate" || r.method !== "GET") return;
+  const url = new URL(r.url);
+  if (url.origin !== self.location.origin) return;
+  if (/\.[a-z0-9]+$/i.test(url.pathname) || url.pathname.startsWith("/~")) return;
+  e.respondWith(pagina(e));
+});
+
+async function salvaCopia(risposta) {
+  const tipo = risposta.headers.get("content-type") || "";
+  if (!risposta.ok || !tipo.includes("text/html")) return;
+  const testo = await risposta.text();
+  if (!testo.includes('id="root"')) return; // non è la pagina dell'app
+  const segnata = testo.replace("<head>", `<head><meta name="politask-copia" content="${new Date().toISOString()}">`);
+  const cache = await caches.open(CACHE_PAGINA);
+  await cache.put("/", new Response(segnata, { headers: { "content-type": "text/html; charset=utf-8" } }));
+}
+
+/* La copia nomina i file del codice di quando è stata salvata
+ * (`/assets/index-….js`, `.css`). Se nel frattempo il telefono li ha tolti
+ * dalla sua memoria, con la rete lenta la copia aprirebbe un'app vuota:
+ * di nuovo bianco. Quindi la si usa solo se TUTTI i suoi file sono ancora
+ * nella memoria del browser (`only-if-cached`: risponde senza andare in rete
+ * o fallisce subito). */
+async function copiaUsabile(copia) {
+  try {
+    const html = await copia.clone().text();
+    const file = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]);
+    if (file.length === 0) return false;
+    const prove = await Promise.all(
+      file.map((f) =>
+        fetch(f, { cache: "only-if-cached", mode: "same-origin" }).then(
+          (r) => r.ok,
+          () => false
+        )
+      )
+    );
+    return prove.every(Boolean);
+  } catch {
+    return false;
+  }
+}
+
+async function pagina(e) {
+  const dallaRete = (async () => {
+    const pre = await e.preloadResponse;
+    const risposta = pre || (await fetch(e.request));
+    e.waitUntil(salvaCopia(risposta.clone()).catch(() => {}));
+    return risposta;
+  })();
+  let copia;
+  try {
+    copia = await (await caches.open(CACHE_PAGINA)).match("/");
+  } catch {
+    copia = undefined;
+  }
+  // La prima volta, o con la copia non più usabile: solo la rete, come prima.
+  if (!copia || !(await copiaUsabile(copia))) return dallaRete;
+  const tardi = new Promise((fatto) => setTimeout(() => fatto(null), ATTESA_RETE_MS));
+  const vinta = await Promise.race([dallaRete.catch(() => null), tardi]);
+  if (vinta) return vinta;
+  e.waitUntil(dallaRete.catch(() => {})); // aggiorna la copia per la prossima volta
+  return copia;
+}
 
 self.addEventListener("push", (e) => {
   let d = {};

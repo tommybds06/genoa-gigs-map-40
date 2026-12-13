@@ -22,6 +22,7 @@ import { groupJobsByEmployer, EmployerGroup } from "@/lib/groupJobsByEmployer";
 import { Job } from "@/hooks/useJobs";
 import { cn } from "@/lib/utils";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { segnaMappaPronta } from "@/lib/diagnosiAvvio";
 
 interface InteractiveMapProps {
   jobs?: Job[];
@@ -115,6 +116,18 @@ const SingleJobMarker = memo(function SingleJobMarker({
  * aperta, si azzera ricaricando, e non tocca niente fuori dalla mappa. Il
  * ruolo è dentro perché un employer e un worker partono da punti diversi.
  */
+/**
+ * LA MAPPA ENTRA QUANDO È PRONTA (14 dicembre). Tommaso: «la mappa si carica
+ * a blocchi». Mapbox disegna le piastrelle man mano che arrivano: alla prima
+ * apertura si vedevano comparire a quadrati. Ora la prima volta per sessione
+ * la mappa resta coperta dalla carta finché non ha disegnato tutto (evento
+ * `idle`), poi la carta sfuma (250 ms). Al massimo 2,5 s: con la rete lenta
+ * meglio i blocchi che la carta vuota. Le volte dopo la mappa c'è già (le
+ * pagine della barra restano montate, §25), quindi niente copertura.
+ */
+let mappaGiaVista = false;
+const COPERTURA_MAX_MS = 2500;
+
 let vistaRicordata: { longitude: number; latitude: number; zoom: number; employer: boolean } | null = null;
 
 function InteractiveMapInner({ 
@@ -169,6 +182,19 @@ function InteractiveMapInner({
      parte (`vistaIniziale`), non da `initialZoom`: tornando con una vista
      ricordata a zoom 14, partire da 13 raggruppava i pin come a zoom 13 finché
      non si toccava la mappa — stessa posizione, zone sbagliate. */
+  const [coperta, setCoperta] = useState(() => !mappaGiaVista);
+  const scopri = useCallback(() => {
+    mappaGiaVista = true;
+    setCoperta(false);
+  }, []);
+  // Il limite parte quando la mappa c'è (token e stile arrivati), non al
+  // montaggio: prima c'è il segnaposto «Caricamento mappa…».
+  const mappaCreata = Boolean(mapboxToken && stileMappa);
+  useEffect(() => {
+    if (!coperta || !mappaCreata) return;
+    const t = window.setTimeout(scopri, COPERTURA_MAX_MS);
+    return () => window.clearTimeout(t);
+  }, [coperta, mappaCreata, scopri]);
   const [zoomIntero, setZoomIntero] = useState(() => Math.floor(vistaIniziale.zoom));
 
   /**
@@ -491,7 +517,20 @@ function InteractiveMapInner({
           if (z != null) setZoomIntero(Math.floor(z));
           centraSuUtente();
         }}
+        onIdle={() => {
+          segnaMappaPronta();
+          scopri();
+        }}
       >
+        {/* La carta sopra la mappa finché non ha disegnato tutto (vedi
+            `mappaGiaVista`). Sopra anche i pin: entrano insieme alla mappa. */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-0 z-[5] bg-background transition-opacity duration-300 ease-out motion-reduce:transition-none",
+            coperta ? "opacity-100" : "opacity-0"
+          )}
+        />
         {/* L'area dell'annuncio APERTO, se è di un privato: dice «più o meno
             qui» mentre si legge la scheda, e sparisce quando la si chiude. */}
         {areaAperta && (
