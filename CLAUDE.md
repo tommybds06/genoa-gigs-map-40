@@ -130,6 +130,11 @@ Sono qui perché sono costate ore, non per completezza.
    spariva. Tommaso: «non c'è scritto nulla sotto». Regole: un metodo del
    client si chiama SEMPRE sul client; ogni azione asincrona con un
    `catch` che mostra l'errore; e il giro si prova sul banco col tocco vero.
+14. ⚠️ **Un registro deve scrivere PRIMA, non a cose fatte.** Il 14
+   dicembre la riga dell'apertura si scriveva al primo disegno (o dopo
+   15 s): l'apertura peggiore, quella in cui il codice non partiva mai, non
+   ha lasciato nessuna traccia. Ora la prima riga la scrive la pagina stessa,
+   prima del codice (§17).
 9. **`git pull --rebase` prima di ogni push.** Lovable committa da solo sullo
    stesso `main` (§12): pushare senza prima riallinearsi vuol dire farsi
    rifiutare il push, o peggio fare un merge che riporta indietro un suo fix.
@@ -2476,6 +2481,41 @@ di `index.html` col telefono appena risvegliato. Due cose:
   chiuso l'app intera e dall'icona riparte lo splash (che è voluto: «ad ogni
   entrata»); allora la leva è una finestra di tempo (es. vista meno di 30
   minuti fa = ritorno), da decidere con Tommaso.
+
+⚠️ **NEMMENO LA COPIA DA SOLA (14 dicembre, sera).** Seconda prova di
+Tommaso: un'ora di altre app, telefono bloccato, poi l'icona di Chrome,
+l'icona del tentacolo (Android aveva chiuso l'app intera) e SOLO IL FONDO,
+per sempre, finché non chiudeva e riapriva. Nel registro, dalle 01:56,
+nessuna riga: il codice non era mai partito (con l'accesso appeso si
+sarebbero viste le ventose). E nella prima prova (app congelata 19 minuti)
+il logo in alto a sinistra era l'icona dell'immagine rotta.
+- **Logo, sagome, caratteri, icone arrivano da politask.app SENZA
+  `cache-control`**, solo l'ETag (curl): per Chrome vanno riconfermati col
+  server ogni volta che non li ha in memoria. Il codice in `/assets` invece
+  è `immutable`.
+- **Chrome sul telefono tiene in memoria pochi file**, e il codice è uno da
+  3 MB: senza di lui la copia della pagina non si poteva usare (aprirebbe
+  un'app vuota) e si aspettava la rete APPESA (una connessione morta nel
+  sonno: niente errore, niente risposta).
+- Quindi `public/sw.js` tiene **una sua copia di tutto ciò che apre l'app**
+  (§28): codice, logo, sagome, caratteri, più le due ultime pagine.
+- Banco di produzione rifatto (`prova-guscio`): un server che serve la build
+  con le intestazioni di politask.app, la memoria di Chrome svuotata
+  (`Network.clearBrowserCache`) e la rete «appesa» (riceve e non risponde
+  mai). L'app si apre in 1,6 s; logo e sagome arrivano con la rete appesa o
+  spenta; una versione nuova arriva subito con la rete buona; con la copia
+  nuova incompleta si apre la precedente; la potatura lascia due versioni.
+  11 casi. Col service worker di prima: «l'app si apre» MAI in 8 s.
+  ⚠️ Nel banco, le richieste appese occupano tutte e 6 le connessioni che
+  Chrome apre verso un sito: quando la rete «torna» vanno chiuse (come fa
+  Chrome quando se ne accorge), se no anche la prova dopo resta appesa.
+- **Il registro ora scrive PRIMA**: la riga «pagina» la scrive un pezzo di
+  codice dentro `index.html`, prima del codice dell'app, e dopo 12 s scrive
+  «codice non partito» se l'app non è partita (col segno
+  `window.__politaskPartito` di `avviaDiagnosi`); anche i file che non
+  arrivano e gli errori. Poi «codice partito» subito, «primo disegno»,
+  «accesso letto» (`useAuth`), «mappa pronta». Fino a 60 righe (numero in
+  due posti, `index.html` e `diagnosiAvvio.ts`).
 ⚠️ Il banco del ritorno: Supabase oggi risponde da un dominio
 `*.lovable.cloud`, NON `*.supabase.co`: un `ctx.route` sul solo
 `supabase.co` lascia passare tutto al database vero (successo: 401 col
@@ -3677,24 +3717,26 @@ PGlite: raggruppamenti, preferenze, silenzio, RLS, due giri), edge function
   0,34 del lato (Android ritaglia a cerchio, la zona sicura è 0,40), le
   `any` a 0,40, il badge bianco a 0,46.
   `public/sw.js`, cioè il service worker: push e tocco, e dal 14 dicembre
-  **la COPIA DELLA PAGINA** (§17), nient'altro. Fino ad allora nessuna
+  le COPIE per aprire l'app senza rete (§17). Fino ad allora nessuna
   cache, apposta («niente versioni vecchie servite per giorni»): per questo
-  la regola è PRIMA LA RETE. Solo le navigazioni dello stesso sito senza
-  estensione; se il server risponde entro 1,5 s si usa la sua pagina e se
-  ne tiene la copia (cache `politask-pagina-v1`, chiave `/`); se tarda o non
-  c'è rete, la copia, e la risposta vera la aggiorna per la volta dopo. Il
-  caso peggiore è una sessione con la versione di prima. I dati non passano
-  di qui. Navigation preload acceso.
-  ⚠️ La copia nomina i file del codice di quel giorno: si usa SOLO se sono
-  ancora nella memoria del browser (`fetch(…, { cache: "only-if-cached" })`),
-  se no un'app vuota. ⚠️ Funziona perché politask.app NON manda `Vary:
-  Origin` sui file in `/assets` (controllato con curl): lo script
-  `crossorigin` viene salvato con l'intestazione Origin, e con `Vary` una
-  richiesta senza non lo troverebbe. Se un giorno lo mandasse, la copia
-  semplicemente non si userebbe (come prima, mai un'app vuota). `vite
-  preview` lo manda: nelle prove va tolto.
-  La copia porta `<meta name="politask-copia">`: il registro sa quando è
-  stata usata.
+  la PAGINA segue la regola PRIMA LA RETE. Solo le navigazioni dello stesso
+  sito senza estensione; se il server risponde entro 1,5 s si usa la sua
+  pagina e se ne tiene la copia (`politask-pagina-v1`: `/` l'ultima,
+  `/prima` la versione precedente); se tarda o non c'è rete, la prima delle
+  due copie i cui file ci sono tutti, e la risposta vera la aggiorna per la
+  volta dopo. Il caso peggiore è una sessione con la versione di prima.
+  I FILE (`politask-file-v1`): `/assets/…` prima la copia (il nome cambia a
+  ogni versione: non può essere vecchio, lo sceglie la pagina); `/images/`,
+  `/fonts/`, `/icons/` la copia subito e intanto la riconferma col server
+  (nomi fissi: si RINOMINANO quando cambiano, §2 lezione 3, se no si vede
+  una volta il vecchio). A una versione nuova si cancellano i file del
+  codice che nessuna delle due copie nomina (né il loro codice principale,
+  che nomina i pezzi caricati dopo). I dati (Supabase) non passano di qui.
+  Navigation preload acceso. La copia porta `<meta name="politask-copia">`.
+  ⚠️ `copiaUsabile` cerca i file anche nella memoria di Chrome
+  (`only-if-cached`), il che funziona solo perché politask.app NON manda
+  `Vary: Origin` sui file in `/assets` (`vite preview` sì: nelle prove va
+  tolto).
   Registrato da `main.tsx`, mai dentro l'iframe di Lovable.
 - **`lib/notifiche/canale.ts`**: l'interfaccia `CanalePush` (stato, attiva,
   sincronizza, scollega). Oggi `web` (VAPID, chiave pubblica in

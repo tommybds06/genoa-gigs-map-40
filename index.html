@@ -10,6 +10,55 @@
          riporta il body su --paper (#F4EEE2): una unità per canale di
          differenza, invisibile. -->
     <style>html, body { background-color: #F3EFE3; }</style>
+    <!-- IL REGISTRO DEGLI AVVII, la prima riga (14 dicembre): parte PRIMA del
+         codice dell'app, così un'apertura in cui il codice non parte lascia
+         comunque una traccia («codice non partito»). Stessa chiave e stesso
+         formato di src/lib/diagnosiAvvio.ts: da tenere uguali. Solo sul
+         telefono, niente in rete; dei file di altri siti solo il nome del
+         sito (gli indirizzi firmati delle foto hanno un codice dentro). -->
+    <script>
+      (function () {
+        var K = "politask.diagnosi-avvio";
+        function annota(evento, dati) {
+          try {
+            var v = JSON.parse(localStorage.getItem(K) || "[]");
+            if (!Array.isArray(v)) v = [];
+            v.push({ il: Date.now(), evento: evento, dati: dati || {} });
+            localStorage.setItem(K, JSON.stringify(v.slice(-60)));
+          } catch (e) {}
+        }
+        try {
+          var nav = performance.getEntriesByType("navigation")[0];
+          var copia = document.querySelector('meta[name="politask-copia"]');
+          annota("pagina", {
+            tipo: nav ? nav.type : "?",
+            scartata: !!document.wasDiscarded,
+            sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller),
+            copiaSalvata: copia ? copia.getAttribute("content") : null,
+            attesaPagina: nav ? Math.round(nav.responseStart - nav.startTime) : null,
+            online: navigator.onLine
+          });
+          var segnalati = 0;
+          addEventListener("error", function (e) {
+            if (segnalati >= 4) return;
+            var t = e.target;
+            if (t && t !== window && (t.src || t.href)) {
+              var u = new URL(t.src || t.href, location.href);
+              segnalati++;
+              annota("file non arrivato", { file: u.origin === location.origin ? u.pathname : u.host });
+            } else if (e.message) {
+              segnalati++;
+              annota("errore", { messaggio: String(e.message).slice(0, 140), dove: String(e.filename || "").split("/").pop() + ":" + (e.lineno || 0) });
+            }
+          }, true);
+          setTimeout(function () {
+            if (window.__politaskPartito) return;
+            var principale = performance.getEntriesByType("resource").some(function (r) { return /\/assets\/index-[^\/]*\.js/.test(r.name); });
+            annota("codice non partito", { dopo: 12000, statoPagina: document.readyState, filePrincipale: principale, online: navigator.onLine, inVista: document.visibilityState === "visible" });
+          }, 12000);
+        } catch (e) {}
+      })();
+    </script>
     
     <title>Politask - Task Locali a Genova</title>
     <meta name="description" content="Politask - La piattaforma per task locali a Genova. Trova ripetizioni, consegne, staff eventi e molto altro." />

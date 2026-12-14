@@ -24,6 +24,14 @@ const NOMI: Record<string, string> = {
   primoFotogramma: "primo fotogramma",
   fotogrammaPiuLungo: "fotogramma più lungo",
   ms: "dopo",
+  online: "in linea",
+  dopo: "dopo",
+  statoPagina: "stato pagina",
+  filePrincipale: "codice arrivato",
+  file: "file",
+  messaggio: "messaggio",
+  dove: "dove",
+  conUtente: "con utente",
 };
 
 const ora = (t: number) =>
@@ -31,7 +39,7 @@ const ora = (t: number) =>
 
 function riga(v: VoceDiagnosi) {
   const dati = Object.entries(v.dati)
-    .map(([k, x]) => `${NOMI[k] ?? k}: ${x === true ? "sì" : x === false ? "no" : x ?? "—"}${typeof x === "number" && k !== "viaSecondi" ? " ms" : ""}`)
+    .map(([k, x]) => `${NOMI[k] ?? k}: ${x === true ? "sì" : x === false ? "no" : x ?? "—"}${typeof x === "number" && !["viaSecondi"].includes(k) ? " ms" : ""}`)
     .join(" · ");
   return `${ora(v.il)} — ${v.evento}${dati ? ` · ${dati}` : ""}`;
 }

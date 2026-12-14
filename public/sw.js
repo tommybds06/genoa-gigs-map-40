@@ -17,24 +17,55 @@
  * po' che non ci entravo, con l'app non chiusa, schermo bianco». Android
  * chiude la pagina mentre si usano altre app; al ritorno Chrome la ricarica,
  * e `index.html` (servito `no-cache`) va RICHIESTO AL SERVER ogni volta: col
- * telefono appena risvegliato la rete può metterci secondi, e fino ad allora
- * lo schermo è bianco. I file in /assets sono `immutable`, già nella memoria
- * del browser: manca solo la pagina.
+ * telefono appena risvegliato la rete può metterci secondi, o restare
+ * APPESA (una connessione morta durante il sonno), e fino ad allora lo
+ * schermo è bianco.
  *
  * Fino al 13 dicembre qui non c'era nessuna cache, apposta: «un service
  * worker che mette in cache è il modo più sicuro di far vedere a qualcuno
- * una versione vecchia per giorni». Per questo la regola è PRIMA LA RETE:
- * se il server risponde entro 1,5 s si usa la sua pagina (sempre la versione
- * nuova) e se ne tiene una copia; solo se tarda di più, o non c'è rete, si
- * usa la copia, e intanto la risposta vera aggiorna la copia per la volta
- * dopo. Il caso peggiore è una sessione con la versione di prima.
- * Solo le navigazioni dello stesso sito, senza estensione (le pagine
- * dell'app, non `guida.html` né i file); i dati (Supabase) non passano mai
- * di qui. La copia porta `<meta name="politask-copia">`: il registro degli
- * avvii (`lib/diagnosiAvvio.ts`) sa quando è stata usata.
+ * una versione vecchia per giorni». Per questo la regola della PAGINA è
+ * PRIMA LA RETE: se il server risponde entro 1,5 s si usa la sua pagina
+ * (sempre la versione nuova) e se ne tiene una copia; solo se tarda di più,
+ * o non c'è rete, si usa la copia, e intanto la risposta vera aggiorna la
+ * copia per la volta dopo. Il caso peggiore è una sessione con la versione
+ * di prima. Solo le navigazioni dello stesso sito, senza estensione (le
+ * pagine dell'app, non `guida.html` né i file); i dati (Supabase) non
+ * passano mai di qui. La copia porta `<meta name="politask-copia">`: il
+ * registro degli avvii (`lib/diagnosiAvvio.ts`) sa quando è stata usata.
+ *
+ * ⚠️ LA COPIA DA SOLA NON BASTAVA (14 dicembre, sera). Tommaso, dal Pixel:
+ * dopo un'ora di altre app e il telefono bloccato, all'apertura icona di
+ * Chrome, icona del tentacolo, poi solo il fondo, per sempre; nel registro
+ * nessuna riga (il codice non è mai partito). La copia nomina il codice di
+ * quel giorno (`/assets/index-….js`, 3 MB), e Chrome sul telefono tiene in
+ * memoria pochi file e scarta per primi i più grossi: senza il codice la
+ * copia non serve, e si aspettava la rete appesa. E logo, sagome, caratteri
+ * arrivano da politask.app SENZA `cache-control` (solo l'ETag): per Chrome
+ * vanno riconfermati col server ogni volta che non li ha in memoria. Dopo 19
+ * minuti di pausa il logo è uscito rotto (l'icona in alto a sinistra).
+ *
+ * Quindi il service worker tiene UNA SUA COPIA di ciò che serve ad aprire
+ * l'app (`CACHE_FILE`), fuori dalla memoria di Chrome:
+ * - `/assets/…` (il codice, col nome che cambia a ogni versione): prima la
+ *   copia, la rete solo se manca. Non può essere vecchio: lo sceglie la
+ *   pagina, che arriva dalla rete;
+ * - `/images/`, `/fonts/`, `/icons/` (nomi fissi, ma si RINOMINANO quando
+ *   cambiano, CLAUDE.md §2 lezione 3): la copia subito, e intanto la si
+ *   riconferma col server per la volta dopo.
+ * Le copie della pagina sono due: `/` (l'ultima) e `/prima` (la versione
+ * precedente). All'apertura con la rete lenta si usa la prima delle due i
+ * cui file ci sono tutti. Quando arriva una versione nuova, i file del
+ * codice che nessuna delle due copie nomina (né il loro codice principale,
+ * che nomina i pezzi caricati dopo, come il Lottie) si cancellano.
  */
 const CACHE_PAGINA = "politask-pagina-v1";
+const CACHE_FILE = "politask-file-v1";
 const ATTESA_RETE_MS = 1500;
+const ATTESA_COMPLETA_MS = 8000;
+
+const fileDi = (html) => [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]);
+const principaleDi = (html) => (html.match(/\/assets\/index-[^"]+\.js/) || [""])[0];
+const attesa = (ms) => new Promise((fatto) => setTimeout(fatto, ms));
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) =>
@@ -47,18 +78,93 @@ self.addEventListener("activate", (e) =>
         /* non supportato: si chiede dopo */
       }
       await self.clients.claim();
+      // La copia salvata dalla versione di prima di questo service worker:
+      // i suoi file si prendono dalla memoria di Chrome, se ci sono ancora
+      // (senza rete), così è usabile da subito.
+      try {
+        const copia = await (await caches.open(CACHE_PAGINA)).match("/");
+        if (copia) await completaFile(await copia.text(), { soloMemoria: true });
+      } catch {
+        /* niente: si riempie all'uso */
+      }
     })()
   )
 );
 
 self.addEventListener("fetch", (e) => {
   const r = e.request;
-  if (r.mode !== "navigate" || r.method !== "GET") return;
+  if (r.method !== "GET") return;
   const url = new URL(r.url);
   if (url.origin !== self.location.origin) return;
-  if (/\.[a-z0-9]+$/i.test(url.pathname) || url.pathname.startsWith("/~")) return;
-  e.respondWith(pagina(e));
+  if (r.mode === "navigate") {
+    if (/\.[a-z0-9]+$/i.test(url.pathname) || url.pathname.startsWith("/~")) return;
+    e.respondWith(pagina(e));
+    return;
+  }
+  if (url.pathname.startsWith("/assets/")) e.respondWith(codice(e));
+  else if (/^\/(images|fonts|icons)\//.test(url.pathname)) e.respondWith(statico(e));
 });
+
+/** Solo risposte intere dello stesso sito. */
+const daTenere = (r) => r && r.status === 200 && r.type === "basic";
+
+async function codice(e) {
+  const cache = await caches.open(CACHE_FILE);
+  const salvato = await cache.match(e.request);
+  if (salvato) return salvato;
+  const r = await fetch(e.request);
+  if (daTenere(r)) e.waitUntil(cache.put(e.request, r.clone()).catch(() => {}));
+  return r;
+}
+
+async function statico(e) {
+  const cache = await caches.open(CACHE_FILE);
+  const salvato = await cache.match(e.request);
+  const rete = fetch(e.request).then(async (r) => {
+    if (daTenere(r)) await cache.put(e.request, r.clone());
+    return r;
+  });
+  if (salvato) {
+    e.waitUntil(rete.catch(() => {}));
+    return salvato;
+  }
+  return rete;
+}
+
+/** I file che `html` nomina e che mancano alla copia del service worker: si
+ *  prendono dalla memoria di Chrome o, se `soloMemoria` è falso, dalla rete. */
+async function completaFile(html, { soloMemoria = false } = {}) {
+  const cache = await caches.open(CACHE_FILE);
+  for (const f of fileDi(html)) {
+    if (await cache.match(f)) continue;
+    try {
+      const r = await fetch(f, soloMemoria ? { cache: "only-if-cached", mode: "same-origin" } : {});
+      if (daTenere(r)) await cache.put(f, r);
+    } catch {
+      /* rete assente: si riprova la volta dopo */
+    }
+  }
+}
+
+/** Via i file del codice che nessuna delle due copie usa più. */
+async function pota() {
+  const pagine = await caches.open(CACHE_PAGINA);
+  const file = await caches.open(CACHE_FILE);
+  const tieni = new Set();
+  for (const k of ["/", "/prima"]) {
+    const copia = await pagine.match(k);
+    if (!copia) continue;
+    const html = await copia.text();
+    for (const f of fileDi(html)) tieni.add(f);
+    const principale = await file.match(principaleDi(html));
+    if (!principale) return; // senza il codice non si sa cosa serve: non si tocca niente
+    for (const m of (await principale.text()).matchAll(/assets\/[A-Za-z0-9_.-]+\.[a-z0-9]+/g)) tieni.add("/" + m[0]);
+  }
+  for (const req of await file.keys()) {
+    const p = new URL(req.url).pathname;
+    if (p.startsWith("/assets/") && !tieni.has(p)) await file.delete(req);
+  }
+}
 
 async function salvaCopia(risposta) {
   const tipo = risposta.headers.get("content-type") || "";
@@ -67,32 +173,50 @@ async function salvaCopia(risposta) {
   if (!testo.includes('id="root"')) return; // non è la pagina dell'app
   const segnata = testo.replace("<head>", `<head><meta name="politask-copia" content="${new Date().toISOString()}">`);
   const cache = await caches.open(CACHE_PAGINA);
+  const attuale = await cache.match("/");
+  const versioneNuova = attuale ? principaleDi(await attuale.clone().text()) !== principaleDi(testo) : false;
+  if (versioneNuova) await cache.put("/prima", attuale);
   await cache.put("/", new Response(segnata, { headers: { "content-type": "text/html; charset=utf-8" } }));
+  // Di solito i file li ha già chiesti la pagina (e `codice` li ha tenuti):
+  // si guarda dopo un po', e si prende solo quello che manca.
+  await attesa(ATTESA_COMPLETA_MS);
+  await completaFile(testo);
+  if (versioneNuova) await pota();
 }
 
-/* La copia nomina i file del codice di quando è stata salvata
- * (`/assets/index-….js`, `.css`). Se nel frattempo il telefono li ha tolti
- * dalla sua memoria, con la rete lenta la copia aprirebbe un'app vuota:
- * di nuovo bianco. Quindi la si usa solo se TUTTI i suoi file sono ancora
- * nella memoria del browser (`only-if-cached`: risponde senza andare in rete
- * o fallisce subito). */
+/** Usabile = tutti i suoi file ci sono, nella copia del service worker o
+ *  almeno nella memoria di Chrome. Se no aprirebbe un'app vuota. */
 async function copiaUsabile(copia) {
   try {
-    const html = await copia.clone().text();
-    const file = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]);
+    const file = fileDi(await copia.clone().text());
     if (file.length === 0) return false;
+    const cache = await caches.open(CACHE_FILE);
     const prove = await Promise.all(
-      file.map((f) =>
-        fetch(f, { cache: "only-if-cached", mode: "same-origin" }).then(
+      file.map(async (f) => {
+        if (await cache.match(f)) return true;
+        return fetch(f, { cache: "only-if-cached", mode: "same-origin" }).then(
           (r) => r.ok,
           () => false
-        )
-      )
+        );
+      })
     );
     return prove.every(Boolean);
   } catch {
     return false;
   }
+}
+
+async function copiaBuona() {
+  try {
+    const cache = await caches.open(CACHE_PAGINA);
+    for (const k of ["/", "/prima"]) {
+      const copia = await cache.match(k);
+      if (copia && (await copiaUsabile(copia))) return copia;
+    }
+  } catch {
+    /* niente */
+  }
+  return undefined;
 }
 
 async function pagina(e) {
@@ -102,14 +226,9 @@ async function pagina(e) {
     e.waitUntil(salvaCopia(risposta.clone()).catch(() => {}));
     return risposta;
   })();
-  let copia;
-  try {
-    copia = await (await caches.open(CACHE_PAGINA)).match("/");
-  } catch {
-    copia = undefined;
-  }
-  // La prima volta, o con la copia non più usabile: solo la rete, come prima.
-  if (!copia || !(await copiaUsabile(copia))) return dallaRete;
+  const copia = await copiaBuona();
+  // La prima volta, o senza una copia usabile: solo la rete, come prima.
+  if (!copia) return dallaRete;
   const tardi = new Promise((fatto) => setTimeout(() => fatto(null), ATTESA_RETE_MS));
   const vinta = await Promise.race([dallaRete.catch(() => null), tardi]);
   if (vinta) return vinta;

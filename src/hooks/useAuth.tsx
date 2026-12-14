@@ -3,6 +3,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { canaleAttivo } from '@/lib/notifiche/canale';
 import { esciSempre } from '@/lib/uscita';
 import { supabase } from '@/integrations/supabase/client';
+import { segnaAccessoLetto } from "@/lib/diagnosiAvvio";
 
 interface AuthContextType {
   user: User | null;
@@ -32,6 +33,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     // THEN check for existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
+      segnaAccessoLetto(Boolean(session));
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);

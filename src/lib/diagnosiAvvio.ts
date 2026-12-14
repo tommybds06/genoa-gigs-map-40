@@ -8,9 +8,11 @@
  *
  * Questo registro scrive, SOLO SUL TELEFONO (localStorage, non parte niente
  * verso nessun server), gli ultimi avvii e ritorni con i loro tempi:
- * - apertura: tipo di navigazione, pagina scartata da Chrome, service worker,
- *   quanto si è aspettata la pagina dal server, primo disegno, se la pagina
- *   è arrivata dalla copia salvata (rete lenta, `public/sw.js`);
+ * - pagina (la scrive `index.html`, PRIMA del codice: vedi lì): tipo di
+ *   navigazione, scartata da Chrome, service worker, dalla copia salvata
+ *   (`public/sw.js`), attesa della pagina; e se il codice non parte entro
+ *   12 s, «codice non partito»; i file che non arrivano, gli errori;
+ * - codice partito, primo disegno, accesso letto (`useAuth`), mappa pronta;
  * - ritorno dopo più di 10 s: quanto si è stati via, quanto ci ha messo il
  *   primo fotogramma e il fotogramma più lungo dei 3 s dopo;
  * - congelata / ripresa (Page Lifecycle di Chrome), mappa pronta.
@@ -18,7 +20,7 @@
  * Solo tempi e tipi di evento: nessun dato della persona.
  */
 const CHIAVE = "politask.diagnosi-avvio";
-const MASSIMO = 25;
+const MASSIMO = 60; // ⚠️ lo stesso numero in index.html
 
 export interface VoceDiagnosi {
   il: number;
@@ -79,38 +81,33 @@ export function segnaMappaPronta() {
   annota("mappa pronta", { ms: Math.round(performance.now()) });
 }
 
+let accessoSegnato = false;
+/** Chiamata da useAuth quando la sessione salvata è stata letta: se si resta
+ *  sulle ventose, il registro dice se l'accesso è arrivato. */
+export function segnaAccessoLetto(conUtente: boolean) {
+  if (accessoSegnato) return;
+  accessoSegnato = true;
+  annota("accesso letto", { ms: Math.round(performance.now()), conUtente });
+}
+
 let avviata = false;
 export function avviaDiagnosi() {
   if (avviata || typeof window === "undefined") return;
   avviata = true;
+  // Il segno che `index.html` aspetta: senza, dopo 12 s scrive «codice non
+  // partito». ⚠️ Prima la riga «apertura» si scriveva al primo disegno o dopo
+  // 15 s: un'apertura chiusa prima non lasciava nessuna traccia (01:56 del 14).
+  (window as Window & { __politaskPartito?: boolean }).__politaskPartito = true;
   try {
-    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    const copia = document.querySelector('meta[name="politask-copia"]')?.getAttribute("content") ?? null;
-    const base: VoceDiagnosi["dati"] = {
-      tipo: nav?.type ?? "?",
-      scartata: Boolean((document as Document & { wasDiscarded?: boolean }).wasDiscarded),
-      sw: Boolean(navigator.serviceWorker?.controller),
-      copiaSalvata: copia,
-      attesaPagina: nav ? Math.round(nav.responseStart - nav.startTime) : null,
-      paginaArrivata: nav ? Math.round(nav.responseEnd - nav.startTime) : null,
-      codiceAvviato: Math.round(performance.now()),
-      inVista: document.visibilityState === "visible",
-    };
-    let scritta = false;
-    const scrivi = (primoDisegno: number | null) => {
-      if (scritta) return;
-      scritta = true;
-      annota("apertura", { ...base, primoDisegno });
-    };
+    annota("codice partito", { ms: Math.round(performance.now()), inVista: document.visibilityState === "visible" });
     try {
       new PerformanceObserver((l) => {
         const fcp = l.getEntries().find((e) => e.name === "first-contentful-paint");
-        if (fcp) scrivi(Math.round(fcp.startTime));
+        if (fcp) annota("primo disegno", { ms: Math.round(fcp.startTime) });
       }).observe({ type: "paint", buffered: true });
     } catch {
       /* niente PerformanceObserver */
     }
-    setTimeout(() => scrivi(null), 15000);
 
     let nascostaIl = document.visibilityState === "hidden" ? Date.now() : null;
     document.addEventListener("visibilitychange", () => {
