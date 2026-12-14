@@ -15,9 +15,14 @@ import { supabase } from "@/integrations/supabase/client";
  * Con react-query il token sta in cache: la prima volta si paga il giro di
  * rete, dalla seconda in poi la mappa parte nello stesso fotogramma.
  *
- * `staleTime: Infinity` perché il token non cambia durante una sessione, e
- * `retry: false` perché se la edge function non risponde vogliamo cadere
- * subito sul ripiego invece di far aspettare l'utente tre tentativi.
+ * `staleTime: Infinity` perché il token non cambia durante una sessione.
+ *
+ * ⚠️ Fino al 14 dicembre `retry: false` («cadere subito sul ripiego»): ma
+ * un solo errore (la rete appena svegliata) lasciava «Mappa non
+ * disponibile» per tutta la sessione, che ora dura ore. Ora tre tentativi
+ * ravvicinati (0,4 · 0,8 · 1,6 s, intanto «Caricamento mappa…»), e se il
+ * token ancora non c'è si richiede al ritorno nell'app e quando torna la
+ * rete. Un token arrivato non si richiede mai più.
  */
 /**
  * IN LOCALE, UN TOKEN A PARTE (4 dicembre). Il token vero è limitato agli
@@ -41,8 +46,10 @@ export function useMapboxToken() {
     staleTime: Infinity,
     gcTime: Infinity,
     refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    retry: false,
+    refetchOnWindowFocus: (q) => q.state.status === "error",
+    refetchOnReconnect: (q) => q.state.status === "error",
+    retry: 3,
+    retryDelay: (tentativo) => 400 * 2 ** tentativo,
   });
 
   /* Si mantiene il contratto che avevano i due componenti:

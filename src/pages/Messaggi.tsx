@@ -255,7 +255,10 @@ const Messaggi = () => {
   const { data: tagAnnuncio } = useQuery({
     queryKey: ['tag-annuncio', selectedChat?.job_id],
     queryFn: async () => {
-      const { data } = await supabase.from('jobs').select('tags').eq('id', selectedChat!.job_id).maybeSingle();
+      const { data, error } = await supabase.from('jobs').select('tags').eq('id', selectedChat!.job_id).maybeSingle();
+      // Un errore di rete non è «nessun tag»: con `staleTime: Infinity` la
+      // valigetta generica sarebbe rimasta per tutta la sessione.
+      if (error) throw error;
       return (data?.tags as string[] | null) ?? [];
     },
     enabled: !!selectedChat?.job_id && !cartellinoChat && !lavoroChat && !selectedChat?.job?.tags,

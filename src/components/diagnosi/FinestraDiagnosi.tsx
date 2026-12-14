@@ -32,6 +32,11 @@ const NOMI: Record<string, string> = {
   messaggio: "messaggio",
   dove: "dove",
   conUtente: "con utente",
+  pagina: "pagina",
+  centro: "al centro",
+  alto: "in alto",
+  radice: "radice",
+  mappa: "mappa",
 };
 
 const ora = (t: number) =>
@@ -39,7 +44,7 @@ const ora = (t: number) =>
 
 function riga(v: VoceDiagnosi) {
   const dati = Object.entries(v.dati)
-    .map(([k, x]) => `${NOMI[k] ?? k}: ${x === true ? "sì" : x === false ? "no" : x ?? "—"}${typeof x === "number" && !["viaSecondi"].includes(k) ? " ms" : ""}`)
+    .map(([k, x]) => `${NOMI[k] ?? k}: ${x === true ? "sì" : x === false ? "no" : x ?? "—"}${typeof x === "number" && !["viaSecondi", "radice"].includes(k) ? " ms" : ""}`)
     .join(" · ");
   return `${ora(v.il)} — ${v.evento}${dati ? ` · ${dati}` : ""}`;
 }

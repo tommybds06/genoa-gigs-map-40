@@ -16,10 +16,22 @@ export function useSonoModeratore() {
     queryKey: ["moderatore", user?.id],
     enabled: !!user,
     staleTime: Infinity,
+    retry: 3, // scritto qui: non dipende dalle impostazioni generali
+    // ⚠️ UN ERRORE NON È UN «NO» (14 dicembre). Prima ogni errore diventava
+    // `false`, tenuto per tutta la sessione (`staleTime: Infinity`): una
+    // domanda fatta con la rete ancora addormentata e la voce «Moderazione»
+    // spariva fino a che l'app non si chiudeva (Tommaso: «è scomparsa la
+    // sezione moderazione»). Da quando l'app resta viva per ore, congelata
+    // e ripresa, un errore così dura ore. Ora l'errore si rilancia: react-
+    // query riprova (3 volte), e senza risposta la domanda si rifà alla
+    // prossima apertura di Impostazioni (una query senza dati è «vecchia»).
     queryFn: async () => {
       const { data, error } = await supabase.rpc("sono_moderatore");
-      // Prima della migration la funzione non c'è: semplicemente, no.
-      if (error) return false;
+      if (error) {
+        // Prima della migration la funzione non c'è: semplicemente, no.
+        if (error.code === "PGRST202") return false;
+        throw error;
+      }
       return data === true;
     },
   });

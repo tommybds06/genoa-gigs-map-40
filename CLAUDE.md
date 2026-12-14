@@ -1015,6 +1015,18 @@ di react-map-gl non lo dichiarano e il typecheck fallisce (successo due volte).
   suo sorgente. Qui non c'è, quindi non è mai stato lui a far lampeggiare
   niente. Verificato leggendo `node_modules/vaul/dist/index.mjs`, non dedotto.
 - **`{n && ...}` con `n = 0` stampa lo zero.** Serve `n > 0`.
+- ⚠️ **UN ERRORE NON È UNA RISPOSTA, soprattutto con `staleTime:
+  Infinity`** (14 dicembre). `useSonoModeratore` trasformava ogni errore in
+  `false`, tenuto per tutta la sessione: una domanda fatta con la rete
+  addormentata e la voce «Moderazione» spariva (Tommaso: «è scomparsa la
+  sezione moderazione»). Stesso schema nel token Mapbox (`retry: false`:
+  «Mappa non disponibile» per tutta la sessione) e nei tag dell'annuncio in
+  chat (valigetta generica). Da quando l'app resta viva per ore, congelata e
+  ripresa, «per tutta la sessione» vuol dire ore. Regola: nella `queryFn`
+  l'errore si RILANCIA (react-query riprova e non tiene in memoria un
+  risultato falso); solo l'assenza certa (es. `PGRST202`, funzione che non
+  c'è) diventa un valore. I tentativi scritti nella query (`retry: 3`): il
+  banco ha `retry: false` per tutte, l'app no, e la prova ingannava.
 - **`.safe-top` annulla `pt-*`**: imposta `padding-top: env(safe-area-inset-top)`,
   che nel browser vale 0 e arriva dopo nel CSS. Usare
   `pt-[max(1rem,env(safe-area-inset-top))]`.
@@ -2516,6 +2528,27 @@ il logo in alto a sinistra era l'icona dell'immagine rotta.
   arrivano e gli errori. Poi «codice partito» subito, «primo disegno»,
   «accesso letto» (`useAuth`), «mappa pronta». Fino a 60 righe (numero in
   due posti, `index.html` e `diagnosiAvvio.ts`).
+
+⚠️ **IL BIANCO NON È UN CARICAMENTO (14 dicembre, mattina).** Terzo registro
+di Tommaso: dalle 10:37 l'app non si è MAI ricaricata, ogni ritorno è
+«ripresa» (congelata e ripresa), col codice vivo e i fotogrammi in tempo
+(il più lungo 250 ms). Anche il ritorno col SOLO FONDO (11:18, uscito e
+rientrato alle 11:19:35/37) era una ripresa. Quindi le due correzioni
+precedenti curavano un altro caso (quello vero quando Android chiude
+l'app intera, e restano utili), non questo. Lezione 4: niente terzo
+rimedio alla cieca.
+- **La sonda** (`sonda()` in `diagnosiAvvio.ts`): 3 s dopo ogni ritorno il
+  registro scrive cosa c'è NELLA PAGINA: elemento al centro e in alto,
+  figli della radice, percorso, contesto grafico della mappa («ok» /
+  «contesto perso»). Se Tommaso vede il fondo vuoto e la sonda trova
+  testata e mappa, è il disegno di Chrome (la pagina non viene ridipinta),
+  non un nostro strato.
+- Il passo dopo, se serve: il Pixel via USB (debug USB acceso) e
+  `adb forward` + Chrome DevTools Protocol dal Mac, per vedere DOM, console
+  e schermo del telefono mentre è bloccato.
+- **L'icona «quadratino con gli occhi a X»** in alto a sinistra, per un
+  secondo, al ritorno: NON è nostra (il ripiego della mappa non ha icone).
+  Da identificare con uno screenshot.
 ⚠️ Il banco del ritorno: Supabase oggi risponde da un dominio
 `*.lovable.cloud`, NON `*.supabase.co`: un `ctx.route` sul solo
 `supabase.co` lascia passare tutto al database vero (successo: 401 col

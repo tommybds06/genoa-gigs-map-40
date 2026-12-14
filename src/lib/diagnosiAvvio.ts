@@ -73,6 +73,36 @@ function misuraFotogrammi(ms: number): Promise<{ primo: number; piuLungo: number
   });
 }
 
+/** Un elemento in poche parole: tag, id, prime classi. */
+function descrivi(el: Element | null): string {
+  if (!el) return "niente";
+  const classi = [...el.classList].slice(0, 3).join(".");
+  return `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}${classi ? "." + classi : ""}`.slice(0, 70);
+}
+
+/**
+ * COSA C'È NELLA PAGINA (14 dicembre). Tommaso al ritorno vede solo il fondo,
+ * ma il registro dice che il codice gira e i fotogrammi arrivano. Questa
+ * sonda dice cosa c'è DAVVERO nella pagina in quel momento: se c'è la testata
+ * e la mappa e a schermo non si vedono, il difetto è nel disegno di Chrome
+ * (la pagina non viene ridipinta), non in un nostro strato che copre tutto.
+ */
+function sonda(): VoceDiagnosi["dati"] {
+  const c = document.querySelector<HTMLCanvasElement>("canvas.mapboxgl-canvas");
+  let mappa = "assente";
+  if (c) {
+    const gl = (c.getContext("webgl2") ?? c.getContext("webgl")) as WebGLRenderingContext | null;
+    mappa = gl ? (gl.isContextLost() ? "contesto perso" : "ok") : "?";
+  }
+  return {
+    pagina: location.pathname,
+    centro: descrivi(document.elementFromPoint(innerWidth / 2, innerHeight / 2)),
+    alto: descrivi(document.elementFromPoint(40, 60)),
+    radice: document.getElementById("root")?.childElementCount ?? -1,
+    mappa,
+  };
+}
+
 let mappaSegnata = false;
 /** Chiamata da InteractiveMap la prima volta che la mappa ha disegnato tutto. */
 export function segnaMappaPronta() {
@@ -118,9 +148,15 @@ export function avviaDiagnosi() {
       const via = nascostaIl ? Date.now() - nascostaIl : null;
       nascostaIl = null;
       if (via === null || via < 10_000) return;
-      void misuraFotogrammi(3000).then(({ primo, piuLungo }) =>
-        annota("ritorno", { viaSecondi: Math.round(via / 1000), primoFotogramma: primo, fotogrammaPiuLungo: piuLungo })
-      );
+      void misuraFotogrammi(3000).then(({ primo, piuLungo }) => {
+        let cosaCe: VoceDiagnosi["dati"] = {};
+        try {
+          cosaCe = sonda();
+        } catch {
+          /* la sonda non deve mai fermare niente */
+        }
+        annota("ritorno", { viaSecondi: Math.round(via / 1000), primoFotogramma: primo, fotogrammaPiuLungo: piuLungo, ...cosaCe });
+      });
     });
     document.addEventListener("freeze", () => annota("congelata"));
     document.addEventListener("resume", () => annota("ripresa"));
