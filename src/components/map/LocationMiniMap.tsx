@@ -20,9 +20,12 @@ interface LocationMiniMapProps {
   /** Annuncio di un privato: il raggio dell'area in metri. Al posto del pin
       si disegna il cerchio (24 ottobre). lat/lng sono già il centro spostato. */
   raggio?: number;
+  /** Falso: solo il riquadro, senza creare la mappa (vedi JobDetailsSheet:
+      una mappa Mapbox costa ~80 ms di processore e una «map load»). */
+  crea?: boolean;
 }
 
-export function LocationMiniMap({ lat, lng, neighborhood, address, tags, raggio }: LocationMiniMapProps) {
+export function LocationMiniMap({ lat, lng, neighborhood, address, tags, raggio, crea = true }: LocationMiniMapProps) {
   const tagsKey = (tags || []).join(",");
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
@@ -34,7 +37,7 @@ export function LocationMiniMap({ lat, lng, neighborhood, address, tags, raggio 
 
   // Initialize map
   useEffect(() => {
-    if (!mapContainer.current || !mapboxToken || !stileMappa || !lat || !lng) return;
+    if (!crea || !mapContainer.current || !mapboxToken || !stileMappa || !lat || !lng) return;
 
     mapboxgl.accessToken = mapboxToken;
 
@@ -112,14 +115,13 @@ export function LocationMiniMap({ lat, lng, neighborhood, address, tags, raggio 
     return () => {
       map.current?.remove();
     };
-  }, [mapboxToken, stileMappa, lat, lng, tagsKey, isEmployer, raggio]);
+  }, [mapboxToken, stileMappa, lat, lng, tagsKey, isEmployer, raggio, crea]);
 
-  if (isLoading) {
-    return (
-      <div className="w-full h-40 rounded-2xl bg-muted animate-pulse flex items-center justify-center">
-        <span className="text-muted-foreground text-sm">Caricamento mappa...</span>
-      </div>
-    );
+  /* Finché la mappa non c'è, lo stesso riquadro (stessa forma e altezza:
+     sotto niente si sposta) in carta incavata. Era un rettangolo grigio
+     arrotondato a mano con «Caricamento mappa...». */
+  if (isLoading || !crea) {
+    return <div className="sagoma-foto w-full h-40 bg-paper-sunken" aria-hidden />;
   }
 
   if (!mapboxToken || !lat || !lng) {
@@ -132,7 +134,7 @@ export function LocationMiniMap({ lat, lng, neighborhood, address, tags, raggio 
         ref={mapContainer} 
         /* Ritagliata come le foto (`.sagoma-foto`, §6): la maschera È il
            contenitore, quindi niente bordo CSS né `rounded`. */
-        className="sagoma-foto w-full h-40 overflow-hidden [&_.mapboxgl-ctrl-logo]:hidden [&_.mapboxgl-ctrl-attrib]:hidden"
+        className="sagoma-foto w-full h-40 overflow-hidden bg-paper-sunken [&_.mapboxgl-ctrl-logo]:hidden [&_.mapboxgl-ctrl-attrib]:hidden"
       />
       {(neighborhood || address) && (
         <div className="text-center space-y-0.5">

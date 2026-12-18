@@ -1631,6 +1631,27 @@ Conseguenze strutturali, tutte obbligate:
   Lo stato interno di vaul vive nella Root, che qui non si smonta mai: chi
   apriva la scheda, la trascinava in alto e la chiudeva, la ritrovava già aperta
   tutta al giro dopo. Si rimette basso a ogni chiusura.
+  ⚠️ **Ma dopo la discesa** (18 dicembre, Tommaso: «il profilo da un
+  annuncio ti ci porta in maniera scattosa»). Rimesso basso nell'istante
+  della chiusura, vaul portava la scheda all'aggancio basso in UN fotogramma
+  (da 68 a 567 px, il velo da 1 a 0) e solo da lì la faceva scendere:
+  «Vedi profilo» e tocco fuori a scheda alta. Ora dopo 500 ms
+  (`DISCESA_SCHEDA_MS`, la durata di vaul).
+- ⚠️ **Trascinata giù con calma si CHIUDE** (18 dicembre). Con gli agganci
+  vaul chiude solo con un colpo veloce: lasciata piano tornava all'aggancio
+  più vicino, anche tirata giù fino a lasciarne fuori 20 px. Ora, a scheda
+  bassa, oltre un quarto della parte visibile si chiude (`lasciata`, la
+  regola di vaul per le schede senza agganci), e la si manda giù DA DOVE È
+  (stile scritto sulla scheda): chiamando solo `onClose` risaliva di colpo
+  all'aggancio e poi scendeva. Da alta, giù porta alla bassa.
+- ⚠️ **La mappa piccola nasce quando si vede** (18 dicembre). Era creata a
+  ogni apertura, anche a scheda bassa dove il «Dove» non si vede: una mappa
+  Mapbox intera nello stesso istante in cui la scheda doveva partire.
+  Misurato col processore 4× più lento: partenza a 250 ms dal tocco e 7–12
+  fotogrammi persi; senza, 1–2. Ora nasce a scheda tirata su, a salita
+  finita (`conMappa`, prop `crea` di `LocationMiniMap`), e muore alla
+  chiusura. Una «map load» in meno per ogni annuncio solo sbirciato. Prima
+  c'è il riquadro vuoto della stessa forma.
 - vaul inietta da sé il CSS degli agganci, quindi l'overlay nero è trasparente
   all'aggancio basso e sfuma entrando in quello alto: non serve aggiungere nulla.
 - Vale anche in Lista e Profilo pubblico, dove una mappa dietro non c'è. È una
@@ -3494,6 +3515,27 @@ riga); misurate tutte le pagine nei due ruoli, le regole ora sono:
 - La prova (`allinea.mjs` nella sessione): inchiostro del logo letto da un
   canvas, icone dai tracciati, primo contenuto sotto la testata; con le
   linee guida a 16 e 112 sovrapposte agli scatti.
+
+## 13. Il giro della fluidità (18 dicembre)
+
+Tommaso: «verifica tutte le interazioni, se la logica è coerente e scorre
+tutto bene». Il banco della guida COMPILATO in produzione (in sviluppo è 2–3
+volte più lento), GPU vera, processore 4×, 390 × 2,625, tocchi veri; a ogni
+fotogramma dove stanno pagine, schede, velo e chat. Strumenti e istruzioni in
+`supabase/demo/guida/schermate/fluido/` (fuori dal repo, `LEGGIMI.md`).
+- Senza fotogrammi persi, nei due ruoli: barra in basso, swipe, linguette,
+  chat (apri, profilo, ritorno), Impostazioni e Modifica profilo, notifiche,
+  bacheca e cartellino, annunci dell'attività e profilo del candidato
+  (ritorno sull'annuncio, scorrimento conservato), Crea annuncio, la lettera.
+- Corretti: il salto della scheda dell'annuncio chiudendola da alta, la
+  scheda che non si chiudeva trascinata piano, la mappa piccola creata a
+  ogni apertura (§15), e Indietro dalla chat aperta dalla BACHECA che
+  portava alle Chat (`chiudiChat` e `apriProfiloDallaChat` tengono
+  `?vista=bacheca`).
+- Da sapere: «Accetta» cambia scheda di colpo e la chat entra da destra
+  sopra la lista delle chat (per un attimo si vede la lista). Il gesto
+  «indietro» di Android sul banco non si prova (navigazione dentro la
+  pagina): va provato sul telefono.
 
 ## 8. L'uscita che non usciva (15 novembre) — `lib/uscita.ts`
 

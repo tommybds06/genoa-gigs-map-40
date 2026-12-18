@@ -113,6 +113,8 @@ const RISERVA_PRIMA_DELLA_MISURA = 300;
  * con la cima all'8% e il fondo sul bordo.
  */
 const AGGANCIO_ALTO = 1;
+/** Quanto dura la discesa di una scheda di vaul (`TRANSITIONS.DURATION`). */
+const DISCESA_SCHEDA_MS = 500;
 
 /*
  * …ma solo se il contenuto la riempie. Un annuncio corto, tirato su, lasciava
@@ -188,13 +190,41 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
   /* ⚠️ Il punto di aggancio va CONTROLLATO, non lasciato a vaul. Il suo stato
      interno vive nella Root, che qui non si smonta mai: chi aprisse la scheda,
      la trascinasse in alto e la chiudesse, la ritroverebbe gia' aperta tutta
-     al giro dopo. Lo rimettiamo basso a ogni chiusura. */
+     al giro dopo. Lo rimettiamo basso a ogni chiusura.
+     ⚠️ Ma a scheda GIÀ SCESA (18 dicembre, Tommaso: «se si clicca il profilo
+     da un annuncio ti ci porta in maniera un pochino scattosa»). Rimesso
+     basso nell'istante della chiusura, vaul portava la scheda all'aggancio
+     basso in UN fotogramma (misurato: da 68 a 567 px, e il velo da 1 a 0) e
+     solo da lì la faceva scendere: succedeva chiudendo da aperta tutta, cioè
+     con «Vedi profilo» e col tocco fuori. Ora si rimette basso dopo la
+     discesa (i 500 ms di vaul), o subito se la si riapre prima. */
   const [alta, setAlta] = useState(false);
-  const eraAperta = useRef(false);
   useEffect(() => {
-    if (!isOpen && eraAperta.current) setAlta(false);
-    eraAperta.current = isOpen;
+    if (isOpen) {
+      setAlta(false);
+      return;
+    }
+    const t = window.setTimeout(() => {
+      setAlta(false);
+      setConMappa(false);
+    }, DISCESA_SCHEDA_MS);
+    return () => window.clearTimeout(t);
   }, [isOpen]);
+
+  /* ⚠️ LA MAPPA PICCOLA NASCE QUANDO SI VEDE (18 dicembre). Era creata a
+     ogni apertura, anche a scheda bassa, dove il «Dove» è fuori vista: una
+     mappa Mapbox intera (contesto grafico, programmi, piastrelle) nello
+     stesso istante in cui la scheda doveva partire. Misurato col processore
+     4× più lento: la scheda partiva a 250 ms dal tocco e perdeva fotogrammi
+     salendo; senza la mappa a 167 ms, liscia. Ora nasce quando la scheda è
+     tirata su, a salita finita, e poi resta finché la scheda non si chiude.
+     In più una «map load» in meno per ogni annuncio solo sbirciato. */
+  const [conMappa, setConMappa] = useState(false);
+  useEffect(() => {
+    if (!alta || conMappa) return;
+    const t = window.setTimeout(() => setConMappa(true), DISCESA_SCHEDA_MS);
+    return () => window.clearTimeout(t);
+  }, [alta, conMappa]);
 
   /* La testa vive nel portal del drawer, che esiste solo a scheda aperta:
      per questo un ref a callback e non `useMisure` (che misura al montaggio
@@ -265,6 +295,30 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
   const basso = altezzaAggancio(bassa);
   const alto = contenutoCorto ? altezzaAggancio(fondoContenuto) : AGGANCIO_ALTO;
   const agganci = useMemo(() => [basso, alto], [basso, alto]);
+
+  /* ⚠️ TRASCINATA GIÙ CON CALMA, TORNAVA SU (18 dicembre). Con gli agganci,
+     vaul chiude la scheda solo con un colpo veloce: lasciata piano va
+     all'aggancio più vicino. Misurato sul banco: tirata giù fino a lasciarne
+     fuori 20 px, risaliva a scheda bassa. Le altre schede dell'app si
+     chiudono oltre un quarto della loro altezza (la regola di vaul senza
+     agganci): qui lo stesso, a scheda bassa, sulla parte che si vede.
+     Da alta, una trascinata giù porta alla bassa, come in Apple Maps. */
+  const inizioDito = useRef<number | null>(null);
+  const lasciata = (e: PointerEvent | React.PointerEvent) => {
+    const da = inizioDito.current;
+    inizioDito.current = null;
+    if (alta || da == null) return;
+    if (e.pageY - da <= bassa * 0.25) return;
+    /* vaul ha appena mandato la scheda verso l'aggancio basso: la si manda
+       invece giù da DOVE È, con la sua stessa curva (come fa vaul quando
+       chiude da sé). Senza, risaliva di colpo all'aggancio e poi scendeva. */
+    const scheda = (e.target as Element | null)?.closest<HTMLElement>("[data-vaul-drawer]");
+    if (scheda) {
+      scheda.style.transition = "transform 0.5s cubic-bezier(0.32, 0.72, 0, 1)";
+      scheda.style.transform = "translate3d(0, 100%, 0)";
+    }
+    onClose();
+  };
 
   // Check if worker has already applied when drawer opens
   useEffect(() => {
@@ -401,6 +455,7 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
       // ⚠️ Confronto col valore DI QUESTO giro: l'aggancio alto ora cambia
       // con la misura (px o 1), non è più una costante.
       setActiveSnapPoint={(p) => setAlta(p === agganci[1])}
+      onRelease={(e) => lasciata(e)}
       /* ⚠️ Qui non ci sono campi da scrivere, ma vaul segue la tastiera di
          QUALUNQUE campo a fuoco: scrivendo la nota in «Segnala», che si apre
          sopra, accorciava questa scheda (height in px) e non la rimetteva
@@ -408,7 +463,11 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
          sbagliata»). Riprodotto sul banco accorciando la finestra. */
       repositionInputs={false}
     >
-      <DrawerContent className={cn("h-[92vh]", sopraChat && "z-[70]")} overlayClassName={sopraChat ? "z-[70]" : undefined}>
+      <DrawerContent
+        className={cn("h-[92vh]", sopraChat && "z-[70]")}
+        overlayClassName={sopraChat ? "z-[70]" : undefined}
+        onPointerDownCapture={(e) => (inizioDito.current = e.pageY)}
+      >
         <div className="flex flex-col h-full min-h-0">
           {/* ---- TESTA: quello che si vede senza trascinare ----
                  Non scorre. Il titolo resta agganciato in alto anche a scheda
@@ -607,7 +666,7 @@ export function JobDetailsSheet({ job, isOpen, onClose, showMiniMap = false, sop
               <h3 className="titolo-mini mb-2.5">Dove</h3>
               {haMiniMappa ? (
                 <>
-                  <LocationMiniMap lat={job.lat} lng={job.lng} tags={job.tags} raggio={job.area_raggio ?? undefined} />
+                  <LocationMiniMap lat={job.lat} lng={job.lng} tags={job.tags} raggio={job.area_raggio ?? undefined} crea={conMappa} />
                   <div className="mt-2.5 flex items-start gap-2">
                     <MappaIcon className={cn("w-4 h-4 mt-[3px] shrink-0", inchiostroRuolo)} />
                     <p className="text-[15px] text-foreground">

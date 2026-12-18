@@ -922,7 +922,7 @@ const Messaggi = () => {
      nell'indirizzo di Messaggi, così «indietro» la ritrova aperta. */
   const apriProfiloDallaChat = () => {
     if (!selectedChat) return;
-    navigate(`/messaggi?chat=${selectedChat.id}`, { replace: true });
+    navigate(`/messaggi?chat=${selectedChat.id}${vista === 'bacheca' ? '&vista=bacheca' : ''}`, { replace: true });
     navigate(`/profile/${selectedChat.other_user?.id}`);
   };
 
@@ -933,7 +933,11 @@ const Messaggi = () => {
       setReplyingTo(null);
       setPendingAttachment(null);
       setApplicationStatus(null);
-      navigate('/messaggi', { replace: true });
+      /* ⚠️ La linguetta da cui si era aperta la chat resta (18 dicembre).
+         Dalla Bacheca → lavoro → «Scrivi a…» → Indietro si tornava sulle
+         Chat: l'indirizzo perdeva `?vista=bacheca`. Anche passando dal
+         profilo (sopra, `?chat=` tiene la vista). */
+      navigate(vista === 'bacheca' ? '/messaggi?vista=bacheca' : '/messaggi', { replace: true });
     };
     const el = pannelloChat.current;
     if (!el || movimentoRidotto()) return fine();
