@@ -220,12 +220,13 @@ export function SchedaLavoro({ lavoro, onClose, onApriChat, onRecensisci, sopraC
               Recensisci {l.attivita}
             </Button>
           ) : fine.puo ? (
-            /* «Ho finito» (23 dicembre): pieno quando i giorni previsti sono
-               passati, se no in secondo piano. */
+            /* «Ho finito» sempre PIENO, come «Recensisci»: è l'unica azione della
+               scheda. A contorno, quando i giorni previsti non erano passati,
+               non sembrava un bottone nostro (Tommaso, 23 dicembre). A
+               proteggere da un tocco per sbaglio c'è il cartello di conferma. */
             <Button
-              size={l.stato === "finito" ? "lg" : "default"}
-              variant={l.stato === "finito" ? "default" : "outline"}
-              className={cn("mt-4 w-full", l.stato === "finito" && theme.btnFilled, l.stato === "finito" && theme.btnFilledHover)}
+              size="lg"
+              className={cn("mt-4 w-full", theme.btnFilled, theme.btnFilledHover)}
               onClick={() => setHoFinito(true)}
             >
               Ho finito

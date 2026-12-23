@@ -485,6 +485,15 @@ largo quanto lo schermo. Ora `ui/Cartello.tsx`, montato DENTRO
   aspetta la fine dell'animazione d'uscita solo sul SUO elemento.
 - ⚠️ Il perno `50% calc(50% − 50dvh)` vale perché il cartello è centrato in
   verticale nel contenitore alto quanto lo schermo.
+- ⚠️ **I LIVELLI** (23 dicembre): barra in basso 49 · pagine, chat, schede 50 ·
+  schede aperte dalla chat (`sopraChat`) 70 · TUTTE le finestre 80 · foto a
+  tutto schermo 82 · schermate dei documenti 85 · testi legali e timbri 90.
+  `Dialog` era stato alzato a 80, `AlertDialog` era rimasto a 50: dalla scheda
+  aperta in chat «Ho finito», «Assumi» e «Togli dalla bacheca» comparivano
+  SOTTO la scheda, e lo schermo restava bloccato (Tommaso, dal telefono).
+  Una finestra si prova da OGNI posto da cui si apre, guardando con
+  `elementFromPoint` se il bottone è quello che il dito tocca: contare che
+  esista non basta.
 - Il `className` passato a `DialogContent` va al cartello. La galleria foto
   usa `aTuttoSchermo` (niente cartello).
 - Provato sul banco col tocco vero: informativa (tocco fuori, «Ho capito»),
@@ -4965,7 +4974,7 @@ Lovable → push → Publish → «ripubblica invia-notifiche».
     settimana si può ridire e chiude subito.
   - SOLO ACCETTATO: serve sempre la conferma (chi è stato scartato al colloquio
     non può darsi un lavoro).
-  - Nella scheda del lavoro c'è sempre, nella striscia della chat solo se la fine
+  - Nella scheda del lavoro c'è sempre e sempre PIENO (è l'unica azione), nella striscia della chat solo se la fine
     è plausibile (`finePlausibile`). I conti stanno in `lib/fineLavoro.ts` (test).
 - **Concludere** è una finestra sola (`FinestraConcludi`) per chat, bacheca e
   domanda all'avvio (`PromemoriaScadenza`, prima di tutto il resto): dice che

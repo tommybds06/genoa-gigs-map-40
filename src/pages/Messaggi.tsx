@@ -121,6 +121,10 @@ const Messaggi = () => {
     fine_segnalata_il: string | null;
     fine_rimandata_il: string | null;
   } | null>(null);
+  /* Rilegge lo stato della striscia. Serve chiudendo una scheda aperta da lì:
+     dentro si può assumere, concludere o dire «ho finito», e la striscia
+     restava com'era finché non arrivava il tempo reale (23 dicembre). */
+  const rileggiStriscia = useRef<() => void>(() => {});
   const [mostraHoFinito, setMostraHoFinito] = useState(false);
   const [showHireDialog, setShowHireDialog] = useState(false);
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
@@ -259,6 +263,10 @@ const Messaggi = () => {
     ? lavori.find((l) => l.chatId === selectedChat.id && l.jobId === selectedChat.job_id) ?? null
     : null;
   const [schedaBachecaAperta, setSchedaBachecaAperta] = useState(false);
+  const chiudiSchedaBacheca = () => {
+    setSchedaBachecaAperta(false);
+    rileggiStriscia.current();
+  };
   /* L'icona del MESTIERE (dai tag dell'annuncio), non quella generica del
      negozio. I tag li hanno già cartellino e lavoro, e dal 7 dicembre la
      vista della lista (`job_tags`); se no si leggono dall'annuncio (una
@@ -429,6 +437,7 @@ const Messaggi = () => {
       setCandidaturaChat(applicationData ?? null);
     };
     fetchApplicationStatus();
+    rileggiStriscia.current = fetchApplicationStatus;
 
     const channel = supabase
       .channel(nomeCanale(`messages-${chatId}`))
@@ -1485,14 +1494,14 @@ const Messaggi = () => {
           <SchedaCartellino
             cartellino={schedaBachecaAperta ? cartellinoChat : null}
             sopraChat
-            onClose={() => setSchedaBachecaAperta(false)}
+            onClose={chiudiSchedaBacheca}
             onApriChat={() => setSchedaBachecaAperta(false)}
           />
         ) : (
           <SchedaLavoro
             lavoro={schedaBachecaAperta ? lavoroChat : null}
             sopraChat
-            onClose={() => setSchedaBachecaAperta(false)}
+            onClose={chiudiSchedaBacheca}
             onApriChat={() => setSchedaBachecaAperta(false)}
             onRecensisci={(l) => {
               setSchedaBachecaAperta(false);

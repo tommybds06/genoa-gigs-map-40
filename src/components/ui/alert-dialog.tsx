@@ -21,7 +21,7 @@ const AlertDialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Overlay
     className={cn(
-      "fixed inset-0 z-50 bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 [animation-duration:320ms] data-[state=closed]:[animation-duration:460ms]",
+      "fixed inset-0 z-[80] bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 [animation-duration:320ms] data-[state=closed]:[animation-duration:460ms]",
       className,
     )}
     {...props}
@@ -31,6 +31,9 @@ const AlertDialogOverlay = React.forwardRef<
 AlertDialogOverlay.displayName = AlertDialogPrimitive.Overlay.displayName;
 
 // Il cartello appeso, come `DialogContent` (ui/dialog.tsx, ui/Cartello).
+// ⚠️ z-[80] come `Dialog`, sopra le schede aperte dalla chat (z-[70]): a z-50
+// «Ho finito», «Assumi» e «Togli dalla bacheca» comparivano SOTTO la scheda da
+// cui si aprivano, e lo schermo restava bloccato (Tommaso, 23 dicembre).
 const AlertDialogContent = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
@@ -40,7 +43,7 @@ const AlertDialogContent = React.forwardRef<
     <AlertDialogPrimitive.Content
       ref={ref}
       style={{ pointerEvents: "none", ...style }}
-      className="finestra-appesa fixed inset-0 z-50 flex items-center justify-center px-4 outline-none"
+      className="finestra-appesa fixed inset-0 z-[80] flex items-center justify-center px-4 outline-none"
       {...props}
     >
       <Cartello className={cn("pointer-events-auto grid w-full max-w-lg gap-4 p-6 pt-11", className)}>
