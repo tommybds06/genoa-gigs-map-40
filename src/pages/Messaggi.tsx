@@ -423,7 +423,11 @@ const Messaggi = () => {
     let isMounted = true;
 
     const fetchApplicationStatus = async () => {
-      if (!jobId || !workerId) return;
+      if (!jobId || !workerId) {
+        // Chat senza lavoro: non resta «Concludi» della chat di prima.
+        setApplicationStatus(null);
+        return;
+      }
       // ⚠️ maybeSingle e non single: con zero righe single() dà 406 (§12).
       // Tipo generico finché le colonne `fine_…_il` non sono nei tipi.
       const { data: applicationData } = await (supabase as unknown as SupabaseClient)
@@ -1033,10 +1037,12 @@ const Messaggi = () => {
             className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left transition-opacity active:opacity-60"
           >
             <IconaLavoro className="h-6 w-6 shrink-0 text-ink" />
-            <span className="line-clamp-2 min-w-0 text-[14px] leading-snug text-ink">
-              {selectedChat.job?.title || 'Annuncio'}
+            {/* Un annuncio eliminato lascia la chat senza lavoro: lo si dice,
+                e niente freccetta, che non porterebbe da nessuna parte. */}
+            <span className={cn('line-clamp-2 min-w-0 text-[14px] leading-snug', selectedChat.job_id ? 'text-ink' : 'text-ink-soft')}>
+              {selectedChat.job_id ? selectedChat.job?.title || 'Annuncio' : 'Annuncio eliminato'}
             </span>
-            <FreccettaIcon className="h-4 w-4 shrink-0 text-ink-soft" />
+            {selectedChat.job_id && <FreccettaIcon className="h-4 w-4 shrink-0 text-ink-soft" />}
           </button>
 
           {/* Assumi: l'employer, a candidatura accettata (in colloquio).

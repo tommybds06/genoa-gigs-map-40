@@ -4963,6 +4963,13 @@ Lovable → push → Publish → «ripubblica invia-notifiche».
   «rifiutata». Ora il database rifiuta (`annuncio_con_lavoro`, `gia_assunto`,
   `lavoro_concluso`). In Annunci «Elimina» c'è solo senza candidature, o due
   settimane dopo la scadenza se nessuno ci ha lavorato.
+  - ⚠️ **Era già successo** sul primo lavoro vero: annuncio eliminato dopo
+    l'assunzione, e nella chat niente titolo né «Concludi». Una chat senza
+    `job_id` = annuncio eliminato: ora la striscia lo dice, senza freccetta. I
+    codici originali di annuncio e candidatura restano nelle `notifiche`
+    (`candidature:<annuncio>`, `scelto:<candidatura>`): da lì si ricostruisce
+    (`supabase/demo/recupero/`, fuori dal repo; prova in
+    `guida/db/prova-recupero.mjs`, 13 casi). Gli altri candidati no: sono persi.
 - **«Ho trovato»** (`jobs/SchedaHoTrovato`, `ho_trovato` / `chiudi_annuncio`):
   sull'annuncio, chi hai scelto (solo fra chi è già accettato) → assume, toglie
   l'annuncio dalla mappa, risponde a TUTTI gli altri. Chi è in prova (ha un
