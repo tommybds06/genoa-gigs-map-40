@@ -253,6 +253,13 @@
       "when": 1797177482325,
       "tag": "0035_annunci_sette_giorni",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798037979077,
+      "tag": "0036_dopo_il_primo_lavoro",
+      "breakpoints": true
     }
   ]
 }

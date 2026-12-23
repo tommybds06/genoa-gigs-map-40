@@ -56,11 +56,15 @@ export type Database = {
           created_at: string
           employer_name: string | null
           esito_visto: string | null
+          fine_rimandata_il: string | null
+          fine_segnalata_il: string | null
           id: string
           is_reviewed: boolean
           job_id: string
           job_title: string | null
           status: string
+          svolto_al: string | null
+          svolto_dal: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -69,11 +73,15 @@ export type Database = {
           created_at?: string
           employer_name?: string | null
           esito_visto?: string | null
+          fine_rimandata_il?: string | null
+          fine_segnalata_il?: string | null
           id?: string
           is_reviewed?: boolean
           job_id: string
           job_title?: string | null
           status?: string
+          svolto_al?: string | null
+          svolto_dal?: string | null
           updated_at?: string
         }
         Update: {
@@ -81,11 +89,15 @@ export type Database = {
           created_at?: string
           employer_name?: string | null
           esito_visto?: string | null
+          fine_rimandata_il?: string | null
+          fine_segnalata_il?: string | null
           id?: string
           is_reviewed?: boolean
           job_id?: string
           job_title?: string | null
           status?: string
+          svolto_al?: string | null
+          svolto_dal?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1172,6 +1184,7 @@ export type Database = {
     }
     Functions: {
       annuncio_bloccato: { Args: { p_job: string }; Returns: boolean }
+      annuncio_con_lavoro: { Args: { p_annuncio: string }; Returns: boolean }
       anteprima_notifica_messaggio: {
         Args: { p_allegato: string; p_contenuto: string }
         Returns: string
@@ -1208,9 +1221,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      chiudi_annuncio: { Args: { p_annuncio: string }; Returns: number }
       chiudi_lavori_scaduti: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      concludi_lavoro: {
+        Args: { p_al?: string; p_candidatura: string; p_dal?: string }
+        Returns: undefined
       }
       crea_notifica: {
         Args: {
@@ -1242,6 +1260,10 @@ export type Database = {
         Returns: Database["public"]["Enums"]["user_role"]
       }
       ho_candidatura: { Args: { p_job: string }; Returns: boolean }
+      ho_trovato: {
+        Args: { p_annuncio: string; p_scelte: string[] }
+        Returns: number
+      }
       motivo_segnalazione: { Args: { p_motivo: string }; Returns: string }
       nome_di: { Args: { p_utente: string }; Returns: string }
       notifica_di_prova: { Args: Record<PropertyKey, never>; Returns: string }
@@ -1277,6 +1299,7 @@ export type Database = {
         Returns: undefined
       }
       registra_viste: { Args: { annunci: string[] }; Returns: undefined }
+      rimanda_fine: { Args: { p_candidatura: string }; Returns: undefined }
       ruolo_annuncio: {
         Args: { p_tags: string[]; p_titolo: string }
         Returns: string
@@ -1286,6 +1309,7 @@ export type Database = {
         Args: { p_motivo: string }
         Returns: undefined
       }
+      segnala_fine: { Args: { p_candidatura: string }; Returns: string }
       sono_moderatore: { Args: Record<PropertyKey, never>; Returns: boolean }
       stato_blocco: { Args: { p_altro: string }; Returns: string }
       testo_paga: {
