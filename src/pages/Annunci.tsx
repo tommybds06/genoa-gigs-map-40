@@ -15,9 +15,11 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { DeleteJobDialog } from '@/components/jobs/DeleteJobDialog';
+import { SchedaHoTrovato } from '@/components/jobs/SchedaHoTrovato';
 import { useAllaRiattivazione } from '@/hooks/useScheda';
 import { annuncioScaduto, scadenzaDi, testoScadenza } from "@/lib/scadenzaAnnunci";
 import { getJobIconFromTags } from "@/lib/jobIcons";
+import { GIORNI_LETTERA } from "@/lib/statoCandidatura";
 import { TesseraIcona, TesseraIndietro } from "@/components/ui/Tessera";
 import { cn } from "@/lib/utils";
 import { CartaCard } from "@/components/ui/CartaCard";
@@ -79,6 +81,8 @@ interface Application {
   created_at: string;
   status: string;
   job_id: string;
+  /** Ha un cartellino: si decide dalla bacheca, non da qui. */
+  inBacheca: boolean;
   applicant: {
     id: string;
     full_name: string | null;
@@ -129,6 +133,7 @@ const Annunci = () => {
 
   // Edit/Delete dialogs
   const [deletingJob, setDeletingJob] = useState<Job | null>(null);
+  const [hoTrovatoAperta, setHoTrovatoAperta] = useState(false);
 
   /**
    * In react-query e in UNA query sola: gli stati delle candidature arrivano
@@ -201,7 +206,7 @@ const Annunci = () => {
     queryFn: async (): Promise<Application[]> => {
       const { data, error } = await supabase
         .from('applications')
-        .select('id, created_at, status, applicant_id, job_id')
+        .select('id, created_at, status, applicant_id, job_id, cartellini ( id )')
         .eq('job_id', selectedJob!.id)
         .order('created_at', { ascending: false });
 
@@ -221,6 +226,7 @@ const Annunci = () => {
           created_at: app.created_at,
           status: app.status,
           job_id: app.job_id,
+          inBacheca: Array.isArray(app.cartellini) ? app.cartellini.length > 0 : !!app.cartellini,
           applicant: {
             id: app.applicant_id,
             full_name: p?.full_name || null,
@@ -261,6 +267,7 @@ const Annunci = () => {
   }, [jobs, location.key]);
 
   const handleBack = () => {
+    setHoTrovatoAperta(false);
     setSelectedJob(null);
   };
 
@@ -349,6 +356,19 @@ const Annunci = () => {
   if (selectedJob) {
     const eAttivo = attivo(selectedJob);
     const stato = eAttivo ? testoScadenza(selectedJob) : quandoPassato(selectedJob);
+    /* Chi aspetta ancora qualcosa da questo annuncio, e chi ci ha lavorato
+       (23 dicembre). Con qualcuno in attesa il bottone è «Ho trovato», e
+       «Elimina» non c'è: cancellava le candidature senza dirlo a nessuno.
+       Con un lavoro di mezzo non c'è mai: il database lo rifiuta. */
+    const inAttesa = applications.filter((a) => a.status === 'pending').length;
+    const accettate = applications.filter((a) => a.status === 'accepted' && !a.inBacheca);
+    const daChiudere = inAttesa + accettate.length > 0;
+    const conLavoro = applications.some((a) => a.inBacheca || a.status === 'hired' || a.status === 'completed');
+    /* Con delle candidature «Elimina» torna due settimane dopo la scadenza:
+       prima toglierebbe dal telefono di chi si è candidato la risposta appena
+       arrivata (la lettera dura 14 giorni, `GIORNI_LETTERA`). */
+    const risposteLette = (scadenzaDi(selectedJob)?.getTime() ?? 0) < Date.now() - GIORNI_LETTERA * 86_400_000;
+    const eliminabile = !loadingApplications && !daChiudere && !conLavoro && (applications.length === 0 || risposteLette);
     return (
       <div className="flex flex-col h-full bg-background">
         <Header />
@@ -372,13 +392,21 @@ const Annunci = () => {
               male, stortini» — un bottone col contorno e uno senza, di
               larghezze diverse, appesi a sinistra). Senza «Modifica» (annuncio
               passato), «Elimina» prende tutta la riga. */}
-          <div className={cn('mb-4 grid gap-2', eAttivo ? 'grid-cols-2' : 'grid-cols-1')}>
+          {daChiudere && (
+            <Button size="lg" className={cn('mb-2 w-full', theme.btnFilled)} onClick={() => setHoTrovatoAperta(true)}>
+              <SpuntaIcon className="h-5 w-5" />
+              {accettate.length > 0 ? 'Ho trovato' : eAttivo ? "Togli l'annuncio dalla mappa" : 'Rispondi a tutti'}
+            </Button>
+          )}
+          {(eAttivo || eliminabile) && (
+          <div className={cn('mb-4 grid gap-2', eAttivo && eliminabile ? 'grid-cols-2' : 'grid-cols-1')}>
             {eAttivo && (
               <Button variant="outline" onClick={() => navigate(`/create-job?modifica=${selectedJob.id}`)}>
                 <PennaIcon className="h-4 w-4" />
                 Modifica
               </Button>
             )}
+            {eliminabile && (
             <Button
               variant="outline"
               className="text-danger hover:bg-danger-soft hover:text-danger"
@@ -387,7 +415,9 @@ const Annunci = () => {
               <BidoneIcon className="h-4 w-4" />
               Elimina
             </Button>
+            )}
           </div>
+          )}
 
           {!eAttivo && applications.some((a) => a.status === 'pending') && (
             /* La nota è un post-it (18 novembre): è un promemoria, non un dato. */
@@ -482,6 +512,23 @@ const Annunci = () => {
             </div>
           )}
         </main>
+        <SchedaHoTrovato
+          annuncio={{ id: selectedJob.id, title: selectedJob.title, sullaMappa: eAttivo }}
+          aperta={hoTrovatoAperta}
+          accettate={accettate.map((a) => ({
+            applicationId: a.id,
+            id: a.applicant.id,
+            nome: a.applicant.full_name || 'Utente',
+            foto: a.applicant.avatar_url,
+          }))}
+          inAttesa={inAttesa}
+          onChiudi={() => setHoTrovatoAperta(false)}
+          onFatto={(assunte) => {
+            setHoTrovatoAperta(false);
+            // Il cartellino appena nato: lì si scrivono giorni e paga.
+            if (assunte > 0) navigate('/messaggi?vista=bacheca');
+          }}
+        />
         {dialoghi}
       </div>
     );

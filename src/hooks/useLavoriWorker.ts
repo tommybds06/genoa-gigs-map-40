@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { StatoLavoro, statoLavoro, UnitaPaga } from "@/lib/bacheca";
 
@@ -36,23 +37,51 @@ export interface LavoroWorker {
   attivita: string;
   foto: string | null;
   ruolo: string;
+  /** Lo stato della candidatura e «ho finito» (23 dicembre): lib/fineLavoro.ts. */
+  status: string;
+  fineSegnalataIl: string | null;
+  fineRimandataIl: string | null;
+}
+
+interface RigaCartellino {
+  id: string;
+  application_id: string;
+  job_id: string;
+  employer_id: string;
+  data_inizio: string | null;
+  data_fine: string | null;
+  paga_importo: number | string | null;
+  paga_unita: string | null;
+  giorni: number[] | null;
+  orari: string | null;
+  employer: { full_name: string | null; avatar_url: string | null; photos: string[] | null } | null;
+  job: { title: string; price: string | null; tags: string[] | null } | null;
+  candidatura: {
+    status: string;
+    job_title: string | null;
+    employer_name: string | null;
+    fine_segnalata_il: string | null;
+    fine_rimandata_il: string | null;
+  } | null;
 }
 
 async function carica(workerId: string): Promise<LavoroWorker[]> {
-  const { data, error } = await supabase
+  // Tipo generico finché le colonne nuove (`fine_…_il`) non sono nei tipi.
+  const { data: righe, error } = await (supabase as unknown as SupabaseClient)
     .from("cartellini")
     .select(`
       id, application_id, job_id, employer_id,
       data_inizio, data_fine, paga_importo, paga_unita, giorni, orari, created_at,
       employer:profiles!cartellini_employer_id_fkey ( full_name, avatar_url, photos ),
       job:jobs!cartellini_job_id_fkey ( title, price, tags ),
-      candidatura:applications!cartellini_application_id_fkey ( status, job_title, employer_name )
+      candidatura:applications!cartellini_application_id_fkey ( status, job_title, employer_name, fine_segnalata_il, fine_rimandata_il )
     `)
     .eq("worker_id", workerId)
     .order("created_at", { ascending: true });
 
   if (error) throw error;
-  if (!data || data.length === 0) return [];
+  const data = (righe ?? []) as unknown as RigaCartellino[];
+  if (data.length === 0) return [];
 
   const idLavori = [...new Set(data.map((r) => r.job_id))];
   const [{ data: recensioni }, { data: chats }] = await Promise.all([
@@ -85,6 +114,9 @@ async function carica(workerId: string): Promise<LavoroWorker[]> {
       attivita: p?.full_name || r.candidatura?.employer_name || "Attività",
       foto: p?.photos && p.photos.length > 0 ? p.photos[0] : p?.avatar_url ?? null,
       ruolo: r.job?.title || r.candidatura?.job_title || "Lavoro",
+      status: r.candidatura?.status ?? "",
+      fineSegnalataIl: r.candidatura?.fine_segnalata_il ?? null,
+      fineRimandataIl: r.candidatura?.fine_rimandata_il ?? null,
     }];
   });
 

@@ -1,4 +1,4 @@
-import { ComponentType, ReactNode, SVGProps } from "react";
+import { ComponentType, ReactNode, SVGProps, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Drawer,
@@ -25,6 +25,8 @@ import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Iniziali } from "./CartellinoCard";
 import { badgeLavoro } from "./statiLavoro";
+import { FinestraHoFinito } from "./FinestraHoFinito";
+import { fineDiChiLavora } from "@/lib/fineLavoro";
 
 interface SchedaLavoroProps {
   lavoro: LavoroWorker | null;
@@ -66,7 +68,6 @@ function periodo(l: LavoroWorker): string {
 
 /** Cosa dire in fondo, quando non c'è un'azione ma c'è qualcosa da sapere. */
 function notaFinale(l: LavoroWorker): string | null {
-  if (l.stato === "finito") return "I giorni previsti sono finiti: l'attività deve ancora chiudere il lavoro.";
   if (l.stato === "concluso") return "Lavoro concluso e recensito.";
   return null;
 }
@@ -88,6 +89,7 @@ export function SchedaLavoro({ lavoro, onClose, onApriChat, onRecensisci, sopraC
   const navigate = useNavigate();
   // Resta montata con l'ultimo lavoro, così chiudendo scende (hooks/useUltimoAperto).
   const [l, aperta] = useUltimoAperto(lavoro);
+  const [hoFinito, setHoFinito] = useState(false);
   if (!l) return null;
 
   const b = badgeLavoro(l.stato, theme.btnFilled);
@@ -95,9 +97,11 @@ export function SchedaLavoro({ lavoro, onClose, onApriChat, onRecensisci, sopraC
   const paga = formatPaga(l.pagaImporto, l.pagaUnita);
   const attivo = l.stato === "prova" || l.stato === "assunto";
   const fineVicina = attivo && !!l.dataFine && giorniA(l.dataFine) <= 3;
-  const nota = notaFinale(l);
+  const fine = fineDiChiLavora(l, l.attivita);
+  const nota = notaFinale(l) ?? fine.nota;
 
   return (
+    <>
     <Drawer open={aperta} onOpenChange={(o) => !o && onClose()}>
       <DrawerContent className={cn("max-h-[88vh]", sopraChat && "z-[70]")} overlayClassName={sopraChat ? "z-[70]" : undefined}>
         <div className="min-h-0 overflow-y-auto px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
@@ -215,11 +219,36 @@ export function SchedaLavoro({ lavoro, onClose, onApriChat, onRecensisci, sopraC
             >
               Recensisci {l.attivita}
             </Button>
+          ) : fine.puo ? (
+            /* «Ho finito» (23 dicembre): pieno quando i giorni previsti sono
+               passati, se no in secondo piano. */
+            <Button
+              size={l.stato === "finito" ? "lg" : "default"}
+              variant={l.stato === "finito" ? "default" : "outline"}
+              className={cn("mt-4 w-full", l.stato === "finito" && theme.btnFilled, l.stato === "finito" && theme.btnFilledHover)}
+              onClick={() => setHoFinito(true)}
+            >
+              Ho finito
+            </Button>
           ) : nota ? (
             <p className="linea-divisoria-sopra pt-3.5 text-[13px] text-muted-foreground">{nota}</p>
           ) : null}
         </div>
       </DrawerContent>
     </Drawer>
+    <FinestraHoFinito
+      lavoro={
+        hoFinito && aperta
+          ? {
+              applicationId: l.applicationId,
+              attivita: l.attivita,
+              status: l.status === "hired" ? "hired" : "accepted",
+              rimandata: !!l.fineRimandataIl,
+            }
+          : null
+      }
+      onChiudi={() => setHoFinito(false)}
+    />
+    </>
   );
 }

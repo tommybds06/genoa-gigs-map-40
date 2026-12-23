@@ -85,6 +85,15 @@ export const VERSIONI_LEGALI: Record<DocumentoLegale, VersioneLegale[]> = {
       ],
       carica: () => import("./privacy-0.9.2.json").then(json),
     },
+    {
+      versione: "0.9.3",
+      inVigoreDal: "2026-12-23",
+      novita: [
+        "Se dopo 30 minuti non hai letto la risposta a una candidatura o un messaggio, ti avvisiamo per email. Il testo dei messaggi non c'è: resta in chat.",
+        "Nello storico di chi ha lavorato si vede il periodo in cui il lavoro si è svolto.",
+      ],
+      carica: () => import("./privacy-0.9.3.json").then(json),
+    },
   ],
 };
 

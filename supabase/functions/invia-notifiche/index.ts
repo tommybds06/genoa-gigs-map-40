@@ -19,8 +19,10 @@
 // `_shared/transactional-email-templates/` (la stessa carta delle email di
 // accesso). Prima c'era Resend, ma l'account non è mai stato aperto: dal 5
 // novembre nessuna email è partita. Per le notifiche con `email_dopo` passato
-// ed `email_inviata_il` vuoto: scelte e candidature solo se ANCORA NON LETTE
-// (sono passate 2 ore), l'esito della verifica sempre.
+// ed `email_inviata_il` vuoto: tutte solo se ANCORA NON LETTE (2 ore dopo per
+// scelte, candidature e «ho finito»; dal 23 dicembre 30 minuti dopo per la
+// risposta a una candidatura e per i messaggi, senza il loro testo), l'esito
+// della verifica sempre.
 //   - ⚠️ Una notifica con `email_dopo` più vecchio di un giorno non si manda
 //     più (si toglie `email_dopo`): senza, al primo giro partirebbero tutte
 //     insieme le email accumulate dal 5 novembre.
@@ -63,6 +65,7 @@ interface Notifica {
   titolo: string;
   testo: string;
   chiave: string | null;
+  conteggio?: number;
 }
 
 interface Iscrizione {
@@ -141,7 +144,24 @@ async function segnaEsito(a: Client, ids: string[], esito: string) {
 const INVITI_EMAIL: Record<string, string> = {
   scelto: "Nell'app trovi i dettagli e la chat.",
   candidatura: "Nell'app trovi il profilo di chi si è candidato.",
+  // Dal 23 dicembre (migration 20261223120000).
+  risposta: "La trovi nell'app, in Lista › Candidature.",
+  messaggio: "Apri la chat per leggere e rispondere.",
+  fine_da_confermare: "Rispondi dall'app: puoi confermare o dire che continua.",
 };
+
+/**
+ * Titolo e testo dell'email. Per i MESSAGGI il testo non c'è: quello che due
+ * persone si scrivono in chat resta in chat, non in una casella di posta.
+ */
+function perEmail(n: Notifica): { titolo: string; testo: string } {
+  if (n.tipo !== "messaggio") return { titolo: n.titolo, testo: n.testo };
+  const quanti = n.conteggio ?? 1;
+  return {
+    titolo: `${n.titolo} ti ha scritto`,
+    testo: quanti > 1 ? `Hai ${quanti} messaggi da leggere.` : "Hai un messaggio da leggere.",
+  };
+}
 
 /**
  * Manda l'email di una notifica. `true` = fatta (anche se non c'era niente
@@ -159,8 +179,7 @@ async function inviaEmail(a: Client, n: Notifica): Promise<boolean> {
   try {
     const r = await sendTemplateEmail("notifica", indirizzo, {
       templateData: {
-        titolo: n.titolo,
-        testo: n.testo,
+        ...perEmail(n),
         invito: INVITI_EMAIL[n.tipo],
         link: `${env("URL_APP") || "https://politask.app"}/?notifica=${n.id}`,
       },
@@ -238,7 +257,7 @@ Deno.serve(async (req) => {
   }
   const { data: email_ } = await a
     .from("notifiche")
-    .select("id, utente_id, tipo, titolo, testo, chiave, letta_il")
+    .select("id, utente_id, tipo, titolo, testo, chiave, conteggio, letta_il")
     .lte("email_dopo", adesso)
     .is("email_inviata_il", null)
     .limit(50);

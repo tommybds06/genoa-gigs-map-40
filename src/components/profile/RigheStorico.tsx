@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { TesseraIcona } from "@/components/ui/Tessera";
 import { FreccettaIcon } from "@/components/icons/uiIcons";
 import { getJobIconFromTags } from "@/lib/jobIcons";
+import { periodoLavoro } from "@/lib/fineLavoro";
 
 /**
  * LO STORICO DEI LAVORI — una sola forma per il Profilo e il Profilo
@@ -28,6 +29,9 @@ export interface RigaStorico {
   titolo: string;
   attivita: string;
   data: string;
+  /** Quando si è lavorato davvero (23 dicembre): se c'è, prende il posto di `data`. */
+  dal?: string | null;
+  al?: string | null;
   tags: string[];
   /** Se c'è, la riga porta al profilo dell'attività. */
   employerId?: string | null;
@@ -57,8 +61,9 @@ export function RigheStorico({ righe }: { righe: RigaStorico[] }) {
             <TesseraIcona icona={Icona} ruolo="worker" />
             <div className="min-w-0 flex-1">
               <p className="titolo-mini line-clamp-2 text-[17px] leading-snug">{r.titolo}</p>
-              <p className="mt-0.5 truncate text-[13px] leading-snug text-ink-soft">
-                {r.attivita} · {giorno(r.data)}
+              {/* Due righe se serve: «9 nov – 20 dic · 6 settimane» è lungo. */}
+              <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-ink-soft">
+                {r.attivita} · {periodoLavoro(r.dal, r.al) ?? giorno(r.data)}
               </p>
             </div>
             {r.employerId && <FreccettaIcon className="h-4 w-4 shrink-0 text-muted-foreground" />}

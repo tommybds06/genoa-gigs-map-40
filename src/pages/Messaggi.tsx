@@ -60,7 +60,11 @@ import { apriRecensione } from "@/lib/recensione";
 import { getJobIconFromTags } from "@/lib/jobIcons";
 import { useLavoriWorker } from "@/hooks/useLavoriWorker";
 import { useCartellini, CHIAVE_CARTELLINI } from "@/hooks/useCartellini";
-import { eScaduto, chiudiAnnuncioSeNessunoResta } from "@/lib/bacheca";
+import { eScaduto } from "@/lib/bacheca";
+import { FinestraConcludi } from "@/components/bacheca/FinestraConcludi";
+import { FinestraHoFinito } from "@/components/bacheca/FinestraHoFinito";
+import { fineDiChiLavora, finePlausibile } from "@/lib/fineLavoro";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatOrarioChat, anteprimaMessaggio, chiaveGiorno, etichettaGiorno } from "@/lib/dates";
 import { MESSAGGIO_ASSUNZIONE, testoDiSistema, tipoDiSistema } from "@/lib/messaggiSistema";
 import { JobDetailsSheet } from "@/components/map/JobDetailsSheet";
@@ -110,6 +114,14 @@ const Messaggi = () => {
   const [pendingAttachment, setPendingAttachment] = useState<string | null>(null);
   const pendingAttachmentUrl = useAttachmentUrl(pendingAttachment);
   const [applicationStatus, setApplicationStatus] = useState<string | null>(null);
+  /* La candidatura della chat aperta, per «Ho finito» e «Concludi». */
+  const [candidaturaChat, setCandidaturaChat] = useState<{
+    id: string;
+    updated_at: string | null;
+    fine_segnalata_il: string | null;
+    fine_rimandata_il: string | null;
+  } | null>(null);
+  const [mostraHoFinito, setMostraHoFinito] = useState(false);
   const [showHireDialog, setShowHireDialog] = useState(false);
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
   // Dopo «Assumi»: il cartellino da compilare (vedi handleHireWorker).
@@ -393,6 +405,8 @@ const Messaggi = () => {
     const jobId = selectedChat?.job_id;
     const userId = user?.id;
 
+    // Cambiando chat non resta quella di prima: «Concludi» lavora sul suo id.
+    setCandidaturaChat(null);
     if (!chatId || !userId) {
       setApplicationStatus(null);
       return;
@@ -403,13 +417,16 @@ const Messaggi = () => {
     const fetchApplicationStatus = async () => {
       if (!jobId || !workerId) return;
       // ⚠️ maybeSingle e non single: con zero righe single() dà 406 (§12).
-      const { data: applicationData } = await supabase
+      // Tipo generico finché le colonne `fine_…_il` non sono nei tipi.
+      const { data: applicationData } = await (supabase as unknown as SupabaseClient)
         .from('applications')
-        .select('status')
+        .select('id, status, updated_at, fine_segnalata_il, fine_rimandata_il')
         .eq('job_id', jobId)
         .eq('applicant_id', workerId)
         .maybeSingle();
-      if (isMounted) setApplicationStatus(applicationData?.status || null);
+      if (!isMounted) return;
+      setApplicationStatus(applicationData?.status || null);
+      setCandidaturaChat(applicationData ?? null);
     };
     fetchApplicationStatus();
 
@@ -817,53 +834,27 @@ const Messaggi = () => {
     }
   };
 
-  // Handle job completion (hired -> completed) - use refs to avoid re-render loops
-  const pendingCompleteRef = useRef(false);
-  
-  const handleCompleteJob = async () => {
-    if (!selectedChat || pendingCompleteRef.current) return;
-    pendingCompleteRef.current = true;
-    
-    // Capture values BEFORE any state changes
-    const jobId = selectedChat.job_id;
-    const workerId = selectedChat.worker_id;
-    
-    // 1. Close dialog FIRST and wait for animation
-    setShowCompleteDialog(false);
-    
-    // 2. Wait for dialog close animation to finish
-    await new Promise(resolve => setTimeout(resolve, 150));
-    
-    // 3. Now safe to update UI
-    setApplicationStatus('completed');
-    toast.success('Lavoro concluso!', { duration: 1500 });
-    
-    // 4. DB operations in background
-    supabase
-      .from('applications')
-      .update({ status: 'completed' })
-      .eq('job_id', jobId)
-      .eq('applicant_id', workerId)
-      .then(({ error }) => {
-        if (error) {
-          console.error('Error completing job:', error);
-          setApplicationStatus('hired');
-          toast.error('Errore nella chiusura del lavoro');
-        }
-      });
-
-    // 5. Chiude l'annuncio SOLO se non resta nessun altro al lavoro: prima lo
-    //    chiudeva sempre, anche con un secondo assunto sullo stesso annuncio.
-    chiudiAnnuncioSeNessunoResta(jobId, workerId);
-
-    // 6. Invalidate queries later
-    setTimeout(() => {
-      queryClient.invalidateQueries({ queryKey: ['chats'] });
-      queryClient.invalidateQueries({ queryKey: ['jobs'] });
-      queryClient.invalidateQueries({ queryKey: [CHIAVE_CARTELLINI] });
-      pendingCompleteRef.current = false;
-    }, 1000);
-  };
+  /* «HO FINITO» (23 dicembre): cosa può fare chi lavora, e se la fine è
+     plausibile abbastanza da stare nella striscia (lib/fineLavoro.ts). */
+  const nomeAltro = selectedChat?.other_user?.full_name || 'questa attività';
+  const fineChat = fineDiChiLavora(
+    {
+      status: applicationStatus,
+      fineSegnalataIl: candidaturaChat?.fine_segnalata_il,
+      fineRimandataIl: candidaturaChat?.fine_rimandata_il,
+      dataInizio: lavoroChat?.dataInizio,
+    },
+    nomeAltro
+  );
+  const hoFinitoInVista =
+    !isEmployer && !!candidaturaChat && fineChat.puo &&
+    finePlausibile({
+      status: applicationStatus,
+      aggiornataIl: candidaturaChat.updated_at,
+      dataFine: lavoroChat?.dataFine ?? null,
+      tags: lavoroChat?.tags ?? selectedChat?.job?.tags ?? tagAnnuncio ?? [],
+    });
+  const fineSegnalata = !!candidaturaChat?.fine_segnalata_il && applicationStatus !== 'completed';
 
   /* ---- LA CHAT ENTRA DA DESTRA ----
      Prima `if (selectedChat) return …` sostituiva lo schermo di colpo. Ora la
@@ -1041,8 +1032,10 @@ const Messaggi = () => {
 
           {/* Assumi: l'employer, a candidatura accettata (in colloquio).
               `theme.btnFilled`: fondo e testo del ruolo insieme (§5). */}
-          {isEmployer && applicationStatus === 'accepted' && !statoBlocco && (
-            <Button size="sm" className={cn('shrink-0', theme.btnFilled)} onClick={() => setShowHireDialog(true)}>
+          {/* Misura intera (44 px) dal 23 dicembre: chi ha fatto la prima
+              assunzione vera non l'aveva visto. */}
+          {isEmployer && applicationStatus === 'accepted' && !statoBlocco && !fineSegnalata && (
+            <Button className={cn('shrink-0', theme.btnFilled)} onClick={() => setShowHireDialog(true)}>
               <SpuntaIcon className="mr-1 h-4 w-4" />
               <span>Assumi</span>
             </Button>
@@ -1050,7 +1043,12 @@ const Messaggi = () => {
 
           {/* Concludi: gemello di «Assumi», pieno TENUE nel verde di
               «Assunto» (chiude un lavoro, non è l'azione principale). */}
-          {isEmployer && applicationStatus === 'hired' && (
+          {isEmployer && fineSegnalata && (
+            <Button size="sm" className={cn('shrink-0', theme.btnFilled)} onClick={() => setShowCompleteDialog(true)}>
+              È finito?
+            </Button>
+          )}
+          {isEmployer && applicationStatus === 'hired' && !fineSegnalata && (
             <Button
               size="sm"
               className="shrink-0 bg-success-soft text-success-soft-foreground hover:bg-success-soft/80"
@@ -1061,7 +1059,15 @@ const Messaggi = () => {
             </Button>
           )}
 
-          {!isEmployer && applicationStatus === 'hired' && <StatusBadge stato="hired" />}
+          {hoFinitoInVista ? (
+            <Button size="sm" className={cn('shrink-0', theme.btnFilled)} onClick={() => setMostraHoFinito(true)}>
+              Ho finito
+            </Button>
+          ) : !isEmployer && fineSegnalata ? (
+            <span className="w-[88px] shrink-0 text-right text-[12px] leading-tight text-ink-soft">Aspetta la conferma</span>
+          ) : (
+            !isEmployer && applicationStatus === 'hired' && <StatusBadge stato="hired" />
+          )}
           {applicationStatus === 'completed' && <StatusBadge stato="completed" />}
         </div>
         {/* La linea disegnata, A CAVALLO del bordo dell'area dei messaggi
@@ -1407,9 +1413,9 @@ const Messaggi = () => {
         <Dialog open={showHireDialog} onOpenChange={setShowHireDialog}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Assumere candidato</DialogTitle>
+              <DialogTitle>Assumere {selectedChat.other_user?.full_name || 'questa persona'}?</DialogTitle>
               <DialogDescription>
-                Confermi di voler assumere questo candidato per l'incarico?
+                Per «{selectedChat.job?.title || 'questo lavoro'}». Dopo puoi segnare giorni e paga, e togliere l'annuncio dalla mappa.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -1418,36 +1424,53 @@ const Messaggi = () => {
               </Button>
               <Button
                 onClick={handleHireWorker}
-                className={isEmployer ? "bg-employer-700 hover:bg-employer-800 text-employer-foreground" : "bg-primary hover:bg-primary/90 text-primary-foreground"}
+                className={cn(theme.btnFilled, theme.btnFilledHover)}
               >
-                Conferma assunzione
+                Assumi
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
         
-        {/* Dialog: Complete job confirmation */}
-        <Dialog open={showCompleteDialog} onOpenChange={setShowCompleteDialog}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Concludi lavoro</DialogTitle>
-              <DialogDescription>
-                Confermi che il lavoro è stato svolto? Questo aggiornerà lo storico del lavoratore.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setShowCompleteDialog(false)}>
-                Annulla
-              </Button>
-              <Button
-                onClick={handleCompleteJob}
-                className={isEmployer ? "bg-employer-700 hover:bg-employer-800 text-employer-foreground" : "bg-primary hover:bg-primary/90 text-primary-foreground"}
-              >
-                Conferma
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        {/* Concludi, o la risposta a chi ha detto «ho finito». */}
+        <FinestraConcludi
+          lavoro={
+            showCompleteDialog && candidaturaChat
+              ? {
+                  applicationId: candidaturaChat.id,
+                  nome: selectedChat.other_user?.full_name || 'questa persona',
+                  mestiere: selectedChat.job?.title || 'Lavoro',
+                  status: applicationStatus === 'accepted' ? 'accepted' : 'hired',
+                  dataInizio: cartellinoChat?.dataInizio ?? null,
+                  dataFine: cartellinoChat?.dataFine ?? null,
+                  fineSegnalataIl: candidaturaChat.fine_segnalata_il,
+                }
+              : null
+          }
+          onChiudi={() => setShowCompleteDialog(false)}
+          onFatto={(esito) => {
+            if (esito === 'concluso') setApplicationStatus('completed');
+            else setCandidaturaChat((c) => (c ? { ...c, fine_segnalata_il: null } : c));
+          }}
+        />
+        <FinestraHoFinito
+          lavoro={
+            mostraHoFinito && candidaturaChat
+              ? {
+                  applicationId: candidaturaChat.id,
+                  attivita: nomeAltro,
+                  status: applicationStatus === 'hired' ? 'hired' : 'accepted',
+                  rimandata: !!candidaturaChat.fine_rimandata_il,
+                }
+              : null
+          }
+          onChiudi={() => setMostraHoFinito(false)}
+          onFatto={(esito) => {
+            // Subito, senza aspettare il tempo reale: la striscia cambia.
+            if (esito === 'concluso') setApplicationStatus('completed');
+            setCandidaturaChat((c) => (c ? { ...c, fine_segnalata_il: new Date().toISOString() } : c));
+          }}
+        />
 
         <JobDetailsSheet
           job={annuncioChat}

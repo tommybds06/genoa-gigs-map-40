@@ -349,6 +349,8 @@ const PublicProfile = () => {
                       titolo: job.title,
                       attivita: job.employerName,
                       data: job.completedAt,
+                      dal: job.dal,
+                      al: job.al,
                       tags: job.tags,
                     }))}
                   />

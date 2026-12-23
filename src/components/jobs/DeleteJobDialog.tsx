@@ -50,7 +50,11 @@ export const DeleteJobDialog = React.forwardRef<HTMLDivElement, DeleteJobDialogP
         // Prima l'errore finiva solo in console e la finestra si chiudeva lo
         // stesso: sembrava eliminato (§2, lezione 13).
         console.error('[Politask] eliminazione annuncio non riuscita', error);
-        toast.error("Non sono riuscito a eliminare l'annuncio", { description: 'Riprova tra poco.' });
+        // Con un lavoro di mezzo lo rifiuta il database (23 dicembre): si
+        // porterebbe via storico e recensioni.
+        const conLavoro = /annuncio_con_lavoro/.test((error as { message?: string })?.message ?? '');
+        if (conLavoro) toast.error('Questo annuncio non si elimina', { description: 'Qualcuno ci ha lavorato, e resta nel suo storico.' });
+        else toast.error("Non sono riuscito a eliminare l'annuncio", { description: 'Riprova tra poco.' });
       } finally {
         setLoading(false);
       }
@@ -62,7 +66,7 @@ export const DeleteJobDialog = React.forwardRef<HTMLDivElement, DeleteJobDialogP
           <AlertDialogHeader>
             <AlertDialogTitle>Eliminare l'annuncio?</AlertDialogTitle>
             <AlertDialogDescription>
-              Sei sicuro di voler eliminare "{jobVisto?.title}"? Questa azione non può essere annullata.
+              «{jobVisto?.title}» sparisce per sempre, con le sue candidature.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -2,9 +2,9 @@
 
 // IL MODELLO GENERICO «notifica» delle email dell'app (4 dicembre 2026):
 // titolo, testo, una riga d'invito e il bottone «Apri Politask». Stessa
-// cornice delle email di accesso. Lo usa `invia-notifiche` per le tre email
-// delle notifiche (scelto, candidatura, verifica della partita IVA): titolo
-// e testo sono quelli della notifica, scritti dal database.
+// cornice delle email di accesso. Lo usa `invia-notifiche` per tutte le
+// email delle notifiche: titolo e testo sono quelli della notifica, scritti dal
+// database (per i messaggi il testo non c'è, vedi `perEmail`).
 // Il link vale solo se porta a politask.app: qualunque altro indirizzo
 // diventa la home, così un'email nostra non manda mai altrove.
 

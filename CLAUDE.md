@@ -4935,3 +4935,73 @@ codice vecchio la prova di Annunci fallisce).
     prima 4 falliscono. ⚠️ Il testo del timbro è anche nell'anteprima della
     lista SOTTO la chat: le ricerche vanno fatte nel pannello della chat, se
     no la prova passa per sbaglio (successo).
+
+---
+
+# 40. Dopo il primo lavoro vero — 23 dicembre 2026
+
+Il primo annuncio di un'attività vera (16 dicembre) ha trovato la persona in un
+giorno; tutto quello che viene DOPO si è perso: chi offriva non aveva visto
+«Assumi», non sapeva come chiudere l'annuncio né rispondere agli altri, e chi
+era stato scelto (iPhone in Safari, niente push) non sapeva dei messaggi. Sono
+passati a WhatsApp e il lavoro non si è mai concluso nell'app. Migration
+`20261223120000_dopo_il_primo_lavoro.sql`. ⚠️ ORDINE: migration → commit di
+Lovable → push → Publish → «ripubblica invia-notifiche».
+
+- ⚠️ **«Elimina» cancellava i lavori** (`applications`, `cartellini`, `reviews`
+  sono ON DELETE CASCADE su `jobs`): un'attività poteva far sparire una
+  recensione negativa eliminando l'annuncio, o rimettendo la candidatura a
+  «rifiutata». Ora il database rifiuta (`annuncio_con_lavoro`, `gia_assunto`,
+  `lavoro_concluso`). In Annunci «Elimina» c'è solo senza candidature, o due
+  settimane dopo la scadenza se nessuno ci ha lavorato.
+- **«Ho trovato»** (`jobs/SchedaHoTrovato`, `ho_trovato` / `chiudi_annuncio`):
+  sull'annuncio, chi hai scelto (solo fra chi è già accettato) → assume, toglie
+  l'annuncio dalla mappa, risponde a TUTTI gli altri. Chi è in prova (ha un
+  cartellino) non si tocca. «Assumi» in chat RESTA (Tommaso) ed è alto 44; il suo
+  «Togli l'annuncio dalla mappa» ora risponde anche agli altri.
+- **«Ho finito»**, lo dice chi ha lavorato (`FinestraHoFinito`, `segnala_fine`):
+  - ASSUNTO: l'attività conferma o risponde «continua» (`rimanda_fine`); 7 giorni
+    di silenzio e chiude `chiudi_lavori_scaduti`. Dopo un «continua», passata una
+    settimana si può ridire e chiude subito.
+  - SOLO ACCETTATO: serve sempre la conferma (chi è stato scartato al colloquio
+    non può darsi un lavoro).
+  - Nella scheda del lavoro c'è sempre, nella striscia della chat solo se la fine
+    è plausibile (`finePlausibile`). I conti stanno in `lib/fineLavoro.ts` (test).
+- **Concludere** è una finestra sola (`FinestraConcludi`) per chat, bacheca e
+  domanda all'avvio (`PromemoriaScadenza`, prima di tutto il resto): dice che
+  arriverà una recensione e chiede le date, facoltative.
+- **Lo storico mostra il periodo** (`svolto_dal`, `svolto_al` sulla CANDIDATURA:
+  il cartellino ha la paga e gli altri non lo leggono). Lo storico pubblico
+  diceva «Lavoro · Attività» sugli annunci chiusi (gli altri non li leggono dal 4
+  dicembre): ora usa i nomi salvati nella candidatura.
+- **Un voto per persona**: chi lavora più volte nello stesso posto può recensire
+  ogni volta, conta e si vede solo l'ultima (`useRecensioni`).
+- **Email dopo 30 minuti senza lettura** per la risposta a una candidatura e per
+  il primo messaggio di una persona; gli altri messaggi solo a chi non ha
+  dispositivi iscritti, una al giorno per chat. Il TESTO dei messaggi non va mai
+  nell'email (`perEmail`). Aprire la lettera o rispondere in chat segna letta la
+  notifica. Informativa **0.9.3**, in vigore dal 23 dicembre.
+- ⚠️ **`least(NULL, oggi)` in Postgres dà OGGI**, non NULL (ignora i NULL): un
+  lavoro senza data di fine finiva «oggi». Trovato dalla prova, non leggendo.
+- ⚠️ **PROVARE LE MIGRATION SUL DATABASE INTERO**: tutte le nostre migration, in
+  ordine, girano su PGlite con poche tabelle finte per auth, storage, cron. Si
+  provano i trigger veri insieme, non copie a mano delle tabelle. Lo script è in
+  `supabase/demo/guida/db/` (`base.mjs`, `prova-dopo-lavoro.mjs [--senza]`).
+- Prova col tocco: `schermate/fluido/dopo-lavoro.mjs` (parti in parallelo,
+  `PARTI=1,4`).
+- **Da mettere nei Termini 1.0** (oggi la 0.9 non lo dice): un annuncio con un
+  lavoro non si elimina (art. 4 promette «in qualsiasi momento»), «ho finito» e
+  l'ultima recensione che conta (art. 8).
+
+## «Richiama» e «Da parte» — DISEGNATI, non fatti
+Idea approvata (Tommaso: la bacheca come «gestionale dei lavoratori, o dei
+lavori»). Bozze coi componenti veri in `atlante/2026-12-23-richiama/`, sorgente
+`banco/Richiama.tsx` (`?mock=bacheca|proponi|…`).
+- **Dove**: nella Bacheca, sotto i cartellini, «Da richiamare» al posto di
+  «Conclusi»: un elenco di PERSONE (chi ha lavorato + chi è da parte), con
+  «Richiama» su ogni riga.
+- **Richiama** = una proposta legata a un lavoro, precompilata dall'ultimo:
+  arriva in chat come card, «Ci sono» / «Non posso». Non va sulla mappa.
+- **Da parte** si sceglie dopo «Ho trovato»; la persona lo SA (glielo dice la
+  lettera) e può dire di no. ⚠️ Prima il parere dei legali:
+  `brand/legale/domanda-da-parte-e-richiama.md`.

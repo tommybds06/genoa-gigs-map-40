@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -26,12 +26,14 @@ import {
   formatData,
   salvaAccordi,
   stacca,
-  terminaLavoro,
+  concludiLavoro,
   testoChiusuraAutomatica,
   prossimoPromemoria,
   type TipoPromemoria,
 } from "@/lib/bacheca";
 import { Ventose } from "@/components/ui/Ventose";
+import { FinestraConcludi } from "@/components/bacheca/FinestraConcludi";
+import { EVENTO_CONFERMA_FINE, rileggiLavori, useFiniDaConfermare } from "@/hooks/useFineLavori";
 
 /** Rimandati con «Più tardi»: non si ripropongono fino al prossimo avvio. */
 const rimandati = new Set<string>();
@@ -55,7 +57,7 @@ export function FinestraPromemoria({ tipo, c, fai, inCorso, rimanda }: FinestraP
   const concludi = () =>
     prova
       ? fai("concludi", () => stacca(c.id), "Prova chiusa, tolto dalla bacheca")
-      : fai("concludi", () => terminaLavoro(c.jobId, c.workerId), "Lavoro concluso");
+      : fai("concludi", () => concludiLavoro(c.applicationId), "Lavoro concluso");
 
   if (tipo === "trimestrale") {
     return (
@@ -195,12 +197,25 @@ export function PromemoriaScadenza() {
   const queryClient = useQueryClient();
   const { data: cartellini = [] } = useCartellini(hasLoaded && isEmployer ? user?.id : undefined);
   const { data: scaduti = [] } = useAnnunciScadutiDaVedere(hasLoaded && isEmployer ? user?.id : undefined);
+  const { data: fini = [] } = useFiniDaConfermare(hasLoaded && isEmployer ? user?.id : undefined);
   const [, ridisegna] = useState(0);
+  // Dalla notifica: la domanda torna anche se era stata rimandata.
+  useEffect(() => {
+    const riapri = (e: Event) => {
+      rimandati.delete(`fine:${(e as CustomEvent<string>).detail}`);
+      queryClient.invalidateQueries({ queryKey: ["applications", "fini-da-confermare"] });
+      ridisegna((n) => n + 1);
+    };
+    window.addEventListener(EVENTO_CONFERMA_FINE, riapri);
+    return () => window.removeEventListener(EVENTO_CONFERMA_FINE, riapri);
+  }, [queryClient]);
   const [inCorso, setInCorso] = useState<string | null>(null);
   // La finestra è un cartello appeso (ui/Cartello): prima si chiude con
   // `open={false}` e lo si lascia uscire, POI cambia la domanda. Cambiandola
   // subito la finestra spariva di colpo, o ne entrava un'altra a metà uscita.
   const [uscendo, setUscendo] = useState(false);
+  /** C'è una domanda «è finito?» in corso, o il suo cartello sta uscendo. */
+  const ultimaFine = useRef(false);
   const esci = (poi: () => void | Promise<void>) => {
     setUscendo(true);
     dopoUscita(async () => {
@@ -212,7 +227,26 @@ export function PromemoriaScadenza() {
   const documenti = useDocumentiInPrimoPiano();
   if (documenti) return null;
 
-  // Prima gli annunci scaduti: sono la notizia più fresca (le scadenze dei
+  // PRIMA DI TUTTO chi ha detto «ho finito» (23 dicembre): c'è una persona che
+  // aspetta. Il componente resta sempre montato finché c'è una domanda in
+  // corso, così il cartello può uscire (`uscendo`).
+  const fine = uscendo ? null : fini.find((f) => !rimandati.has(`fine:${f.applicationId}`)) ?? null;
+  if (fine || ultimaFine.current) {
+    ultimaFine.current = true;
+    return (
+      <FinestraConcludi
+        lavoro={fine}
+        onChiudi={() => {
+          if (fine) rimandati.add(`fine:${fine.applicationId}`);
+          esci(() => {
+            ultimaFine.current = false;
+          });
+        }}
+      />
+    );
+  }
+
+  // Poi gli annunci scaduti: sono la notizia più fresca (le scadenze dei
   // lavori aspettano giorni).
   const annuncio = scaduti.find((j) => !rimandati.has(`annuncio:${j.id}`));
   if (annuncio && user) {
@@ -263,10 +297,7 @@ export function PromemoriaScadenza() {
     // Fatto: esce il cartello, poi si rilegge (e arriva la domanda dopo).
     esci(async () => {
       await queryClient.invalidateQueries({ queryKey: [CHIAVE_CARTELLINI] });
-      if (chiave === "concludi") {
-        queryClient.invalidateQueries({ queryKey: ["chats"] });
-        queryClient.invalidateQueries({ queryKey: ["jobs"] });
-      }
+      if (chiave === "concludi") rileggiLavori(queryClient);
       toast.success(messaggio, { duration: 1500 });
       setInCorso(null);
     });

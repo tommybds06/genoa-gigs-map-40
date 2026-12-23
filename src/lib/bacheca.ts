@@ -1,4 +1,5 @@
 import { MESSAGGIO_ASSUNZIONE } from "@/lib/messaggiSistema";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
@@ -205,44 +206,40 @@ export function varieta(id: string) {
 
 
 /**
- * Chiude l'annuncio SOLO se non resta nessuno al lavoro su quell'annuncio.
- *
- * ⚠️ Prima «Concludi» lo chiudeva sempre: con due persone assunte sullo stesso
- * annuncio, terminarne una lo toglieva di mezzo anche per l'altra. "Al
- * lavoro" = assunto o in prova: chi e' in prova e' ancora una persona su cui
- * l'employer sta decidendo.
+ * Le azioni che chiudono qualcosa passano dal DATABASE (migration
+ * 20261223120000): sono più scritture insieme (assumere, chiudere
+ * l'annuncio, rispondere a chi resta) e a metà lascerebbero qualcuno in
+ * attesa. Sempre SUL client (§2, lezione 13); il tipo è generico perché le
+ * funzioni entrano nei tipi quando Lovable applica la migration.
  */
-export async function chiudiAnnuncioSeNessunoResta(jobId: string, workerUscente: string) {
-  const { count, error } = await supabase
-    .from("applications")
-    .select("id", { count: "exact", head: true })
-    .eq("job_id", jobId)
-    .neq("applicant_id", workerUscente)
-    .in("status", ["accepted", "hired"]);
-
-  if (error) {
-    console.error("Controllo annuncio da chiudere:", error);
-    return;
-  }
-  if ((count ?? 0) > 0) return;
-
-  const { error: errChiusura } = await supabase
-    .from("jobs")
-    .update({ status: "closed" })
-    .eq("id", jobId);
-  if (errChiusura) console.error("Chiusura annuncio:", errChiusura);
-}
-
-/** Termina il lavoro: candidatura → completed (che apre la recensione al worker). */
-export async function terminaLavoro(jobId: string, workerId: string) {
-  const { error } = await supabase
-    .from("applications")
-    .update({ status: "completed" })
-    .eq("job_id", jobId)
-    .eq("applicant_id", workerId);
+async function chiama<T>(funzione: string, argomenti: Record<string, unknown>): Promise<T> {
+  const generico = supabase as unknown as SupabaseClient;
+  const { data, error } = await generico.rpc(funzione, argomenti);
   if (error) throw error;
-  await chiudiAnnuncioSeNessunoResta(jobId, workerId);
+  return data as T;
 }
+
+/** Assume le persone scelte (già accettate), toglie l'annuncio dalla mappa e
+ *  risponde a tutte le altre. Restituisce a quante. */
+export const hoTrovato = (annuncioId: string, candidature: string[]) =>
+  chiama<number>("ho_trovato", { p_annuncio: annuncioId, p_scelte: candidature });
+
+/** Toglie l'annuncio dalla mappa e risponde a chi aspettava. Chi è in prova o
+ *  assunto non si tocca. */
+export const chiudiAnnuncio = (annuncioId: string) => chiama<number>("chiudi_annuncio", { p_annuncio: annuncioId });
+
+/** Conclude il lavoro (e apre la recensione a chi ha lavorato). Senza date
+ *  valgono quelle del cartellino. Se non resta nessun altro al lavoro si
+ *  chiude anche l'annuncio. */
+export const concludiLavoro = (candidaturaId: string, dal: string | null = null, al: string | null = null) =>
+  chiama<null>("concludi_lavoro", { p_candidatura: candidaturaId, p_dal: dal, p_al: al });
+
+/** Chi ha lavorato: «ho finito». 'attesa' = risponde l'attività; 'concluso' = chiuso subito. */
+export const segnalaFine = (candidaturaId: string) =>
+  chiama<"attesa" | "concluso">("segnala_fine", { p_candidatura: candidaturaId });
+
+/** L'attività risponde che il lavoro continua. */
+export const rimandaFine = (candidaturaId: string) => chiama<null>("rimanda_fine", { p_candidatura: candidaturaId });
 
 /**
  * Assume chi e' in prova. Stesso effetto del bottone «Assumi» in chat,

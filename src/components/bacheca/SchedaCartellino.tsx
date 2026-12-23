@@ -48,11 +48,12 @@ import {
   leggiPagaDaTesto,
   salvaAccordi,
   stacca,
-  terminaLavoro,
+  chiudiAnnuncio,
 } from "@/lib/bacheca";
 import { Iniziali } from "./CartellinoCard";
 import { Ventose } from "@/components/ui/Ventose";
 import { erroreBloccato } from "@/hooks/useBlocchi";
+import { FinestraConcludi } from "./FinestraConcludi";
 
 interface SchedaCartellinoProps {
   cartellino: Cartellino | null;
@@ -69,7 +70,7 @@ interface SchedaCartellinoProps {
   sopraChat?: boolean;
 }
 
-type Conferma = "assumi" | "stacca" | "termina" | null;
+type Conferma = "assumi" | "stacca" | null;
 
 interface Modulo {
   importo: string;
@@ -177,6 +178,7 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
   const [modulo, setModulo] = useState<Modulo | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [conferma, setConferma] = useState<Conferma>(null);
+  const [concludi, setConcludi] = useState(false);
   const [confermaVista] = useUltimoAperto(conferma);
   const [agendo, setAgendo] = useState(false);
   // Diventa vero anche dopo «Assumi» da un cartellino in prova: si passa a compilare.
@@ -210,6 +212,7 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
     setModulo(c ? moduloDa(c) : null);
     setModoCompila(compila);
     setConferma(null);
+    setConcludi(false);
     setTogliDallaMappa(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c?.id, aperta]);
@@ -251,8 +254,12 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
         dataFine: uno ? modulo.dataInizio || null : modulo.dataFine || null,
       });
       if (modoCompila && annuncioAperto && togliDallaMappa) {
-        const { error } = await supabase.from("jobs").update({ status: "closed" }).eq("id", c.jobId);
-        if (error) console.error("Chiusura annuncio:", error);
+        // Anche gli altri ricevono la risposta, come con «Ho trovato». Se non
+        // riesce lo si dice: chi aspetta resterebbe senza saperlo.
+        await chiudiAnnuncio(c.jobId).catch((e) => {
+          console.error("Chiusura annuncio:", e);
+          toast.error("L'annuncio è ancora sulla mappa", { description: "Puoi toglierlo da Annunci, con «Ho trovato»." });
+        });
       }
       await aggiorna();
       if (modoCompila) {
@@ -281,10 +288,6 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
       } else if (conferma === "stacca") {
         await stacca(c.id);
         toast.success("Tolto dalla bacheca", { duration: 1500 });
-        onClose();
-      } else if (conferma === "termina") {
-        await terminaLavoro(c.jobId, c.workerId);
-        toast.success("Lavoro concluso", { duration: 1500 });
         onClose();
       }
       await aggiorna();
@@ -319,11 +322,6 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
       titolo: "Togliere dalla bacheca?",
       testo: "Si stacca solo il cartellino: la candidatura e la chat restano come sono.",
       azione: "Togli",
-    },
-    termina: {
-      titolo: `Terminare il lavoro con ${c.nome}?`,
-      testo: "Il cartellino passa tra i conclusi e potrà lasciarti una recensione. L'annuncio si chiude solo se non resta nessun altro al lavoro.",
-      azione: "Termina",
     },
   };
 
@@ -576,7 +574,7 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
                   <label className="linea-divisoria-sopra flex cursor-pointer items-center gap-3 pb-2 pt-3.5">
                     <div className="min-w-0 flex-1">
                       <p className="text-[15px] text-foreground">Togli l'annuncio dalla mappa</p>
-                      <p className="text-[13px] text-muted-foreground">Nessun altro potrà più candidarsi.</p>
+                      <p className="text-[13px] text-muted-foreground">Chi non hai scelto riceve subito la risposta.</p>
                     </div>
                     <Switch checked={togliDallaMappa} onCheckedChange={setTogliDallaMappa} />
                   </label>
@@ -602,7 +600,7 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
                     </Button>
                   </div>
                 ) : (
-                  <Button variant="ghost" className="w-full text-danger" onClick={() => setConferma("termina")}>
+                  <Button variant="ghost" className="w-full text-danger" onClick={() => setConcludi(true)}>
                     Termina il lavoro
                   </Button>
                 )}
@@ -611,6 +609,24 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
           </div>
         </DrawerContent>
       </Drawer>
+
+      <FinestraConcludi
+        lavoro={
+          concludi
+            ? {
+                applicationId: c.applicationId,
+                nome: c.nome,
+                mestiere: c.mestiere,
+                status: c.stato === "prova" ? "accepted" : "hired",
+                dataInizio: modulo.dataInizio || null,
+                dataFine: (modulo.modo === "uno" ? modulo.dataInizio : modulo.dataFine) || null,
+                fineSegnalataIl: null,
+              }
+            : null
+        }
+        onChiudi={() => setConcludi(false)}
+        onFatto={onClose}
+      />
 
       {/* La domanda resta scritta mentre il cartello esce (`confermaVista`):
           con `conferma` già a null il cartello saliva vuoto. */}

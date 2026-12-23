@@ -1,6 +1,7 @@
 import type { NavigateFunction } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { apriRecensione } from "@/lib/recensione";
+import { apriConfermaFine } from "@/hooks/useFineLavori";
 import { toast } from "sonner";
 import type { Job } from "@/hooks/useJobs";
 import type { Notifica } from "./notifiche";
@@ -21,6 +22,8 @@ import type { Notifica } from "./notifiche";
  *   moderazione → la pagina dei moderatori (segnalazioni, 30 novembre)
  *   mie_candidature → Lista › Candidature, dove aspetta la lettera
  *                 dell'attività che ha risposto (5 dicembre)
+ *   conferma_fine → la bacheca, con la domanda «è finito?» riaperta (id della
+ *                 candidatura, 23 dicembre)
  */
 export async function apriNotifica(n: Pick<Notifica, "azione" | "riferimento">, navigate: NavigateFunction) {
   const rif = n.riferimento;
@@ -31,6 +34,9 @@ export async function apriNotifica(n: Pick<Notifica, "azione" | "riferimento">, 
     case "annunci":
       return navigate(rif ? `/annunci?annuncio=${rif}` : "/annunci");
     case "bacheca":
+      return navigate("/messaggi?vista=bacheca");
+    case "conferma_fine":
+      if (rif) apriConfermaFine(rif);
       return navigate("/messaggi?vista=bacheca");
     case "profilo":
       return navigate("/profilo");

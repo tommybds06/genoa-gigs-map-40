@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { StoricoLavoriIcon } from "@/components/icons/uiIcons";
@@ -14,6 +15,8 @@ interface CompletedJob {
   // Snapshot salvato alla candidatura (sopravvive alla cancellazione dell'annuncio)
   job_title: string | null;
   employer_name: string | null;
+  svolto_dal: string | null;
+  svolto_al: string | null;
   job: {
     title: string;
     schedule: string | null;
@@ -48,15 +51,17 @@ interface WorkerJobHistoryProps {
  * fotogramma, quindi niente spinner e niente salto.
  */
 async function caricaStorico(userId: string): Promise<CompletedJob[]> {
-  const { data: candidature, error } = await supabase
+  // Tipo generico finché `svolto_dal` / `svolto_al` non sono nei tipi.
+  const { data: righe, error } = await (supabase as unknown as SupabaseClient)
     .from('applications')
-    .select('id, job_id, created_at, job_title, employer_name')
+    .select('id, job_id, created_at, job_title, employer_name, svolto_dal, svolto_al')
     .eq('applicant_id', userId)
     .eq('status', 'completed')
     .order('created_at', { ascending: false });
 
   if (error) throw error;
-  if (!candidature || candidature.length === 0) return [];
+  const candidature = (righe ?? []) as Omit<CompletedJob, 'job' | 'employer'>[];
+  if (candidature.length === 0) return [];
 
   const idAnnunci = [...new Set(candidature.map((c) => c.job_id).filter(Boolean))];
   const { data: annunci } = idAnnunci.length
@@ -100,6 +105,8 @@ async function caricaStorico(userId: string): Promise<CompletedJob[]> {
       created_at: c.created_at,
       job_title: c.job_title,
       employer_name: c.employer_name,
+      svolto_dal: c.svolto_dal,
+      svolto_al: c.svolto_al,
       job: annuncio
         ? {
             title: annuncio.title,
@@ -151,6 +158,8 @@ export const WorkerJobHistory = ({ primaryTextClasses }: WorkerJobHistoryProps) 
             titolo: job.job?.title || job.job_title || 'Lavoro',
             attivita: job.employer?.full_name || job.employer_name || 'Attività',
             data: job.created_at,
+            dal: job.svolto_dal,
+            al: job.svolto_al,
             tags: job.job?.tags ?? [],
             employerId: job.employer?.id ?? null,
           }))}

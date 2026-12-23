@@ -1,4 +1,5 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { SocialLinks } from "@/contexts/UserContext";
 import { adessoISO } from "@/lib/scadenzaAnnunci";
@@ -28,6 +29,8 @@ export interface LavoroConcluso {
   title: string;
   employerName: string;
   completedAt: string;
+  dal: string | null;
+  al: string | null;
   tags: string[];
 }
 
@@ -76,12 +79,19 @@ async function leggi(userId: string): Promise<DatiProfiloPubblico> {
       .gt("scade_il", adessoISO())
       .is("nascosto_il", null)
       .order("created_at", { ascending: false }),
-    supabase
+    /* ⚠️ Anche i nomi SALVATI nella candidatura: un annuncio chiuso gli altri
+       non lo leggono (4 dicembre), e lo storico pubblico diceva «Lavoro ·
+       Attività» su ogni riga. Tipo generico finché `svolto_…` non è nei tipi. */
+    (supabase as unknown as SupabaseClient)
       .from("applications")
       .select(`
         id,
         updated_at,
         job_id,
+        job_title,
+        employer_name,
+        svolto_dal,
+        svolto_al,
         jobs (
           id,
           title,
@@ -116,6 +126,10 @@ async function leggi(userId: string): Promise<DatiProfiloPubblico> {
     id: string;
     updated_at: string;
     job_id: string;
+    job_title: string | null;
+    employer_name: string | null;
+    svolto_dal: string | null;
+    svolto_al: string | null;
     jobs: { id: string; title: string; tags: string[] | null; profiles: { full_name: string | null } | null } | null;
   };
   const conclusi =
@@ -123,9 +137,11 @@ async function leggi(userId: string): Promise<DatiProfiloPubblico> {
       ? ((conclusiR.data || []) as unknown as RigaConclusa[]).map((app) => ({
           id: app.jobs?.id || app.job_id,
           applicationId: app.id,
-          title: app.jobs?.title || "Lavoro",
-          employerName: app.jobs?.profiles?.full_name || "Attività",
+          title: app.jobs?.title || app.job_title || "Lavoro",
+          employerName: app.jobs?.profiles?.full_name || app.employer_name || "Attività",
           completedAt: app.updated_at,
+          dal: app.svolto_dal,
+          al: app.svolto_al,
           tags: app.jobs?.tags || [],
         }))
       : [];

@@ -36,7 +36,12 @@ export function useRecensioniRicevute(employerId: string | undefined) {
         .is("nascosto_il", null)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []).map((r) => ({
+      /* UN VOTO PER PERSONA (23 dicembre, Tommaso): chi lavora più volte nello
+         stesso posto può recensire ogni volta, ma vale — e si vede — solo
+         l'ultima. Se no tre serate della stessa persona pesano come tre
+         persone. L'ordine è dal più recente: si tiene la prima che si incontra. */
+      const viste = new Set<string>();
+      return (data ?? []).filter((r) => !viste.has(r.worker_id) && viste.add(r.worker_id)).map((r) => ({
         id: r.id,
         rating: r.rating,
         comment: r.comment,

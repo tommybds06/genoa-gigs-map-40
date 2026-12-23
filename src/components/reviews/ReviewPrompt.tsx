@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useDocumentiInPrimoPiano } from "@/hooks/useDocumenti";
 import { useUser } from "@/contexts/UserContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -275,6 +275,22 @@ export function ReviewPrompt() {
 
   const displayRating = hoverRating || rating;
 
+  // Un voto per persona: la nuova prende il posto di quella di prima, e lo si
+  // dice prima di scriverla (hooks/useRecensioni.ts).
+  const { data: giaRecensita = false } = useQuery({
+    queryKey: [CHIAVE_RECENSIONI, "mia", user?.id, pendingReview?.employerId],
+    enabled: !!user?.id && !!pendingReview?.employerId,
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("reviews")
+        .select("id", { count: "exact", head: true })
+        .eq("worker_id", user!.id)
+        .eq("employer_id", pendingReview!.employerId);
+      if (error) throw error;
+      return (count ?? 0) > 0;
+    },
+  });
+
   if (!pendingReview) return null;
 
   return (
@@ -289,6 +305,7 @@ export function ReviewPrompt() {
               {pendingReview.employerName}
             </span>
             . Come valuti la tua esperienza?
+            {giaRecensita && " Questa recensione prende il posto di quella che avevi già lasciato."}
           </DialogDescription>
         </DialogHeader>
 
