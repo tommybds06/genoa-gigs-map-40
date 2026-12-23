@@ -260,6 +260,13 @@
       "when": 1798037979077,
       "tag": "0036_dopo_il_primo_lavoro",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798047396862,
+      "tag": "0037_rimetti_lavoro_eliminato",
+      "breakpoints": true
     }
   ]
 }
