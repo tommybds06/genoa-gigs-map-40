@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useUser } from "@/contexts/UserContext";
-import { srcLogo } from "@/lib/gerarchia";
 import { Campanella } from "@/components/notifiche/Campanella";
+import { LogoTestata } from "@/components/layout/LogoTestata";
 
 interface HeaderProps {
   title?: string;
@@ -32,12 +32,10 @@ export function Header({
 }: HeaderProps) {
   const { isEmployer } = useUser();
 
-  const logoSrc = srcLogo(isEmployer);
-
   return (
     <header className="sticky top-0 z-40 bg-background px-4 pt-8 pb-3">
       <div className="mb-3 flex items-center justify-between">
-        <img src={logoSrc} alt="Politask" className="-ml-0.5 h-14 w-auto" />
+        <LogoTestata employer={isEmployer} />
         {(campanella || azioni) && (
           <div className="-mr-2 flex items-center">
             {campanella && <Campanella />}

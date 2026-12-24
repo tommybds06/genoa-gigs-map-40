@@ -4101,23 +4101,35 @@ nell'app: niente trasparenza vera (bordo seghettato sulla carta), pesanti,
 sfocati a 2,625, non si ricolorano per ruolo, non si comandano col dito. Sì
 fuori dall'app (social).
 
+## Il tentacolo si muove: la prima animazione (24 dicembre)
+**Il logo toccato 5 volte (entro 3 s) spruzza l'inchiostro**
+(`layout/LogoTestata` → `SpruzzoLogo`, `lib/spruzzo.ts`), nelle pagine con la
+testata. In Impostazioni no: lì i 5 tocchi aprono il registro (§17).
+- **Le pose non sono disegnate a mano**: il tentacolo del logo ha uno
+  SCHELETRO (`brand/animazioni/inchiostro/strumenti/`, `rig.mjs`: asse
+  centrale + distanza di ogni punto dall'asse); piegando l'asse si piega il
+  disegno di Tommaso. La posa ferma differisce dal logo dello 0,1% dei
+  pixel. Una posa sono 15 numeri in `coreografia.mjs`: lo stesso scheletro
+  serve per il tirare giù e per il polpo del golfo. Rifà tutto
+  `genera.mjs`: gli SVG per Illustrator, `anteprima.html`, e
+  `icons/tentacolo.ts` (GENERATO: non si tocca a mano).
+- **16 pose al secondo, non 12** (scelta di Tommaso: «un po' stop motion, ma
+  comunque fluida»; è il ritmo del Lottie d'apertura). In una frustata la
+  punta fa 22 px a posa a 12, 17 a 16. Il resto della carta resta a 12.
+- **Inchiostro bruno** (`--ink`) per i due ruoli: nel colore del tentacolo
+  si confonderebbe. La macchia è uno dei tre schizzi, a caso.
+- Le pose (26 KB compressi) si scaricano al terzo tocco. La macchia non
+  prende tocchi; cambiando pagina lo spruzzo finisce (senza, al ritorno
+  ripartiva: controprova fatta).
+- Prova col tocco: `supabase/demo/guida/schermate/fluido/logo.mjs` (46 casi,
+  `PARTI=worker|attività|pagine|ridotto|rete|misure`).
+
 ## Decisi, da fare (servono i disegni di Tommaso)
 - **Tirare giù per aggiornare** col tentacolo della P del logo.
 - **Timbri d'inchiostro** al posto dei toast: candidatura inviata,
   assunzione, cuore.
 - **Il polpo del golfo**: allontanando la mappa, un tentacolo esce dal mare
   davanti al porto.
-- **Il logo toccato 5 volte**: il tentacolo spruzza l'inchiostro.
-  🧪 **Prima prova il 24 dicembre, NON nell'app** (da approvare):
-  `brand/animazioni/inchiostro/` — 18 pose in SVG (`pose/`), `anteprima.html`
-  (12, 16 o 24 al secondo, e la testata a misura vera), rifatte da
-  `node brand/animazioni/inchiostro/strumenti/genera.mjs`. Le pose NON sono
-  disegnate a mano: il tentacolo del logo ha uno SCHELETRO (asse centrale +
-  distanza di ogni punto dall'asse, `rig.mjs`) e piegando l'asse si piega il
-  disegno; la posa ferma differisce dal logo dello 0,1% dei pixel. Una posa
-  sono 15 numeri in `coreografia.mjs`: lo stesso scheletro serve per le altre
-  animazioni del tentacolo. Nell'app andrebbero ~28 KB di dati. ⚠️ I 5 tocchi
-  sul logo in Impostazioni aprono già il registro degli avvii (§17).
 - **Il logo che cambia con l'ora**: dall'1 alle 7 in pigiama, dalle 7 alle 8
   fa colazione col cappuccino (scelto da Tommaso al posto dell'«ottavo
   lavoro»).

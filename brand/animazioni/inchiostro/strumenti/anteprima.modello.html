@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Il tentacolo che spruzza</title>
+<meta name="claude:search" content="Anteprima animata del tentacolo del logo Politask che si carica, si srotola e spruzza inchiostro. Si riproduce a 12, 16 o 24 pose al secondo, si scorre posa per posa e si prova toccando il logo in una testata a misura di telefono. Sotto, le 18 pose una accanto all'altra.">
+<style>
+@font-face{font-family:Outfit;src:url(data:font/woff2;base64,/*FONT*/) format("woff2");font-weight:100 900}
+:root{--paper:#F4EEE2;--foglio:#FAF5E9;--incavo:#E8E1D1;--linea:#DACFB8;--filo:#9C8B74;--ink:#382D24;--ink2:#746759;--ruolo:#A7531B}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 Outfit,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 56px}h1{font-size:26px;line-height:1.2;margin:0 0 4px;font-weight:600}h2{font-size:19px;font-weight:600;margin:40px 0 4px}p{margin:0 0 14px;color:var(--ink2);max-width:62ch}
+.scena{background:var(--foglio);border-radius:18px;overflow:hidden;cursor:pointer;touch-action:manipulation}.scena svg{display:block;width:100%;height:auto}
+.riga{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button{font:500 15px Outfit,system-ui,sans-serif;color:var(--ink);background:var(--incavo);border:0;border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer}button[aria-pressed=true],button.pieno{background:var(--ruolo);color:#FAF5E9}button:active{opacity:.7}button:focus-visible,input:focus-visible,.scena:focus-visible{outline:3px solid #E9A55C;outline-offset:2px}
+.ritmo{display:flex;gap:8px}.sp{flex:1 1 12px}@media(max-width:600px){.sp{display:none}.ritmo{width:100%}.ritmo button{flex:1}.passi{display:grid!important;grid-template-columns:1fr 1fr}.passi input,.passi #dove{grid-column:1/-1}.tel{width:calc(100% + 32px)!important;max-width:none!important;margin-inline:-16px;border-radius:0!important}}input[type=range]{flex:1 1 200px;height:44px;accent-color:var(--ruolo)}#dove{min-width:15ch;color:var(--ink2);font-size:15px}
+.tel{width:390px;max-width:100%;height:700px;background:var(--paper);border-radius:28px;outline:1px solid var(--linea);position:relative;overflow:hidden;margin-top:12px}
+.tel .foglio{position:absolute;left:16px;right:16px;background:var(--foglio);border-radius:18px;border:1.1px solid var(--filo)}.tel .q{position:absolute;left:16px;top:16px;width:48px;height:48px;border-radius:15px;background:#F6A24D}.tel .r{position:absolute;left:78px;height:11px;border-radius:6px;background:var(--linea)}
+.tel svg{position:absolute;inset:0;overflow:visible}.logo{cursor:pointer}
+.striscia{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}.striscia button{padding:0;background:var(--foglio);border-radius:12px;overflow:hidden;text-align:left}.striscia svg{display:block;width:100%}.striscia span{display:block;padding:4px 10px 8px;font-size:13px;color:var(--ink2);font-weight:400}.striscia button.qui{outline:2.5px solid var(--ruolo)}
+</style></head><body><main>
+<h1>Il tentacolo che spruzza</h1><p>Il tentacolo è quello del logo, piegato. La macchia è uno dei tuoi schizzi.</p>
+<div class="scena" id="scena" tabindex="0" role="button" aria-label="Fai spruzzare il tentacolo"><svg viewBox="0 -150 2100 1240"><g id="gi"></g><path id="gt" fill="#A7531B" fill-rule="evenodd"/></svg></div>
+<div class="riga"><button class="pieno" id="via">Spruzza</button><button id="giro" aria-pressed="false">Ripeti</button><button id="lento" aria-pressed="false">Rallenta</button><span class="sp"></span><span class="ritmo"><button data-fps="12" aria-pressed="false">12</button><button data-fps="16" aria-pressed="true">16 al secondo</button><button data-fps="24" aria-pressed="false">24</button></span></div>
+<div class="riga passi"><button id="meno" aria-label="Posa prima">Prima</button><button id="piu" aria-label="Posa dopo">Dopo</button><input type="range" id="corsa" min="0" max="36" step="1" value="0" aria-label="Scorri le pose"><span id="dove"></span></div>
+<h2>A misura vera, nell’app</h2><p>La testata ha le misure della nostra: logo alto 56 px, tentacolo 47. Tocca il logo.</p>
+<div class="tel" id="tel"><div class="foglio" style="top:112px;height:80px"><i class="q"></i><i class="r" style="top:22px;width:58%"></i><i class="r" style="top:46px;width:36%"></i></div><div class="foglio" style="top:204px;height:80px"><i class="q"></i><i class="r" style="top:22px;width:44%"></i><i class="r" style="top:46px;width:50%"></i></div><div class="foglio" style="top:296px;height:80px"><i class="q"></i><i class="r" style="top:22px;width:52%"></i><i class="r" style="top:46px;width:30%"></i></div><div class="foglio" style="top:388px;height:80px"><i class="q"></i><i class="r" style="top:22px;width:40%"></i><i class="r" style="top:46px;width:42%"></i></div><div class="foglio" style="top:480px;height:80px"><i class="q"></i><i class="r" style="top:22px;width:56%"></i><i class="r" style="top:46px;width:34%"></i></div><div class="foglio" style="top:572px;height:80px"><i class="q"></i><i class="r" style="top:22px;width:46%"></i><i class="r" style="top:46px;width:38%"></i></div>
+<svg width="390" height="700" viewBox="0 0 390 700" style="pointer-events:none"><g id="li"></g><g transform="translate(14 32) scale(.28267) translate(-1852.43 6.045)" fill="#A7531B"><g id="lett"></g><path id="lt" fill-rule="evenodd" transform="translate(1920.65 84.1) scale(.216) translate(-500 -500)"/></g></svg>
+<button class="logo" id="tocca" aria-label="Tocca il logo" style="position:absolute;left:8px;top:26px;width:160px;height:68px;background:none"></button></div>
+<h2>Le 18 pose</h2><p>Toccane una per guardarla in grande.</p><div class="striscia" id="striscia"></div>
+</main><script>
+/*DATI*/
+/*MOTORE*/
+const $ = (i) => document.getElementById(i), FINE = 37, ESCE = 8, VIA = 22;
+// Le ventose: forma fissa, spostata e girata. Buchi veri, nello stesso tracciato del corpo.
+const V = DATI.ventose.map((s) => s.split(" ").map(Number));
+const traccia = (p) => p.c + p.m.map(([x, y, a, g], i) => { const c = Math.cos(a) * g, s = Math.sin(a) * g, v = V[i]; let d = "M"; for (let k = 0; k < v.length; k += 2) d += (k === 2 ? "C" : k ? " " : "") + (x + (v[k] * c - v[k + 1] * s) * p.s[0]).toFixed(1) + " " + (y + (v[k] * s + v[k + 1] * c) * p.s[1]).toFixed(1); return d + "Z"; }).join("");
+const PRONTE = {}; const posa = (t) => { const k = t >= DATI.durata ? 0 : t; return (PRONTE[k] ??= { d: traccia(DATI.pose[k]), p: DATI.pose[k].p }); };
+function grande(t, dt = $("gt"), di = $("gi")) { dt.setAttribute("d", posa(t).d); di.innerHTML = t < ESCE ? "" : comeSvg(inchiostro(t - ESCE, { da: posa(t < 10 ? t : 10).p, a: [1640, 540], misura: 600, spesso: 70, disegno: DATI.schizzi[1], gradi: 14, seme: 5, via: VIA }), "#382D24"); }
+let tiro = 0;
+function piccola(t) { $("lt").setAttribute("d", posa(t).d); const px = ([x, y]) => [14 + (1920.65 + (x - 500) * 0.216 - 1852.43) * 0.28267, 32 + (84.1 + (y - 500) * 0.216 + 6.045) * 0.28267]; const da = px(posa(t < 10 ? t : 10).p); $("li").innerHTML = t < ESCE ? "" : comeSvg(inchiostro(t - ESCE, { da, a: [205, 352], mezzo: [da[0] + 105, da[1] - 6], misura: 270, spesso: 9, cresce: 2.4, disegno: DATI.schizzi[tiro % 3], gradi: (tiro * 137) % 360, seme: tiro + 3, via: VIA }), "#382D24"); }
+let fps = 16, lento = false, ripeti = false; const passo = () => 12 / fps;
+function film(disegna, fine) { let inizio = null, ultimo = -1, vivo = true; const giro = (ora) => { if (!vivo) return; inizio ??= ora; const n = Math.floor(((ora - inizio) / 1000) * fps * (lento ? 0.25 : 1)); if (n !== ultimo) { ultimo = n; const t = n * passo(); if (t >= FINE) { disegna(0); vivo = false; fine?.(); return; } disegna(t); } requestAnimationFrame(giro); }; requestAnimationFrame(giro); return () => { vivo = false; }; }
+let ferma, attesa; let adesso = 0;
+const mostra = (t) => { adesso = t; grande(t); $("corsa").value = Math.floor(t); const i = Math.floor(t); $("dove").textContent = t < DATI.durata ? `${i + 1} · ${DATI.nomi[i]}` : t < ESCE + VIA ? "resta la macchia" : "cola via"; document.querySelectorAll(".striscia button").forEach((b, k) => b.classList.toggle("qui", k === i && t < DATI.durata)); };
+const via = () => { ferma?.(); clearTimeout(attesa); ferma = film(mostra, () => { if (ripeti) attesa = setTimeout(via, 700); }); };
+const posaFerma = (t) => { ferma?.(); clearTimeout(attesa); mostra(Math.max(0, Math.min(FINE - 1, t))); };
+$("via").onclick = via; $("scena").onclick = via; $("scena").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); via(); } };
+$("giro").onclick = (e) => { ripeti = !ripeti; e.target.setAttribute("aria-pressed", ripeti); if (ripeti) via(); }; $("lento").onclick = (e) => { lento = !lento; e.target.setAttribute("aria-pressed", lento); via(); };
+document.querySelectorAll("[data-fps]").forEach((b) => (b.onclick = () => { fps = +b.dataset.fps; document.querySelectorAll("[data-fps]").forEach((x) => x.setAttribute("aria-pressed", x === b)); via(); }));
+$("corsa").oninput = (e) => posaFerma(+e.target.value); $("meno").onclick = () => posaFerma(Math.ceil(adesso) - 1); $("piu").onclick = () => posaFerma(Math.floor(adesso) + 1);
+$("lett").innerHTML = DATI.lettere.map((d) => `<path d="${d}"/>`).join(""); let fermaP; $("tocca").onclick = () => { fermaP?.(); tiro++; fermaP = film(piccola); };
+DATI.nomi.forEach((n, i) => { const b = document.createElement("button"); b.innerHTML = `<svg viewBox="0 -150 2100 1240"><g></g><path fill="#A7531B" fill-rule="evenodd"/></svg><span>${i + 1} · ${n}</span>`; grande(i, b.querySelector("svg > path"), b.querySelector("g")); b.onclick = () => { posaFerma(i); $("scena").scrollIntoView({ block: "center", behavior: "smooth" }); }; $("striscia").append(b); });
+piccola(0); mostra(0); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(via, 500);
+window.__prova = { grande: posaFerma, piccola, tira: () => tiro++ };
+</script></body></html>

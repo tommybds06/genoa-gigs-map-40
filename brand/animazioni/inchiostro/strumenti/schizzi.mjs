@@ -1,0 +1,3 @@
+import { readFileSync } from "node:fs"; import { tracciati, bez } from "./leggi.mjs";
+const t = readFileSync(new URL("../../../../src/components/icons/inchiostro.ts", import.meta.url), "utf8");
+export const SCHIZZI = [...t.matchAll(/viewBox: "0 0 ([\d.]+) ([\d.]+)",\s*centro: \[([\d.]+), ([\d.]+)\],\s*raggio: [\d.]+,\s*tracciati: \[([\s\S]*?)\]/g)].map((m) => { const tr = [...m[5].matchAll(/"([^"]+)"/g)].map((x) => x[1]); return { larga: +m[1], alta: +m[2], centro: [+m[3], +m[4]], tracciati: tr, centri: tr.slice(1).map((d) => { const p = tracciati(d).flat().flatMap((b) => [0, 0.5].map((k) => bez(b, k))); return [0, 1].map((k) => +((Math.min(...p.map((q) => q[k])) + Math.max(...p.map((q) => q[k]))) / 2).toFixed(1)); }) }; });
