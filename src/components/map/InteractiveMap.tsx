@@ -13,6 +13,7 @@ import { PinUscente } from "./PinUscente";
 import { creaIndiceZone, elementiMappa, separaSovrapposti, DURATA_PIN, type ElementoMappa } from "@/lib/zoneMappa";
 import { EmployerJobsDrawer } from "./EmployerJobsDrawer";
 import { UserLocationMarker } from "./UserLocationMarker";
+import { PolpoDelGolfo } from "./PolpoDelGolfo";
 import { useMapboxToken } from "@/hooks/useMapboxToken";
 import { OPZIONI_MAPPA, useStileMappa } from "@/hooks/useStileMappa";
 import type { StyleSpecification } from "mapbox-gl";
@@ -546,6 +547,9 @@ function InteractiveMapInner({
         {/* Niente NavigationControl: su mobile lo zoom si fa con le dita, e i
             quadratini bianchi di serie di Mapbox erano l'unico elemento di UI
             in tutta l'app a non essere nostro. */}
+
+        {/* Una sorpresa al largo: lontano dai pin, che stanno tutti a terra. */}
+        <PolpoDelGolfo employer={isEmployer} />
 
         {/* User location marker (Worker only) */}
         {userLocation && (

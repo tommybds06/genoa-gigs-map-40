@@ -47,3 +47,6 @@ supabase/segreti/
 
 # Atlante delle schermate per la revisione (generato, non va nel repo)
 atlante/
+
+# La pagina di prova del polpo: ha dentro 1,4 MB di foto della mappa (si rigenera)
+brand/animazioni/polpo/anteprima.html

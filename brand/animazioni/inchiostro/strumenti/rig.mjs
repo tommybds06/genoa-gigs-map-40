@@ -56,11 +56,13 @@ const TONDO = 19;
 const snella = (s) => { const u = Math.max(0, Math.min(1, s / L)); const r = u < 0.5 ? 95 : TONDO + (95 - TONDO) * ((1 - u) / 0.5) ** 0.72; const e = s - (L - TONDO); return e > 0 ? r * Math.sqrt(Math.max(0, 1 - (e / TONDO) ** 2)) : r; };
 const n2 = (v) => v.toFixed(2).replace(/\.?0+$/, "");
 /** Una posa. `curva(u)` = quanto resta della curvatura vera (1 = com'è, 0 = dritto), `piega(u)` = gradi in più per tratto unitario,
- *  `largo(u)` = grossezza, `allunga(u)` = lunghezza; u = 0 al piede, 1 in punta. */
-export function posa({ curva = () => 1, piega = () => 0, largo = () => 1, dorso = () => 1, allunga = () => 1, giro = 0, sx = 1, sy = 1, punta: distesa = 0 } = {}) {
+ *  `largo(u)` = grossezza, `allunga(u)` = lunghezza; u = 0 al piede, 1 in punta.
+ *  `angoli(s)` = la direzione dell'asse data punto per punto, al posto di tutto il resto (il polpo del golfo). */
+export function posa({ curva = () => 1, piega = () => 0, largo = () => 1, dorso = () => 1, allunga = () => 1, giro = 0, sx = 1, sy = 1, punta: distesa = 0, angoli = null } = {}) {
   const T = [ang[0] + giro], Q = [P[0]], W = [], WD = [], LL = [];
   for (let i = 0; i <= M; i++) { const u = i / M; W.push(largo(u)); WD.push(largo(u) * dorso(u)); LL.push(allunga(u)); }
-  for (let i = 1; i <= M; i++) { const u = (i - 0.5) / M; T.push(T[i - 1] + (ang[i] - ang[i - 1]) * curva(u) + (piega(u) * Math.PI) / 180 / M); const t = (T[i] + T[i - 1]) / 2, l = h * (LL[i] + LL[i - 1]) / 2; Q.push([Q[i - 1][0] + Math.cos(t) * l, Q[i - 1][1] + Math.sin(t) * l]); }
+  if (angoli) T[0] = angoli(0);
+  for (let i = 1; i <= M; i++) { const u = (i - 0.5) / M; T.push(angoli ? angoli(i * h) : T[i - 1] + (ang[i] - ang[i - 1]) * curva(u) + (piega(u) * Math.PI) / 180 / M); const t = (T[i] + T[i - 1]) / 2, l = h * (LL[i] + LL[i - 1]) / 2; Q.push([Q[i - 1][0] + Math.cos(t) * l, Q[i - 1][1] + Math.sin(t) * l]); }
   // stessa integrazione sull'asse vero, per togliere l'errore di campionamento
   const R = [P[0]]; for (let i = 1; i <= M; i++) { const t = (ang[i] + ang[i - 1]) / 2; R.push([R[i - 1][0] + Math.cos(t) * h, R[i - 1][1] + Math.sin(t) * h]); }
   const resto = R.map((r, i) => { const dx = P[i][0] - r[0], dy = P[i][1] - r[1], a = T[i] - ang[i]; return [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)]; });

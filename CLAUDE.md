@@ -4110,7 +4110,7 @@ testata. In Impostazioni no: lì i 5 tocchi aprono il registro (§17).
   centrale + distanza di ogni punto dall'asse); piegando l'asse si piega il
   disegno di Tommaso. La posa ferma differisce dal logo dello 0,1% dei
   pixel. Una posa sono 15 numeri in `coreografia.mjs`: lo stesso scheletro
-  serve per il tirare giù e per il polpo del golfo. Rifà tutto
+  serve per il polpo del golfo e servirà per il tirare giù. Rifà tutto
   `genera.mjs`: gli SVG per Illustrator, `anteprima.html`, e
   `icons/tentacolo.ts` (GENERATO: non si tocca a mano).
 - **16 pose al secondo, non 12** (scelta di Tommaso: «un po' stop motion, ma
@@ -4124,12 +4124,37 @@ testata. In Impostazioni no: lì i 5 tocchi aprono il registro (§17).
 - Prova col tocco: `supabase/demo/guida/schermate/fluido/logo.mjs` (46 casi,
   `PARTI=worker|attività|pagine|ridotto|rete|misure`).
 
+## Il polpo del golfo (24 dicembre) — `map/PolpoDelGolfo`
+Il tentacolo del logo che esce dal mare, davanti a Genova. Scelte di Tommaso:
+**piccolo** (50 px allo zoom 12, quello del suo screenshot; raddoppia a ogni
+livello, come una cosa che sta lì davvero), **al largo** (aprendo la mappa non
+si vede, si scorre un po'), **una volta per apertura** dell'app, e **resta
+finché non lo si tocca**. Punto, misura e quando esce: `lib/polpo.ts`.
+- **I disegni vengono dal suo schizzo**: esce prima la PUNTA, dritta, e si
+  arriccia nel logo solo alla fine; toccato si srotola e scivola giù.
+  ⚠️ Il tentacolo non si allunga e non si schiaccia mai: SCORRE attraverso il
+  pelo dell'acqua. Srotolandosi la testa sale: senza un tetto all'altezza
+  arrivava al 113% del logo prima di andarsene (bocciato: «quell'allungamento
+  che fa prima di andarsene»). La prova in `polpo.test.ts` lo controlla.
+- `brand/animazioni/polpo/strumenti/`: `coreografia.mjs` (ogni disegno = quanto
+  ne è fuori + che direzione ha dal pelo dell'acqua alla punta), `genera.mjs` →
+  gli SVG per Illustrator, `icons/polpo.ts` (GENERATO, 33 KB, un pezzo a parte
+  chiesto solo avvicinandosi). L'acqua è `lib/acquaPolpo.ts`, la stessa per
+  l'app e per chi genera.
+- ⚠️ Con lo zoom si cambiano larghezza e altezza del disegno, non `scale`: i
+  marker di Mapbox hanno `will-change: transform`, e verrebbe sfocato.
+- Provati e bocciati: 120 px davanti alla Foce, il saluto con la punta, il
+  tuffo tutto arricciato.
+- Prova col tocco: `supabase/demo/guida/schermate/fluido/polpo.mjs` (56 casi,
+  `PARTI=worker|attività|zoom|riscarica|ridotto|misure`). ⚠️ Per Mapbox un
+  trascinamento subito dopo un tocco è uno ZOOM: nelle prove aspettare 700 ms.
+  ⚠️ `page.evaluate(() => mappa.jumpTo(…))` restituisce la mappa intera e
+  Playwright la copia: centinaia di ms a passo. Sempre fra graffe.
+
 ## Decisi, da fare (servono i disegni di Tommaso)
 - **Tirare giù per aggiornare** col tentacolo della P del logo.
 - **Timbri d'inchiostro** al posto dei toast: candidatura inviata,
   assunzione, cuore.
-- **Il polpo del golfo**: allontanando la mappa, un tentacolo esce dal mare
-  davanti al porto.
 - **Il logo che cambia con l'ora**: dall'1 alle 7 in pigiama, dalle 7 alle 8
   fa colazione col cappuccino (scelto da Tommaso al posto dell'«ottavo
   lavoro»).
