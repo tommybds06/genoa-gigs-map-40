@@ -39,11 +39,22 @@ const INIZIO_CHIUSURA_AUTOMATICA = "Il lavoro si è chiuso automaticamente";
  */
 const INIZIO_NUOVO_LAVORO = "Nuovo lavoro:";
 
+/**
+ * Le PROPOSTE di «Richiama» (24 dicembre): la proposta la manda l'attività, la
+ * risposta la firma chi risponde. In chat la prima è una card
+ * (`richiama/CartaProposta`); in lista e nei timbri il testo si scrive per
+ * chi legge, come l'assunzione.
+ */
+const INIZIO_PROPOSTA = "Proposta di lavoro:";
+const INIZIO_PROPOSTA_SI = "Proposta accettata:";
+const INIZIO_PROPOSTA_NO = "Proposta rifiutata:";
+const INIZI = [INIZIO_CHIUSURA_AUTOMATICA, INIZIO_NUOVO_LAVORO, INIZIO_PROPOSTA, INIZIO_PROPOSTA_SI, INIZIO_PROPOSTA_NO];
+
 /** È un messaggio scritto dall'app? Dal testo: solo il RIPIEGO dell'anteprima quando la
  *  vista non porta ancora `is_system` (vedi `anteprimaMessaggio`). */
 export function eMessaggioDiSistema(contenuto: string | null | undefined): boolean {
   const t = (contenuto || "").trim();
-  return TESTI_ASSUNZIONE.includes(t) || t.startsWith(INIZIO_CHIUSURA_AUTOMATICA) || t.startsWith(INIZIO_NUOVO_LAVORO);
+  return TESTI_ASSUNZIONE.includes(t) || INIZI.some((i) => t.startsWith(i));
 }
 
 export interface Lettore {
@@ -60,14 +71,21 @@ export function testoDiSistema(contenuto: string | null | undefined, lettore: Le
       ? `Hai assunto ${lettore.nomeAltro || "questa persona"} per questo lavoro.`
       : "Complimenti! Hai ottenuto questo lavoro.";
   }
+  const altro = lettore.nomeAltro || (lettore.isEmployer ? "Questa persona" : "L'attività");
+  const dopo = (inizio: string) => t.slice(inizio.length).trim();
+  if (t.startsWith(INIZIO_PROPOSTA)) return `${lettore.isEmployer ? "Hai proposto" : "Ti propone"}: ${dopo(INIZIO_PROPOSTA)}`;
+  if (t.startsWith(INIZIO_PROPOSTA_SI)) return `${lettore.isEmployer ? `${altro} ci sarà` : "Hai detto di sì"}: ${dopo(INIZIO_PROPOSTA_SI)}`;
+  if (t.startsWith(INIZIO_PROPOSTA_NO)) return `${lettore.isEmployer ? `${altro} non può` : "Hai detto che non puoi"}: ${dopo(INIZIO_PROPOSTA_NO)}`;
   // Per sicurezza, un'eventuale emoji iniziale su altri testi automatici.
   return t.replace(/^\p{Extended_Pictographic}️?\s*/u, "");
 }
 
 /** Che messaggio automatico è: decide l'icona e il colore del «timbro» in chat. */
-export function tipoDiSistema(contenuto: string | null | undefined): "assunzione" | "chiusura" | "lavoro" | "altro" {
+export function tipoDiSistema(contenuto: string | null | undefined): "assunzione" | "chiusura" | "lavoro" | "proposta" | "altro" {
   const t = (contenuto || "").trim();
-  if (TESTI_ASSUNZIONE.includes(t)) return "assunzione";
+  // «Ci sarà» è un'assunzione a tutti gli effetti: stesso verde.
+  if (TESTI_ASSUNZIONE.includes(t) || t.startsWith(INIZIO_PROPOSTA_SI)) return "assunzione";
+  if (t.startsWith(INIZIO_PROPOSTA) || t.startsWith(INIZIO_PROPOSTA_NO)) return "proposta";
   if (t.startsWith(INIZIO_CHIUSURA_AUTOMATICA)) return "chiusura";
   if (t.startsWith(INIZIO_NUOVO_LAVORO)) return "lavoro";
   return "altro";

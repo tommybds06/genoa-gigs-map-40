@@ -15,6 +15,7 @@ export type StatoBusta =
   | "scaduto" // nessuna risposta, annuncio scaduto
   | "chiuso" // nessuna risposta, annuncio chiuso o non più leggibile
   | "non_scelto" // rifiutata
+  | "senza_risposta" // l'attività non ha mai risposto: l'ha chiusa l'app (24 dicembre)
   | "concluso"; // lavoro finito
 
 export type Sezione = "scelte" | "attesa" | "chiuse";
@@ -26,6 +27,7 @@ export const SEZIONE: Record<StatoBusta, Sezione> = {
   scaduto: "chiuse",
   chiuso: "chiuse",
   non_scelto: "chiuse",
+  senza_risposta: "chiuse",
   concluso: "chiuse",
 };
 
@@ -33,6 +35,8 @@ export interface CandidaturaPerStato {
   status: string;
   /** L'annuncio, se il worker lo può ancora leggere (gli annunci CHIUSI no). */
   job: { status?: string | null; scade_il?: string | null } | null;
+  /** Perché è stata chiusa (24 dicembre): «scaduto» = nessuno ha risposto. */
+  esito_motivo?: string | null;
 }
 
 export function statoBusta(c: CandidaturaPerStato, adesso: Date = new Date()): StatoBusta {
@@ -42,7 +46,9 @@ export function statoBusta(c: CandidaturaPerStato, adesso: Date = new Date()): S
     case "hired":
       return "assunto";
     case "rejected":
-      return "non_scelto";
+      // Nessuno ha scelto: niente lettera («una risposta per te» sarebbe
+      // falso), va fra le chiuse e lo dice la sua card.
+      return c.esito_motivo === "scaduto" ? "senza_risposta" : "non_scelto";
     case "completed":
       return "concluso";
   }

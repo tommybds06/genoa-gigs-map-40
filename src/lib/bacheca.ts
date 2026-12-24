@@ -33,6 +33,8 @@ export interface Cartellino {
   orari: string | null;
   nome: string;
   foto: string | null;
+  /** La persona ha eliminato l'account: il lavoro resta, non si richiama. */
+  eliminato: boolean;
   mestiere: string;
   tags: string[];
   /** Il testo libero della paga sull'annuncio: ripiego se gli accordi sono vuoti. */
@@ -219,14 +221,31 @@ async function chiama<T>(funzione: string, argomenti: Record<string, unknown>): 
   return data as T;
 }
 
+/** Cosa arriva a chi non è stato scelto (24 dicembre): il messaggio
+ *  dell'attività, uguale per tutti (vuoto = ringrazia l'app), e le
+ *  candidature di chi si tiene da parte. */
+export interface RispostaAgliAltri {
+  messaggio?: string;
+  daParte?: string[];
+}
+const risposta = (r: RispostaAgliAltri) => {
+  const messaggio = r.messaggio?.trim();
+  return {
+    // Solo se servono: senza, le funzioni restano quelle del 23 dicembre.
+    ...(messaggio ? { p_messaggio: messaggio } : {}),
+    ...(r.daParte?.length ? { p_da_parte: r.daParte } : {}),
+  };
+};
+
 /** Assume le persone scelte (già accettate), toglie l'annuncio dalla mappa e
  *  risponde a tutte le altre. Restituisce a quante. */
-export const hoTrovato = (annuncioId: string, candidature: string[]) =>
-  chiama<number>("ho_trovato", { p_annuncio: annuncioId, p_scelte: candidature });
+export const hoTrovato = (annuncioId: string, candidature: string[], altri: RispostaAgliAltri = {}) =>
+  chiama<number>("ho_trovato", { p_annuncio: annuncioId, p_scelte: candidature, ...risposta(altri) });
 
 /** Toglie l'annuncio dalla mappa e risponde a chi aspettava. Chi è in prova o
  *  assunto non si tocca. */
-export const chiudiAnnuncio = (annuncioId: string) => chiama<number>("chiudi_annuncio", { p_annuncio: annuncioId });
+export const chiudiAnnuncio = (annuncioId: string, altri: RispostaAgliAltri = {}) =>
+  chiama<number>("chiudi_annuncio", { p_annuncio: annuncioId, ...risposta(altri) });
 
 /** Conclude il lavoro (e apre la recensione a chi ha lavorato). Senza date
  *  valgono quelle del cartellino. Se non resta nessun altro al lavoro si

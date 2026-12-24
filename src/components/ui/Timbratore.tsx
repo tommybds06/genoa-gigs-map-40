@@ -41,16 +41,18 @@ const TENUTA = 1100;
 const ICONA: Record<TipoTimbro, typeof InvioIcon> = {
   candidatura: InvioIcon,
   assunzione: GenericoIcon,
+  proposta: GenericoIcon,
   annuncio: AnnunciIcon,
   recensione: StellaIcon,
   verifica: VerificatoIcon,
 };
 
-/** L'inchiostro di chi agisce: candidatura e recensione le fa il worker,
+/** L'inchiostro di chi agisce: candidatura, recensione e il sì a una proposta li fa il worker,
     il resto l'attività. */
 const INCHIOSTRO: Record<TipoTimbro, string> = {
   candidatura: "text-primary-strong",
   recensione: "text-primary-strong",
+  proposta: "text-primary-strong",
   assunzione: "text-employer-800",
   annuncio: "text-employer-800",
   verifica: "text-employer-800",

@@ -148,6 +148,9 @@ const INVITI_EMAIL: Record<string, string> = {
   risposta: "La trovi nell'app, in Lista › Candidature.",
   messaggio: "Apri la chat per leggere e rispondere.",
   fine_da_confermare: "Rispondi dall'app: puoi confermare o dire che continua.",
+  // Dal 24 dicembre (migration 20261224120000).
+  proposta: "Rispondi in chat: bastano un sì o un no.",
+  proposta_risposta: "La trovi in chat e nella bacheca.",
 };
 
 /**

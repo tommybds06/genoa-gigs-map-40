@@ -13,7 +13,8 @@ import { useAppTheme } from "@/hooks/useAppTheme";
 import { getJobIconFromTags } from "@/lib/jobIcons";
 import { MISURA_FOTO, urlFoto } from "@/lib/foto";
 import { FOTOGRAMMA, movimentoRidotto } from "@/lib/aScatti";
-import type { StatoBusta } from "@/lib/statoCandidatura";
+import { SEZIONE, type StatoBusta } from "@/lib/statoCandidatura";
+import { NotaDaParte } from "@/components/richiama/NotaDaParte";
 import { cn } from "@/lib/utils";
 
 /**
@@ -38,6 +39,7 @@ const STATO: Record<StatoBusta, { testo: string; colore: string }> = {
   scaduto: { testo: "Scaduto", colore: "text-ink-soft" },
   chiuso: { testo: "Chiuso", colore: "text-ink-soft" },
   non_scelto: { testo: "Non scelto", colore: "text-danger" },
+  senza_risposta: { testo: "Senza risposta", colore: "text-ink-soft" },
   concluso: { testo: "Concluso", colore: "text-ink-soft" },
 };
 
@@ -74,7 +76,8 @@ export function CartaCandidatura({ application, userId, stato }: { application: 
   const { data: chatId } = useChatForApplication(scelta ? application.job_id : undefined, userId);
   const { job, Icona, nome, foto, verificata, titolo, dettagli } = datiDi(application);
   const { testo, colore } = STATO[stato];
-  const finita = stato === "scaduto" || stato === "chiuso" || stato === "non_scelto" || stato === "concluso";
+  const finita = SEZIONE[stato] === "chiuse";
+  const scritto = stato === "non_scelto" ? application.risposta_testo : null;
 
   const apri = () => {
     if (scelta && chatId) navigate(`/messaggi?chat=${chatId}`);
@@ -107,6 +110,12 @@ export function CartaCandidatura({ application, userId, stato }: { application: 
           <span className="titolo-mini text-[18px] leading-none text-current">{testo}</span>
         </span>
       </span>
+      {/* Chi non ha avuto risposta lo legge detto bene, con un grazie; chi ha
+          ricevuto due righe dall'attività le ritrova (24 dicembre). */}
+      {stato === "senza_risposta" && (
+        <span className="mt-2 block text-[14px] leading-snug text-ink">L'attività non ha risposto. Grazie per la tua candidatura.</span>
+      )}
+      {scritto && <span className="mt-2 block text-[14px] leading-snug text-ink">«{scritto}»</span>}
     </CartaCard>
   );
 }
@@ -169,9 +178,23 @@ function MezzoSigillo({
   );
 }
 
+/** Il perché, detto com'è: «hanno scelto un'altra persona» solo se è vero (24
+    dicembre: prima lo leggeva anche chi si era candidato a un annuncio chiuso
+    senza scegliere nessuno). Il grazie è nostro solo se l'attività non ha
+    scritto il suo, che sta sotto (`FondoLettera`). */
+function perche(a: Application): string {
+  const motivo =
+    a.esito_motivo === "altra_persona"
+      ? "Hanno scelto un'altra persona."
+      : a.esito_motivo === "chiuso"
+        ? "Hanno chiuso l'annuncio senza scegliere nessuno."
+        : "Per questo lavoro non è andata.";
+  return a.risposta_testo ? motivo : `${motivo} Grazie per la tua candidatura.`;
+}
+
 /** La risposta, con lo schizzo nel colore dell'esito: come lo stato delle
     card, scritto accanto all'inchiostro. */
-function Risposta({ stato, seme }: { stato: StatoBusta; seme: string }) {
+function Risposta({ stato, seme, application }: { stato: StatoBusta; seme: string; application: Application }) {
   const scelto = stato === "scelto";
   return (
     <>
@@ -184,8 +207,25 @@ function Risposta({ stato, seme }: { stato: StatoBusta; seme: string }) {
       <span className="mt-1 block text-[14px] leading-snug text-foreground">
         {scelto
           ? "Ora potete scrivervi in chat e mettervi d'accordo su giorni e orari."
-          : "Hanno scelto un'altra persona. Sulla mappa ci sono altri lavori."}
+          : perche(application)}
       </span>
+    </>
+  );
+}
+
+/** Sotto la risposta, a lettera aperta: le righe scritte dall'attività e, se
+    ti tiene da parte, la nota per saperlo e per dire di no. */
+function FondoLettera({ application, stato, nome }: { application: Application; stato: StatoBusta; nome: string }) {
+  if (stato !== "non_scelto") return null;
+  return (
+    <>
+      {application.risposta_testo && (
+        <span className="linea-divisoria-sottile mx-4 block pb-4 pt-3.5">
+          <span className="block text-[13px] text-ink-soft">{nome} ha scritto</span>
+          <span className="mt-1 block whitespace-pre-line text-[15px] leading-snug text-ink">«{application.risposta_testo}»</span>
+        </span>
+      )}
+      <NotaDaParte applicationId={application.id} className="mx-4 pb-4" />
     </>
   );
 }
@@ -334,7 +374,7 @@ export function LetteraRisposta({
       >
         {/* Sotto la falda c'è già la risposta: alzandola si scopre. */}
         <span className="block overflow-hidden px-4 pt-4" style={{ height: FALDA }}>
-          <Risposta stato={stato} seme={seme} />
+          <Risposta stato={stato} seme={seme} application={application} />
         </span>
         <PerIlLavoro Icona={Icona} titolo={titolo} dettagli={dettagli} sigillo />
         {/* L'ombra della falda che si alza, sulla carta sotto (ferma: niente). */}
@@ -385,9 +425,10 @@ export function LetteraRisposta({
         </div>
         <CartaCard seme={seme} raggio={4} raggioBasso={20} className="relative block">
           <span className="block px-4 pt-4" style={{ minHeight: FALDA }}>
-            <Risposta stato={stato} seme={seme} />
+            <Risposta stato={stato} seme={seme} application={application} />
           </span>
           <PerIlLavoro Icona={Icona} titolo={titolo} dettagli={dettagli} />
+          <FondoLettera application={application} stato={stato} nome={nome} />
           {bottoneChat}
         </CartaCard>
       </div>
@@ -413,9 +454,10 @@ export function LetteraRisposta({
         style={{ boxShadow: "0 1px 0 hsl(var(--paper-sheet))" }}
       />
       <span className="block px-4 pt-4" style={{ minHeight: FALDA }}>
-        <Risposta stato={stato} seme={seme} />
+        <Risposta stato={stato} seme={seme} application={application} />
       </span>
       <PerIlLavoro Icona={Icona} titolo={titolo} dettagli={dettagli} />
+      <FondoLettera application={application} stato={stato} nome={nome} />
       {bottoneChat}
     </CartaCard>
   );

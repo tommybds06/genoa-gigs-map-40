@@ -51,5 +51,20 @@ export function testoScadenza(a: ConScadenza, adesso: number = Date.now()): stri
   return `Scade tra ${giorni} giorn${giorni === 1 ? "o" : "i"}`;
 }
 
+/** Dopo la scadenza chi offre ha 3 giorni per rispondere; poi risponde l'app,
+ *  con un grazie (Tommaso, 24 dicembre). ⚠️ Il numero e l'ora stanno anche nel
+ *  database (`rispondi_annunci_scaduti`, ogni giorno alle 09:30 UTC). */
+export const GIORNI_PER_RISPONDERE = 3;
+
+/** Il giorno in cui rispondiamo noi; `null` se non si sa o se è già passato. */
+export function rispostaAutomatica(a: ConScadenza, adesso: number = Date.now()): Date | null {
+  const scade = scadenzaDi(a);
+  if (!scade) return null;
+  const da = new Date(scade.getTime() + GIORNI_PER_RISPONDERE * 86_400_000);
+  const giro = new Date(Date.UTC(da.getUTCFullYear(), da.getUTCMonth(), da.getUTCDate(), 9, 30));
+  if (giro < da) giro.setUTCDate(giro.getUTCDate() + 1);
+  return giro.getTime() > adesso ? giro : null;
+}
+
 /** Per le query: «ancora visibile» = scade dopo adesso. */
 export const adessoISO = () => new Date().toISOString();

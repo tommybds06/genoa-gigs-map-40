@@ -60,7 +60,7 @@ import { apriRecensione } from "@/lib/recensione";
 import { getJobIconFromTags } from "@/lib/jobIcons";
 import { useLavoriWorker } from "@/hooks/useLavoriWorker";
 import { useCartellini, CHIAVE_CARTELLINI } from "@/hooks/useCartellini";
-import { eScaduto } from "@/lib/bacheca";
+import { eScaduto, oggiISO } from "@/lib/bacheca";
 import { FinestraConcludi } from "@/components/bacheca/FinestraConcludi";
 import { FinestraHoFinito } from "@/components/bacheca/FinestraHoFinito";
 import { fineDiChiLavora, finePlausibile } from "@/lib/fineLavoro";
@@ -70,7 +70,9 @@ import { MESSAGGIO_ASSUNZIONE, testoDiSistema, tipoDiSistema } from "@/lib/messa
 import { JobDetailsSheet } from "@/components/map/JobDetailsSheet";
 import type { Job } from "@/hooks/useJobs";
 import { GenericoIcon } from "@/components/icons/roleIcons";
-import { OrologioIcon, InfoIcon } from "@/components/icons/uiIcons";
+import { CalendarioIcon, OrologioIcon, InfoIcon } from "@/components/icons/uiIcons";
+import { CartaProposta } from "@/components/richiama/CartaProposta";
+import { useProposte } from "@/hooks/useProposte";
 import { useAttachmentUrl } from "@/hooks/useAttachmentUrl";
 import { useMessaggi, inserisciMessaggio, aggiornaMessaggio, togliMessaggio, type Messaggio, precaricaMessaggi, chiaveMessaggi } from "@/hooks/useMessaggi";
 import { CartaCard } from "@/components/ui/CartaCard";
@@ -262,6 +264,10 @@ const Messaggi = () => {
   const lavoroChat = !isEmployer && selectedChat
     ? lavori.find((l) => l.chatId === selectedChat.id && l.jobId === selectedChat.job_id) ?? null
     : null;
+  /* LE PROPOSTE (24 dicembre): la card in chat, e il lavoro di cui parla una
+     chat nata da «Richiama» con chi era da parte, che un annuncio non ce l'ha. */
+  const { data: proposte = [] } = useProposte(user?.id);
+  const propostaChat = selectedChat && !selectedChat.job_id ? proposte.find((p) => p.chatId === selectedChat.id) ?? null : null;
   const [schedaBachecaAperta, setSchedaBachecaAperta] = useState(false);
   const chiudiSchedaBacheca = () => {
     setSchedaBachecaAperta(false);
@@ -284,18 +290,29 @@ const Messaggi = () => {
     enabled: !!selectedChat?.job_id && !cartellinoChat && !lavoroChat && !selectedChat?.job?.tags,
     staleTime: Infinity,
   });
-  const IconaLavoro = getJobIconFromTags(cartellinoChat?.tags ?? lavoroChat?.tags ?? selectedChat?.job?.tags ?? tagAnnuncio ?? []);
+  const IconaLavoro = getJobIconFromTags(propostaChat?.tags ?? cartellinoChat?.tags ?? lavoroChat?.tags ?? selectedChat?.job?.tags ?? tagAnnuncio ?? []);
   /* Il pallino: qualcosa da decidere (employer: una data di fine passata) o
      da fare (worker: un lavoro da recensire). */
   const daFare = isEmployer
     ? cartellini.filter(eScaduto).length
-    : lavori.filter((l) => l.stato === 'da-recensire').length;
+    : lavori.filter((l) => l.stato === 'da-recensire').length +
+      proposte.filter((p) => p.stato === 'attesa' && p.dataInizio >= oggiISO()).length;
 
-  const apriChatDaBacheca = (chatId: string) => {
-    const chat = chats.find((c) => c.id === chatId);
+  const apriChatDaBacheca = async (chatId: string) => {
+    // Una chat appena nata (la prima proposta a chi era da parte) non è
+    // ancora in memoria: si rilegge la lista prima di dire che non c'è.
+    const chat = chats.find((c) => c.id === chatId) ?? (await refetchChats()).data?.find((c) => c.id === chatId);
     if (chat) setSelectedChat(chat);
     else toast.error('Chat non trovata');
   };
+
+  // Una proposta accettata cambia il lavoro di cui parla la chat: la striscia
+  // segue, anche se la chat era già aperta.
+  useEffect(() => {
+    if (!selectedChat) return;
+    const fresca = chats.find((c) => c.id === selectedChat.id);
+    if (fresca && fresca.job_id !== selectedChat.job_id) setSelectedChat(fresca);
+  }, [chats, selectedChat]);
 
   // Handle URL param for direct chat open.
   // `location.key`: la pagina resta montata (layout/Schede.tsx), e tornare
@@ -1039,8 +1056,12 @@ const Messaggi = () => {
             <IconaLavoro className="h-6 w-6 shrink-0 text-ink" />
             {/* Un annuncio eliminato lascia la chat senza lavoro: lo si dice,
                 e niente freccetta, che non porterebbe da nessuna parte. */}
-            <span className={cn('line-clamp-2 min-w-0 text-[14px] leading-snug', selectedChat.job_id ? 'text-ink' : 'text-ink-soft')}>
-              {selectedChat.job_id ? selectedChat.job?.title || 'Annuncio' : 'Annuncio eliminato'}
+            <span className={cn('line-clamp-2 min-w-0 text-[14px] leading-snug', selectedChat.job_id || propostaChat ? 'text-ink' : 'text-ink-soft')}>
+              {selectedChat.job_id
+                ? selectedChat.job?.title || 'Annuncio'
+                : propostaChat
+                  ? `Proposta: ${propostaChat.titolo}`
+                  : 'Annuncio eliminato'}
             </span>
             {selectedChat.job_id && <FreccettaIcon className="h-4 w-4 shrink-0 text-ink-soft" />}
           </button>
@@ -1154,10 +1175,23 @@ const Messaggi = () => {
                      scritti nessuno dei due. L'assunzione nel verde di
                      «Assunto», con la valigetta: è il momento da ritrovare
                      scorrendo. Il testo è scritto per chi legge. */
+                  const proposta = msg.proposta_id ? proposte.find((p) => p.id === msg.proposta_id) : undefined;
                   const tipo = tipoDiSistema(msg.content);
+                  /* La risposta a una proposta sta già scritta sulla sua card:
+                     se è proprio la riga dopo, il timbro la ripeterebbe. Con
+                     dei messaggi in mezzo resta, dice quando è arrivata. */
+                  if (!nuovoGiorno && prec?.proposta_id && /^Proposta (accettata|rifiutata):/.test(msg.content)) return null;
                   const Icona =
-                    tipo === 'assunzione' ? GenericoIcon : tipo === 'chiusura' ? OrologioIcon : tipo === 'lavoro' ? AnnunciIcon : InfoIcon;
-                  const timbro = (
+                    tipo === 'assunzione' ? GenericoIcon : tipo === 'chiusura' ? OrologioIcon : tipo === 'lavoro' ? AnnunciIcon : tipo === 'proposta' ? CalendarioIcon : InfoIcon;
+                  /* La proposta è una card, dal lato di chi l'ha mandata: è
+                     dell'attività, e ci si risponde da qui. */
+                  const timbro = proposta ? (
+                      <div className={cn('flex py-2', proposta.employerId === user?.id ? 'justify-end' : 'justify-start')}>
+                        <div className="w-[88%]">
+                          <CartaProposta proposta={proposta} mia={proposta.employerId === user?.id} dove="chat" />
+                        </div>
+                      </div>
+                  ) : (
                       <div className="flex justify-center py-2">
                         <span
                           className={cn(
@@ -1726,7 +1760,7 @@ const Messaggi = () => {
                    >
                      Bacheca
                      {daFare > 0 && (
-                       <span className="ml-1.5 h-2 w-2 rounded-full bg-danger" aria-label={`${daFare} da ${isEmployer ? 'decidere' : 'recensire'}`} />
+                       <span className="ml-1.5 h-2 w-2 rounded-full bg-danger" aria-label={`${daFare} da ${isEmployer ? 'decidere' : 'fare'}`} />
                      )}
                    </TabsTrigger>
                  </TabsList>

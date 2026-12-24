@@ -23,7 +23,7 @@ async function caricaCartellini(employerId: string): Promise<Cartellino[]> {
       id, application_id, worker_id, job_id,
       data_inizio, data_fine, paga_importo, paga_unita, giorni, orari, created_at,
       assunto_il, ultimo_controllo,
-      worker:profiles!cartellini_worker_id_fkey ( full_name, avatar_url, photos ),
+      worker:profiles!cartellini_worker_id_fkey ( full_name, avatar_url, photos, eliminato_il ),
       job:jobs!cartellini_job_id_fkey ( title, tags, price ),
       candidatura:applications!cartellini_application_id_fkey ( status, job_title )
     `)
@@ -62,6 +62,7 @@ async function caricaCartellini(employerId: string): Promise<Cartellino[]> {
       orari: r.orari,
       nome: r.worker?.full_name || "Senza nome",
       foto: primaFoto(r.worker),
+      eliminato: !!r.worker?.eliminato_il,
       mestiere: r.job?.title || r.candidatura?.job_title || "Lavoro",
       tags: r.job?.tags || [],
       pagaAnnuncio: r.job?.price ?? null,

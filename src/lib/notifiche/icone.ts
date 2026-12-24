@@ -43,6 +43,9 @@ const ICONE: Record<TipoNotifica, ComponentType<SVGProps<SVGSVGElement>>> = {
   fine_da_confermare: CalendarioIcon,
   lavoro_continua: CalendarioIcon,
   hai_finito: CalendarioIcon,
+  proposta: GenericoIcon,
+  proposta_risposta: CalendarioIcon,
+  da_parte: ProfiloIcon,
 };
 
 export const iconaNotifica = (tipo: string) => ICONE[tipo as TipoNotifica] ?? NotificheIcon;

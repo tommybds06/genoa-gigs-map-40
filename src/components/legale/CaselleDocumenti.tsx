@@ -92,7 +92,7 @@ export function CaselleDocumenti({
             />
             {/* Outfit, non Shinjo come le altre etichette (regola globale su
                 `label`): è una frase da leggere, su quattro righe, a 14 px. */}
-            <span className="font-sans leading-snug">
+            <span className="font-sans leading-snug tracking-normal">
               Come attività, approvo in modo specifico, ai sensi degli artt. 1341 e 1342 del Codice civile, queste
               clausole dei {link("termini", versioneTermini, "Termini d'uso")}:
             </span>

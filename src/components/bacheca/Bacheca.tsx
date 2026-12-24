@@ -1,18 +1,16 @@
-import { FreccettaIcon } from "@/components/icons/uiIcons";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { PiuIcon } from "@/components/icons/uiIcons";
 import { useAuth } from "@/hooks/useAuth";
 import { useCartellini } from "@/hooks/useCartellini";
-import { cn } from "@/lib/utils";
-import { formatData } from "@/lib/bacheca";
-import { CartellinoCard, Iniziali } from "./CartellinoCard";
+import { useDaParte, useProposte } from "@/hooks/useProposte";
+import { DaRichiamare } from "@/components/richiama/DaRichiamare";
+import { ProssimiGiorni } from "@/components/richiama/ProssimiGiorni";
+import { CartellinoCard } from "./CartellinoCard";
 import { SchedaCartellino } from "./SchedaCartellino";
 import { AggiungiCartellino } from "./AggiungiCartellino";
 import { SagomaCartellino } from "./SagomaCartellino";
 import { SPAZIO_SOPRA } from "@/lib/formaCartellino";
-import { MISURA_FOTO, ripiegaFoto, urlFoto } from "@/lib/foto";
 import { CartaCard } from "@/components/ui/CartaCard";
 import { dondola } from "@/lib/aScatti";
 
@@ -25,8 +23,8 @@ interface BachecaProps {
  * LA BACHECA DELL'EMPLOYER — chi lavora con te, e chi stai provando.
  *
  * Due cartellini per riga, appesi con una puntina e un po' storti. L'ultimo
- * posto e' sempre il «+». Sotto, chiusa, la sezione dei conclusi: restano
- * consultabili ma non occupano la bacheca.
+ * posto e' sempre il «+». Sopra, i prossimi giorni (chi c'è e quando);
+ * sotto, «Da richiamare»: chi ha già lavorato qui e chi è da parte.
  */
 export function Bacheca({ onApriChat }: BachecaProps) {
   const { user } = useAuth();
@@ -35,7 +33,8 @@ export function Bacheca({ onApriChat }: BachecaProps) {
   const [aggiungi, setAggiungi] = useState(false);
 
   const attivi = cartellini.filter((c) => c.stato !== "concluso");
-  const conclusi = cartellini.filter((c) => c.stato === "concluso");
+  const { data: proposte = [] } = useProposte(user?.id);
+  const { data: daParte = [] } = useDaParte(user?.id);
   // La scheda legge dalla query, non da una copia: dopo un salvataggio o
   // un'assunzione mostra subito lo stato vero.
   const aperto = cartellini.find((c) => c.id === apertoId) ?? null;
@@ -74,6 +73,20 @@ export function Bacheca({ onApriChat }: BachecaProps) {
 
   return (
     <>
+      <ProssimiGiorni
+        fonti={[
+          ...attivi.map((c) => ({ id: c.id, nome: c.nome, dataInizio: c.dataInizio, dataFine: c.dataFine, giorni: c.giorni, orari: c.orari, inAttesa: false })),
+          ...proposte
+            .filter((p) => p.stato === "attesa")
+            .map((p) => ({ id: p.id, nome: p.nomePersona, dataInizio: p.dataInizio, dataFine: p.dataFine, giorni: null, orari: p.orari, inAttesa: true })),
+        ]}
+        onApri={(id) => {
+          const proposta = proposte.find((p) => p.id === id);
+          if (!proposta) setApertoId(id);
+          else if (proposta.chatId) onApriChat(proposta.chatId);
+        }}
+      />
+
       {attivi.length === 0 && (
         <p className="mb-3 text-[15px] text-muted-foreground">
           Appendi qui chi lavora con te, o chi stai provando. Chi assumi in chat compare da solo.
@@ -106,44 +119,13 @@ export function Bacheca({ onApriChat }: BachecaProps) {
         </button>
       </div>
 
-      {conclusi.length > 0 && (
-        <Collapsible className="mt-8">
-          <CollapsibleTrigger className="group linea-divisoria-sopra flex w-full items-center justify-between pt-4 text-left">
-            <span className="titolo-mini">Conclusi · {conclusi.length}</span>
-            <FreccettaIcon className="rotate-90 h-5 w-5 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <ul className="mt-2">
-              {conclusi.map((c) => (
-                <li key={c.id}>
-                  <button
-                    type="button"
-                    onClick={() => setApertoId(c.id)}
-                    // Niente linea fra le righe (Tommaso, 3 dicembre): bastano
-                    // la foto e lo spazio, la linea resta solo sopra «Conclusi».
-                    className="flex w-full items-center gap-3 py-2.5 text-left active:bg-accent/40"
-                  >
-                    <div className="sagoma-foto h-10 w-10 shrink-0 overflow-hidden bg-paper-sunken">
-                      {c.foto ? (
-                        <img src={urlFoto(c.foto, MISURA_FOTO.avatar, true)} onError={ripiegaFoto(c.foto)} alt="" className="h-full w-full object-cover" decoding="async" />
-                      ) : (
-                        <Iniziali nome={c.nome} className="text-sm" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-medium">{c.nome}</p>
-                      <p className="truncate text-[13px] text-muted-foreground">
-                        {c.mestiere}
-                        {c.dataInizio && ` · dal ${formatData(c.dataInizio)}`}
-                      </p>
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </CollapsibleContent>
-        </Collapsible>
-      )}
+      <DaRichiamare
+        cartellini={cartellini}
+        daParte={daParte}
+        proposte={proposte}
+        onApriChat={onApriChat}
+        onApriCartellino={setApertoId}
+      />
 
       <SchedaCartellino
         cartellino={aperto}

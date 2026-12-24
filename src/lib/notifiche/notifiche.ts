@@ -51,7 +51,12 @@ export type TipoNotifica =
       «continua» a chi ha lavorato, e la domanda a chi ha lavorato. */
   | "fine_da_confermare"
   | "lavoro_continua"
-  | "hai_finito";
+  | "hai_finito"
+  /** «Richiama» (24 dicembre): la proposta a chi ha già lavorato lì, la sua
+      risposta, e «ti tiene da parte». */
+  | "proposta"
+  | "proposta_risposta"
+  | "da_parte";
 
 export const CAMPI_NOTIFICA =
   "id, tipo, categoria, titolo, testo, azione, riferimento, conteggio, creata_il, aggiornata_il, mostra_dal, letta_il";

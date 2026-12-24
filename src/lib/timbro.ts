@@ -11,6 +11,7 @@
 export type TipoTimbro =
   | "candidatura" // il worker si candida
   | "assunzione" // l'attività assume
+  | "proposta" // chi lavora dice di sì a una proposta (24 dicembre)
   | "annuncio" // l'attività pubblica un annuncio (30 novembre)
   | "recensione" // il worker recensisce l'attività (30 novembre)
   | "verifica"; // la partita IVA risulta valida (30 novembre)

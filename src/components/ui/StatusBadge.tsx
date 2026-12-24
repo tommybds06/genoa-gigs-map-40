@@ -30,6 +30,10 @@ export type StatoCandidatura =
   // pieno tenue = non più attivo.
   | "scaduto"
   | "chiuso"
+  // Chiusa dall'app: l'attività non ha risposto (24 dicembre).
+  | "senza_risposta"
+  // Hanno scelto un'altra persona, o nessuno: non è un rifiuto.
+  | "non_scelta"
   // Di CHI OFFRE LAVORO (24 ottobre): la verifica facoltativa.
   | "attivita_verificata"
   | "privato_non_verificato";
@@ -67,6 +71,14 @@ const CONFIG: Record<
   },
   chiuso: {
     label: "Chiuso",
+    className: "bg-neutral-soft text-neutral-soft-foreground border-transparent",
+  },
+  senza_risposta: {
+    label: "Senza risposta",
+    className: "bg-neutral-soft text-neutral-soft-foreground border-transparent",
+  },
+  non_scelta: {
+    label: "Non scelta",
     className: "bg-neutral-soft text-neutral-soft-foreground border-transparent",
   },
   // Tenue anche la verifica: è un'informazione, non un'azione da fare.

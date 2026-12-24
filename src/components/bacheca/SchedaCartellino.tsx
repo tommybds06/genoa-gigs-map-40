@@ -85,25 +85,15 @@ interface Modulo {
 
 function moduloDa(c: Cartellino): Modulo {
   // Paga vuota → si precompila dal testo dell'annuncio ("9€/h" → 9, ora).
-  // Non e' salvata: il bottone Salva si accende e l'employer conferma.
+  // Non e' salvata finche' non si salva qualcosa: «Salva» compare solo per un
+  // cambio fatto a mano (24 dicembre), e chi lavora intanto legge la stessa
+  // cifra «dall'annuncio».
   const dallAnnuncio =
     c.pagaImporto === null ? leggiPagaDaTesto(c.pagaAnnuncio) : { importo: null, unita: null };
   const importo = c.pagaImporto ?? dallAnnuncio.importo;
   return {
     importo: importo === null ? "" : String(importo).replace(".", ","),
     unita: c.pagaUnita ?? dallAnnuncio.unita,
-    modo: modoGiorni(c.giorni, c.dataInizio, c.dataFine),
-    giorni: c.giorni ?? [],
-    orari: c.orari ?? "",
-    dataInizio: c.dataInizio ?? "",
-    dataFine: c.dataFine ?? "",
-  };
-}
-
-function moduloSalvato(c: Cartellino): Modulo {
-  return {
-    importo: c.pagaImporto === null ? "" : String(c.pagaImporto).replace(".", ","),
-    unita: c.pagaUnita,
     modo: modoGiorni(c.giorni, c.dataInizio, c.dataFine),
     giorni: c.giorni ?? [],
     orari: c.orari ?? "",
@@ -176,6 +166,8 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
   const queryClient = useQueryClient();
 
   const [modulo, setModulo] = useState<Modulo | null>(null);
+  // Com'era all'apertura (o all'ultimo salvataggio): «Salva» c'è solo se è cambiato.
+  const [partenza, setPartenza] = useState<Modulo | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [conferma, setConferma] = useState<Conferma>(null);
   const [concludi, setConcludi] = useState(false);
@@ -210,6 +202,7 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
   useEffect(() => {
     if (!aperta) return;
     setModulo(c ? moduloDa(c) : null);
+    setPartenza(c ? moduloDa(c) : null);
     setModoCompila(compila);
     setConferma(null);
     setConcludi(false);
@@ -217,7 +210,7 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c?.id, aperta]);
 
-  const sporco = useMemo(() => !!c && !!modulo && !uguali(modulo, moduloSalvato(c)), [c, modulo]);
+  const sporco = useMemo(() => !!modulo && !!partenza && !uguali(modulo, partenza), [modulo, partenza]);
   const solaLettura = c?.stato === "concluso";
 
   const aggiorna = () =>
@@ -266,6 +259,7 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
         toast.success("Cartellino in bacheca", { duration: 1500 });
         onClose();
       } else {
+        setPartenza(modulo);
         toast.success("Salvato", { duration: 1100 });
       }
     } catch (e) {
@@ -371,6 +365,15 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
                 />
               </div>
             </DrawerHeader>
+
+            {/* «ASSUMI» SUBITO, pieno e largo (24 dicembre). Era un bottone a
+                contorno in fondo alla scheda, sotto a tutti i campi: il primo
+                locale che ha assunto davvero non l'ha trovato. */}
+            {!modoCompila && c.stato === "prova" && (
+              <Button size="lg" className={cn("mt-4 w-full", theme.btnFilled, theme.btnFilledHover)} onClick={() => setConferma("assumi")}>
+                Assumi
+              </Button>
+            )}
 
             {modoCompila && (
               <div className="mt-4 rounded-xl bg-accent px-3.5 py-3">
@@ -511,7 +514,7 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
                 />
               ) : (
               <div className="grid grid-cols-2 gap-2">
-                <label className="block">
+                <label className="block font-sans tracking-normal">
                   <span className="mb-1 block text-[13px] text-muted-foreground">Dal</span>
                   <CampoData
                     value={modulo.dataInizio}
@@ -519,7 +522,7 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
                     onChange={(v) => imposta("dataInizio", v)}
                   />
                 </label>
-                <label className="block">
+                <label className="block font-sans tracking-normal">
                   <span className="mb-1 block text-[13px] text-muted-foreground">Al</span>
                   <CampoData
                     value={modulo.dataFine}
@@ -580,25 +583,20 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
                   </label>
                 )}
 
-                <Button
-                  size="lg"
-                  className={cn("w-full", theme.btnFilled, theme.btnFilledHover)}
-                  disabled={(!modoCompila && !sporco) || salvando || !importoValido || !dateValide}
-                  onClick={salva}
-                >
-                  {salvando ? <Ventose className="" /> : <SalvaIcon />}
-                  {modoCompila ? "Salva il cartellino" : sporco ? "Salva" : "Salvato"}
-                </Button>
-
-                {modoCompila ? null : c.stato === "prova" ? (
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button variant="outline" onClick={() => setConferma("assumi")}>
-                      Assumi
-                    </Button>
-                    <Button variant="ghost" className="text-danger" onClick={() => setConferma("stacca")}>
-                      Togli dalla bacheca
-                    </Button>
-                  </div>
+                {modoCompila ? (
+                  <Button
+                    size="lg"
+                    className={cn("w-full", theme.btnFilled, theme.btnFilledHover)}
+                    disabled={salvando || !importoValido || !dateValide}
+                    onClick={salva}
+                  >
+                    {salvando ? <Ventose className="" /> : <SalvaIcon />}
+                    Salva il cartellino
+                  </Button>
+                ) : c.stato === "prova" ? (
+                  <Button variant="ghost" className="w-full text-danger" onClick={() => setConferma("stacca")}>
+                    Togli dalla bacheca
+                  </Button>
                 ) : (
                   <Button variant="ghost" className="w-full text-danger" onClick={() => setConcludi(true)}>
                     Termina il lavoro
@@ -607,6 +605,22 @@ export function SchedaCartellino({ cartellino, onClose, onApriChat, compila = fa
               </div>
             )}
           </div>
+
+          {/* «SALVA» compare appena si cambia qualcosa, e resta in vista
+              mentre si scorre: prima era un bottone «Salvato», spento, sempre lì. */}
+          {!solaLettura && !modoCompila && sporco && (
+            <div className="linea-divisoria-sopra shrink-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+              <Button
+                size="lg"
+                className={cn("w-full", theme.btnFilled, theme.btnFilledHover)}
+                disabled={salvando || !importoValido || !dateValide}
+                onClick={salva}
+              >
+                {salvando ? <Ventose className="" /> : <SalvaIcon />}
+                Salva
+              </Button>
+            </div>
+          )}
         </DrawerContent>
       </Drawer>
 

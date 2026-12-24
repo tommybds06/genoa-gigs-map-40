@@ -30,6 +30,7 @@ import Notifiche from "./pages/Notifiche";
 import EditProfile from "./pages/EditProfile";
 import Moderazione from "./pages/Moderazione";
 import AccountBloccati from "./pages/AccountBloccati";
+import DaParte from "./pages/DaParte";
 import DocumentoLegale from "./pages/DocumentoLegale";
 import Auth from "./pages/Auth";
 import ReimpostaPassword from "./pages/ReimpostaPassword";
@@ -144,6 +145,12 @@ function AnimatedRoutes() {
           <Route path="/privacy" element={
             <PageTransition variant="slide">
               <DocumentoLegale documento="privacy" />
+            </PageTransition>
+          } />
+          {/* Chi mi tiene da parte, da Impostazioni (24 dicembre). */}
+          <Route path="/settings/da-parte" element={
+            <PageTransition variant="slide">
+              <ProtectedRoute><DaParte /></ProtectedRoute>
             </PageTransition>
           } />
           {/* Chi ho bloccato, da Impostazioni (4 dicembre). */}

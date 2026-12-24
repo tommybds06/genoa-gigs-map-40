@@ -26,6 +26,8 @@ export interface Messaggio {
   is_system?: boolean;
   /** Tolto dalla moderazione dopo una segnalazione (30 novembre). */
   nascosto_il?: string | null;
+  /** Il messaggio È una proposta di lavoro (24 dicembre): in chat è una card. */
+  proposta_id?: string | null;
   reply_to?: Messaggio | null;
   stato?: StatoInvio;
 }

@@ -4108,6 +4108,16 @@ fuori dall'app (social).
 - **Il polpo del golfo**: allontanando la mappa, un tentacolo esce dal mare
   davanti al porto.
 - **Il logo toccato 5 volte**: il tentacolo spruzza l'inchiostro.
+  🧪 **Prima prova il 24 dicembre, NON nell'app** (da approvare):
+  `brand/animazioni/inchiostro/` — 18 pose in SVG (`pose/`), `anteprima.html`
+  (12, 16 o 24 al secondo, e la testata a misura vera), rifatte da
+  `node brand/animazioni/inchiostro/strumenti/genera.mjs`. Le pose NON sono
+  disegnate a mano: il tentacolo del logo ha uno SCHELETRO (asse centrale +
+  distanza di ogni punto dall'asse, `rig.mjs`) e piegando l'asse si piega il
+  disegno; la posa ferma differisce dal logo dello 0,1% dei pixel. Una posa
+  sono 15 numeri in `coreografia.mjs`: lo stesso scheletro serve per le altre
+  animazioni del tentacolo. Nell'app andrebbero ~28 KB di dati. ⚠️ I 5 tocchi
+  sul logo in Impostazioni aprono già il registro degli avvii (§17).
 - **Il logo che cambia con l'ora**: dall'1 alle 7 in pigiama, dalle 7 alle 8
   fa colazione col cappuccino (scelto da Tommaso al posto dell'«ottavo
   lavoro»).
@@ -5009,15 +5019,51 @@ Lovable → push → Publish → «ripubblica invia-notifiche».
   lavoro non si elimina (art. 4 promette «in qualsiasi momento»), «ho finito» e
   l'ultima recensione che conta (art. 8).
 
-## «Richiama» e «Da parte» — DISEGNATI, non fatti
-Idea approvata (Tommaso: la bacheca come «gestionale dei lavoratori, o dei
-lavori»). Bozze coi componenti veri in `atlante/2026-12-23-richiama/`, sorgente
-`banco/Richiama.tsx` (`?mock=bacheca|proponi|…`).
-- **Dove**: nella Bacheca, sotto i cartellini, «Da richiamare» al posto di
-  «Conclusi»: un elenco di PERSONE (chi ha lavorato + chi è da parte), con
-  «Richiama» su ogni riga.
-- **Richiama** = una proposta legata a un lavoro, precompilata dall'ultimo:
-  arriva in chat come card, «Ci sono» / «Non posso». Non va sulla mappa.
-- **Da parte** si sceglie dopo «Ho trovato»; la persona lo SA (glielo dice la
-  lettera) e può dire di no. ⚠️ Prima il parere dei legali:
-  `brand/legale/domanda-da-parte-e-richiama.md`.
+---
+
+# 41. Richiama, Da parte, il grazie agli altri — 24 dicembre 2026
+
+Migration `20261224120000_richiama_da_parte_grazie.sql` (PGlite sul database
+intero: 79 casi, due giri; senza, si ferma alla prima funzione). ⚠️ ORDINE:
+migration → commit di Lovable → push → Publish → «ripubblica invia-notifiche».
+
+- **Chi resta senza risposta la riceve sempre.** «Ho trovato» ha due passi: chi
+  hai scelto → «E gli altri?», con due righe facoltative PER TUTTI
+  (`applications.risposta_testo`) e chi tenere da parte. Se nessuno scrive
+  niente ringraziamo noi. Tre giorni dopo la scadenza risponde l'app
+  (`rispondi_annunci_scaduti`, ogni giorno 09:30 UTC): stato «Senza risposta»,
+  NIENTE lettera («una risposta per te» sarebbe falso). ⚠️ Il numero 3 e l'ora
+  stanno anche in `rispostaAutomatica` (`lib/scadenzaAnnunci.ts`).
+  `esito_motivo` dice perché: `altra_persona`, `chiuso`, `scaduto`. Per chi
+  offre l'etichetta è «Non scelta» / «Senza risposta», «Rifiutato» solo se l'ha
+  rifiutata a mano.
+- **Il profilo di chi si è candidato resta**, anche su un annuncio scaduto da
+  settimane: «Ricontatta» riapre la chat, «Tieni da parte» la mette in bacheca.
+  (Le candidature spariscono dopo 12 mesi, §31.)
+- **La Bacheca dell'attività**: «Prossimi giorni» in cima (i turni dei cartellini
+  e le proposte dei prossimi sette giorni, `prossimiGiorni`), i cartellini, «Da
+  richiamare» in fondo (al posto di «Conclusi»): UNA riga per persona, chi ha
+  lavorato e chi è da parte. Toccandola, `SchedaPersona`.
+- **Una proposta** (`proposte`, `SchedaProponi`, `CartaProposta`) arriva in chat
+  come card, precompilata con l'ultimo lavoro e il prossimo giorno uguale della
+  settimana. «Ci sono» (con conferma) crea il lavoro: un annuncio già CHIUSO e
+  mai sulla mappa (`jobs.su_proposta`: gli elenchi di annunci lo saltano), la
+  candidatura assunta, il cartellino. Al massimo tre in attesa per persona.
+  Chi lavora la trova anche in cima alla sua bacheca.
+- **Da parte** (`da_parte`): la persona lo SA, glielo dice la lettera, e può
+  dire «Non mi interessa» lì o da Impostazioni → «Chi ti tiene da parte». Dopo
+  un no non la si rimette. ⚠️ I limiti legali: nessun nome suggerito, nessun
+  voto o nota privata, nessuna ricerca fra gli iscritti; solo chi ha lavorato
+  lì o si è candidato lì. Il testo per i legali
+  (`brand/legale/domanda-da-parte-e-richiama.md`) va ancora mandato, e Termini
+  e informativa non ne parlano ancora.
+- **La scheda del cartellino**: «Assumi» largo sotto il nome; «Salva» in una
+  barra fissa che compare solo se qualcosa è cambiato.
+- Il timbro dopo la risposta a una proposta non c'è: lo dice già la card sopra
+  (resta se in mezzo ci sono messaggi).
+- ⚠️ `label` ha anche `letter-spacing: -0.04em`, tarato su Shinjo: un'etichetta
+  in Outfit vuole `font-sans` E `tracking-normal`.
+- Prove: `schermate/fluido/richiama.mjs` (48 casi, un minuto; `PARTI=lettere`),
+  `banco` con `?richiama=1&proposta=attesa|accettata|rifiutata|nuova`;
+  `provino.mjs` affianca le schermate. ⚠️ Ogni parte ha un tempo massimo: una
+  pagina bloccata teneva appeso tutto.

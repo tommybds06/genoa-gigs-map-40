@@ -20,6 +20,18 @@ test("in attesa solo se l'annuncio è ancora sulla mappa", () => {
   assert.equal(statoBusta({ status: "pending", job: null }, adesso), "chiuso");
 });
 
+test("nessuno ha risposto: chiusa dall'app, senza lettera", () => {
+  const c = { status: "rejected", job: null };
+  assert.equal(statoBusta({ ...c, esito_motivo: "scaduto" }, adesso), "senza_risposta");
+  assert.equal(SEZIONE.senza_risposta, "chiuse");
+  // Gli altri motivi sono risposte dell'attività: la lettera arriva.
+  assert.equal(statoBusta({ ...c, esito_motivo: "altra_persona" }, adesso), "non_scelto");
+  assert.equal(statoBusta({ ...c, esito_motivo: "chiuso" }, adesso), "non_scelto");
+  assert.equal(statoBusta({ ...c, esito_motivo: null }, adesso), "non_scelto");
+  const recente = { id: "e", updated_at: "2026-11-28T12:00:00Z", status: "rejected" };
+  assert.equal(letteraChiusa(recente, "senza_risposta", new Set(), adesso), false);
+});
+
 test("le sezioni: scelte in cima, le finite in fondo", () => {
   assert.equal(SEZIONE.scelto, "scelte");
   assert.equal(SEZIONE.in_attesa, "attesa");

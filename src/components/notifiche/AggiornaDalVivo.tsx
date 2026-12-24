@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { nomeCanale } from "@/lib/tempoReale";
 import { CHIAVE_CANDIDATI } from "@/hooks/useCartellini";
+import { CHIAVE_DA_PARTE, CHIAVE_PROPOSTE, rileggiProposte } from "@/hooks/useProposte";
 
 /**
  * LE CANDIDATURE DAL VIVO (5 dicembre) — montato una volta in App, accanto a
@@ -51,8 +52,18 @@ export function AggiornaDalVivo() {
       .on("postgres_changes", { event: "*", schema: "public", table: "applications" }, rileggi)
       .subscribe();
 
+    /* LE PROPOSTE (24 dicembre) in un canale A PARTE: se la tabella non è
+       ancora nella pubblicazione, Supabase rifiuta tutto il canale, e con lui
+       le candidature. */
+    const proposte = supabase
+      .channel(nomeCanale(`proposte-${uid}`))
+      .on("postgres_changes", { event: "*", schema: "public", table: "proposte" }, () => rileggiProposte(qc))
+      .subscribe();
+
     const torna = () => {
       if (document.visibilityState !== "visible") return;
+      qc.invalidateQueries({ queryKey: [CHIAVE_PROPOSTE] });
+      qc.invalidateQueries({ queryKey: [CHIAVE_DA_PARTE] });
       qc.invalidateQueries({ queryKey: ["applications"] });
       // I messaggi (la chat aperta si rilegge, le altre alla prossima
       // apertura) e la lista delle chat: un timbro arrivato col telefono in
@@ -66,6 +77,7 @@ export function AggiornaDalVivo() {
     return () => {
       window.clearTimeout(attesa);
       supabase.removeChannel(canale);
+      supabase.removeChannel(proposte);
       document.removeEventListener("visibilitychange", torna);
     };
   }, [uid, qc]);

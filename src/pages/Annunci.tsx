@@ -17,7 +17,10 @@ import { toast } from 'sonner';
 import { DeleteJobDialog } from '@/components/jobs/DeleteJobDialog';
 import { SchedaHoTrovato } from '@/components/jobs/SchedaHoTrovato';
 import { useAllaRiattivazione } from '@/hooks/useScheda';
-import { annuncioScaduto, scadenzaDi, testoScadenza } from "@/lib/scadenzaAnnunci";
+import { annuncioScaduto, rispostaAutomatica, scadenzaDi, testoScadenza } from "@/lib/scadenzaAnnunci";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { rileggiProposte, useDaParte } from "@/hooks/useProposte";
+import { mettiDaParte, togliDaParte } from "@/lib/proposte";
 import { getJobIconFromTags } from "@/lib/jobIcons";
 import { GIORNI_LETTERA } from "@/lib/statoCandidatura";
 import { TesseraIcona, TesseraIndietro } from "@/components/ui/Tessera";
@@ -68,6 +71,8 @@ interface Job {
   tags: string[] | null;
   /** Nascosto dopo tre segnalazioni, o tolto dalla moderazione (30 novembre). */
   nascosto_il?: string | null;
+  /** Nato da una proposta accettata («Richiama»): sta nella bacheca, non qui. */
+  su_proposta?: boolean;
 }
 
 interface Annuncio extends Job {
@@ -81,6 +86,8 @@ interface Application {
   created_at: string;
   status: string;
   job_id: string;
+  /** Perché è stata chiusa: «scaduto» = l'ha chiusa l'app, senza risposta. */
+  esito_motivo?: string | null;
   /** Ha un cartellino: si decide dalla bacheca, non da qui. */
   inBacheca: boolean;
   applicant: {
@@ -157,7 +164,7 @@ const Annunci = () => {
 
       if (error) throw error;
 
-      return (data || []).map(({ applications, ...job }) => {
+      return (data || []).filter((j) => !(j as { su_proposta?: boolean }).su_proposta).map(({ applications, ...job }) => {
         const stati = ((applications as unknown as { status: string }[] | null) ?? []).map((a) => a.status);
         return {
           ...(job as unknown as Job),
@@ -204,13 +211,19 @@ const Annunci = () => {
     queryKey: chiaveCandidati,
     enabled: !!selectedJob,
     queryFn: async (): Promise<Application[]> => {
-      const { data, error } = await supabase
+      // `*` e tipo generico: `esito_motivo` (24 dicembre) c'è solo dopo la
+      // migration, e nei tipi solo dopo il commit di Lovable.
+      const { data: righe, error } = await (supabase as unknown as SupabaseClient)
         .from('applications')
-        .select('id, created_at, status, applicant_id, job_id, cartellini ( id )')
+        .select('*, cartellini ( id )')
         .eq('job_id', selectedJob!.id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
+      const data = righe as unknown as {
+        id: string; created_at: string; status: string; applicant_id: string; job_id: string;
+        esito_motivo?: string | null; cartellini: { id: string }[] | { id: string } | null;
+      }[] | null;
 
       // I profili in UNA query (erano una per candidato).
       const ids = [...new Set((data || []).map((a) => a.applicant_id))];
@@ -226,6 +239,7 @@ const Annunci = () => {
           created_at: app.created_at,
           status: app.status,
           job_id: app.job_id,
+          esito_motivo: app.esito_motivo,
           inBacheca: Array.isArray(app.cartellini) ? app.cartellini.length > 0 : !!app.cartellini,
           applicant: {
             id: app.applicant_id,
@@ -328,7 +342,30 @@ const Annunci = () => {
       // Un blocco fra le due persone (migration 20261204140000): non si dice
       // chi ha bloccato chi.
       if (erroreBloccato(error)) toast.error('Non puoi più accettare questa candidatura', { duration: 1900 });
+      // Tenuta da parte, ha detto «Non mi interessa» (24 dicembre).
+      else if (String((error as { message?: string })?.message).includes('non_ricontattabile')) toast.error('Questa persona ha chiesto di non essere ricontattata', { duration: 2300 });
       else toast.error('Errore nell\'accettare la candidatura', { duration: 1500 });
+    } finally {
+      setProcessingAppId(null);
+    }
+  };
+
+  /* DA PARTE (24 dicembre), anche su un annuncio passato: la persona lo sa e
+     può dire di no. */
+  const { data: tenute = [] } = useDaParte(user?.id);
+  const cambiaDaParte = async (app: Application, tieni: boolean) => {
+    setProcessingAppId(app.id);
+    try {
+      if (!tieni) await togliDaParte(app.applicant.id);
+      else if (!(await mettiDaParte(app.id))) {
+        toast.error('Questa persona ha chiesto di non essere ricontattata', { duration: 2300 });
+        return;
+      }
+      rileggiProposte(queryClient);
+      toast.success(tieni ? 'Da parte: la ritrovi in bacheca' : 'Non è più da parte', { duration: 1900 });
+    } catch (error) {
+      console.error('[Politask] da parte', error);
+      toast.error(erroreBloccato(error) ? 'Non puoi tenere da parte questa persona' : 'Qualcosa è andato storto, riprova', { duration: 1900 });
     } finally {
       setProcessingAppId(null);
     }
@@ -360,9 +397,16 @@ const Annunci = () => {
        (23 dicembre). Con qualcuno in attesa il bottone è «Ho trovato», e
        «Elimina» non c'è: cancellava le candidature senza dirlo a nessuno.
        Con un lavoro di mezzo non c'è mai: il database lo rifiuta. */
-    const inAttesa = applications.filter((a) => a.status === 'pending').length;
+    const inAttesa = applications.filter((a) => a.status === 'pending');
     const accettate = applications.filter((a) => a.status === 'accepted' && !a.inBacheca);
-    const daChiudere = inAttesa + accettate.length > 0;
+    const daChiudere = inAttesa.length + accettate.length > 0;
+    const persona = (a: Application) => ({
+      applicationId: a.id,
+      id: a.applicant.id,
+      nome: a.applicant.full_name || 'Utente',
+      foto: a.applicant.avatar_url,
+    });
+    const rispondiamoNoi = eAttivo ? null : rispostaAutomatica(selectedJob);
     const conLavoro = applications.some((a) => a.inBacheca || a.status === 'hired' || a.status === 'completed');
     /* Con delle candidature «Elimina» torna due settimane dopo la scadenza:
        prima toglierebbe dal telefono di chi si è candidato la risposta appena
@@ -422,7 +466,9 @@ const Annunci = () => {
           {!eAttivo && applications.some((a) => a.status === 'pending') && (
             /* La nota è un post-it (18 novembre): è un promemoria, non un dato. */
             <PostIt seme={`passato-${selectedJob.id}`} staccabile className="mb-5 ml-1 max-w-[236px]">
-              Non è più sulla mappa, ma a chi si è candidato puoi ancora rispondere
+              {rispondiamoNoi
+                ? `Rispondi tu a chi si è candidato, o ${ilGiorno(rispondiamoNoi.toISOString())} lo facciamo noi con un grazie`
+                : 'Non è più sulla mappa, ma a chi si è candidato puoi ancora rispondere'}
             </PostIt>
           )}
 
@@ -502,8 +548,35 @@ const Annunci = () => {
                         </Button>
                       </div>
                     ) : (
-                      <div className="w-full flex justify-center">
-                        <StatusBadge stato={app.status} />
+                      <div className="w-full">
+                        <div className="flex justify-center">
+                          <StatusBadge
+                            stato={
+                              app.status !== 'rejected' || !app.esito_motivo
+                                ? app.status
+                                : app.esito_motivo === 'scaduto' ? 'senza_risposta' : 'non_scelta'
+                            }
+                          />
+                        </div>
+                        {/* Chi non è stato scelto si può ripescare (24 dicembre):
+                            subito, scrivendogli, o tenendolo da parte. */}
+                        {app.status === 'rejected' && (
+                          <div className="mt-3 grid grid-cols-2 gap-2">
+                            <Button variant="outline" className="px-2" disabled={processingAppId === app.id} onClick={() => handleAccept(app)}>
+                              Ricontatta
+                            </Button>
+                            {tenute.some((d) => d.workerId === app.applicant.id) ? (
+                              <Button className="bg-employer-50 px-2 text-employer-800" aria-pressed disabled={processingAppId === app.id} onClick={() => cambiaDaParte(app, false)}>
+                                <SpuntaIcon className="h-4 w-4" />
+                                Da parte
+                              </Button>
+                            ) : (
+                              <Button variant="outline" className="px-2" aria-pressed={false} disabled={processingAppId === app.id} onClick={() => cambiaDaParte(app, true)}>
+                                Tieni da parte
+                              </Button>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -515,13 +588,8 @@ const Annunci = () => {
         <SchedaHoTrovato
           annuncio={{ id: selectedJob.id, title: selectedJob.title, sullaMappa: eAttivo }}
           aperta={hoTrovatoAperta}
-          accettate={accettate.map((a) => ({
-            applicationId: a.id,
-            id: a.applicant.id,
-            nome: a.applicant.full_name || 'Utente',
-            foto: a.applicant.avatar_url,
-          }))}
-          inAttesa={inAttesa}
+          accettate={accettate.map(persona)}
+          inAttesa={inAttesa.map(persona)}
           onChiudi={() => setHoTrovatoAperta(false)}
           onFatto={(assunte) => {
             setHoTrovatoAperta(false);

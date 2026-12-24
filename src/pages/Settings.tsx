@@ -5,8 +5,9 @@ import { Foglietto } from "@/components/ui/Foglietto";
 import { srcLogo } from "@/lib/gerarchia";
 import { TesseraIcona, TesseraIndietro } from "@/components/ui/Tessera";
 import { useNavigate } from "react-router-dom";
-import { MailIcon, DocumentoIcon, EsciIcon, BidoneIcon, ProfiloIcon, InfoIcon, SegnalaIcon, BloccaIcon } from "@/components/icons/uiIcons";
+import { MailIcon, DocumentoIcon, EsciIcon, BidoneIcon, ProfiloIcon, InfoIcon, SegnalaIcon, BloccaIcon, AnnunciIcon } from "@/components/icons/uiIcons";
 import { useMieiBlocchi } from "@/hooks/useBlocchi";
+import { useChiMiTiene } from "@/hooks/useProposte";
 import { useSonoModeratore } from "@/hooks/useModerazione";
 import { useAuth } from "@/hooks/useAuth";
 import { useAppTheme } from "@/hooks/useAppTheme";
@@ -39,6 +40,7 @@ const Settings = () => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { data: moderatore } = useSonoModeratore();
   const { data: bloccati = [] } = useMieiBlocchi();
+  const { data: chiMiTiene = [] } = useChiMiTiene(isEmployer ? undefined : user?.id);
   const [eliminando, setEliminando] = useState(false);
   // Termini e informativa (3 dicembre): versione in vigore e quando li ha accettati.
   const { profile } = useUser();
@@ -164,6 +166,22 @@ const Settings = () => {
               </div>
               <FreccettaIcon className="w-5 h-5 text-muted-foreground" />
             </button>
+            {/* Chi mi tiene da parte (24 dicembre): solo per chi cerca lavoro. */}
+            {!isEmployer && (
+              <button
+                onClick={() => navigate("/settings/da-parte")}
+                className="linea-sotto-sottile w-full flex items-center justify-between p-4 hover:bg-muted/50 active:bg-muted/70 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <AnnunciIcon className={`w-5 h-5 ${theme.primaryText}`} />
+                  <span className="titolo-mini">Chi ti tiene da parte</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {chiMiTiene.length > 0 && <span className="text-sm text-ink-soft">{chiMiTiene.length}</span>}
+                  <FreccettaIcon className="w-5 h-5 text-muted-foreground" />
+                </div>
+              </button>
+            )}
             {/* Blocca (4 dicembre): chi ho bloccato, e lo sblocco. Il numero
                 solo se c'è qualcuno. */}
             <button

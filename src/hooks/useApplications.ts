@@ -29,6 +29,10 @@ export interface Application {
   is_reviewed: boolean;
   /** Lo stato di cui il worker ha già aperto la lettera (30 novembre). */
   esito_visto?: string | null;
+  /** Perché è stata chiusa: 'altra_persona', 'chiuso', 'scaduto' (24 dicembre). */
+  esito_motivo?: string | null;
+  /** Le due righe scritte dall'attività a chi non ha scelto. */
+  risposta_testo?: string | null;
   // Snapshot salvato alla candidatura (sopravvive alla cancellazione dell'annuncio)
   job_title: string | null;
   employer_name: string | null;
