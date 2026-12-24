@@ -392,6 +392,85 @@ export type Database = {
           },
         ]
       }
+      chiamate: {
+        Row: {
+          chat_id: string
+          chiamante: string
+          chiamato: string
+          creata_il: string
+          finita_il: string | null
+          giro: number
+          id: string
+          offerta: string | null
+          risposta: string | null
+          risposta_il: string | null
+          stato: string
+          viva_chiamante: string
+          viva_chiamato: string | null
+          chiamata_aperta: boolean | null
+        }
+        ComputedFields: "chiamata_aperta"
+        Insert: {
+          chat_id: string
+          chiamante: string
+          chiamato: string
+          creata_il?: string
+          finita_il?: string | null
+          giro?: number
+          id?: string
+          offerta?: string | null
+          risposta?: string | null
+          risposta_il?: string | null
+          stato?: string
+          viva_chiamante?: string
+          viva_chiamato?: string | null
+        }
+        Update: {
+          chat_id?: string
+          chiamante?: string
+          chiamato?: string
+          creata_il?: string
+          finita_il?: string | null
+          giro?: number
+          id?: string
+          offerta?: string | null
+          risposta?: string | null
+          risposta_il?: string | null
+          stato?: string
+          viva_chiamante?: string
+          viva_chiamato?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chiamate_chat_id_fkey"
+            columns: ["chat_id"]
+            isOneToOne: false
+            referencedRelation: "chat_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chiamate_chat_id_fkey"
+            columns: ["chat_id"]
+            isOneToOne: false
+            referencedRelation: "chats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chiamate_chiamante_fkey"
+            columns: ["chiamante"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chiamate_chiamato_fkey"
+            columns: ["chiamato"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       da_parte: {
         Row: {
           application_id: string | null
@@ -814,6 +893,7 @@ export type Database = {
         Row: {
           aggiornate_il: string
           candidature: boolean
+          chiamate: boolean
           messaggi: boolean
           promemoria: boolean
           scadenze: boolean
@@ -824,6 +904,7 @@ export type Database = {
         Insert: {
           aggiornate_il?: string
           candidature?: boolean
+          chiamate?: boolean
           messaggi?: boolean
           promemoria?: boolean
           scadenze?: boolean
@@ -833,6 +914,7 @@ export type Database = {
         Update: {
           aggiornate_il?: string
           candidature?: boolean
+          chiamate?: boolean
           messaggi?: boolean
           promemoria?: boolean
           scadenze?: boolean
@@ -1376,6 +1458,30 @@ export type Database = {
         Returns: string
       }
       apri_chat: { Args: { p_candidatura: string }; Returns: string }
+      batti_chiamata: {
+        Args: { p_id: string }
+        Returns: {
+          chat_id: string
+          chiamante: string
+          chiamato: string
+          creata_il: string
+          finita_il: string | null
+          giro: number
+          id: string
+          offerta: string | null
+          risposta: string | null
+          risposta_il: string | null
+          stato: string
+          viva_chiamante: string
+          viva_chiamato: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "chiamate"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       blocco_con: { Args: { p_altro: string }; Returns: boolean }
       cambia_lavoro_chat: {
         Args: { p_chat: string; p_job: string }
@@ -1404,9 +1510,43 @@ export type Database = {
         }
       }
       chat_da_cancellare: { Args: { p_utente: string }; Returns: string[] }
+      chiama: { Args: { p_chat: string }; Returns: string }
       chiama_invio_notifiche: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      chiamata_aperta: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["chiamate"]["Row"],
+            Database["public"]["Tables"]["chiamate"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      chiamata_in_arrivo: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          chat_id: string
+          chiamante: string
+          chiamato: string
+          creata_il: string
+          finita_il: string | null
+          giro: number
+          id: string
+          offerta: string | null
+          risposta: string | null
+          risposta_il: string | null
+          stato: string
+          viva_chiamante: string
+          viva_chiamato: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "chiamate"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       chiudi_annuncio: {
         Args: {
@@ -1414,6 +1554,14 @@ export type Database = {
           p_da_parte?: string[]
           p_messaggio?: string
         }
+        Returns: number
+      }
+      chiudi_chiamata: {
+        Args: { p_id: string; p_nessuno?: boolean }
+        Returns: undefined
+      }
+      chiudi_chiamate_morte: {
+        Args: Record<PropertyKey, never>
         Returns: number
       }
       chiudi_lavori_scaduti: {
@@ -1449,6 +1597,10 @@ export type Database = {
       e_moderatore: { Args: { p_utente?: string }; Returns: boolean }
       elimina_dati_account: { Args: { p_utente: string }; Returns: undefined }
       elimina_messaggio: { Args: { p_messaggio: string }; Returns: string }
+      fine_chiamata: {
+        Args: { p_id: string; p_stato: string }
+        Returns: undefined
+      }
       get_user_role: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["user_role"]
@@ -1476,6 +1628,10 @@ export type Database = {
       notifiche_a_orario: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      offri_chiamata: {
+        Args: { p_id: string; p_offerta: string }
+        Returns: number
       }
       orario_silenzio: { Args: { t: string }; Returns: string }
       preferenza_notifiche: {
@@ -1524,6 +1680,10 @@ export type Database = {
       rispondi_annunci_scaduti: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      rispondi_chiamata: {
+        Args: { p_giro: number; p_id: string; p_risposta: string }
+        Returns: undefined
       }
       rispondi_proposta: {
         Args: { p_accetto: boolean; p_proposta: string }
