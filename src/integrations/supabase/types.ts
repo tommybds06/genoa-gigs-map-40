@@ -55,6 +55,7 @@ export type Database = {
           applicant_id: string
           created_at: string
           employer_name: string | null
+          esito_motivo: string | null
           esito_visto: string | null
           fine_rimandata_il: string | null
           fine_segnalata_il: string | null
@@ -62,6 +63,7 @@ export type Database = {
           is_reviewed: boolean
           job_id: string
           job_title: string | null
+          risposta_testo: string | null
           status: string
           svolto_al: string | null
           svolto_dal: string | null
@@ -72,6 +74,7 @@ export type Database = {
           applicant_id: string
           created_at?: string
           employer_name?: string | null
+          esito_motivo?: string | null
           esito_visto?: string | null
           fine_rimandata_il?: string | null
           fine_segnalata_il?: string | null
@@ -79,6 +82,7 @@ export type Database = {
           is_reviewed?: boolean
           job_id: string
           job_title?: string | null
+          risposta_testo?: string | null
           status?: string
           svolto_al?: string | null
           svolto_dal?: string | null
@@ -88,6 +92,7 @@ export type Database = {
           applicant_id?: string
           created_at?: string
           employer_name?: string | null
+          esito_motivo?: string | null
           esito_visto?: string | null
           fine_rimandata_il?: string | null
           fine_segnalata_il?: string | null
@@ -95,6 +100,7 @@ export type Database = {
           is_reviewed?: boolean
           job_id?: string
           job_title?: string | null
+          risposta_testo?: string | null
           status?: string
           svolto_al?: string | null
           svolto_dal?: string | null
@@ -386,6 +392,62 @@ export type Database = {
           },
         ]
       }
+      da_parte: {
+        Row: {
+          application_id: string | null
+          creata_il: string
+          employer_id: string
+          id: string
+          rifiutata_il: string | null
+          tags: string[]
+          titolo: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id?: string | null
+          creata_il?: string
+          employer_id: string
+          id?: string
+          rifiutata_il?: string | null
+          tags?: string[]
+          titolo?: string
+          worker_id: string
+        }
+        Update: {
+          application_id?: string | null
+          creata_il?: string
+          employer_id?: string
+          id?: string
+          rifiutata_il?: string | null
+          tags?: string[]
+          titolo?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "da_parte_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "da_parte_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "da_parte_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       impostazioni_server: {
         Row: {
           chiave: string
@@ -477,6 +539,7 @@ export type Database = {
           schedule: string | null
           settimane: number | null
           status: string
+          su_proposta: boolean
           tags: string[] | null
           title: string
           updated_at: string
@@ -514,6 +577,7 @@ export type Database = {
           schedule?: string | null
           settimane?: number | null
           status?: string
+          su_proposta?: boolean
           tags?: string[] | null
           title: string
           updated_at?: string
@@ -550,6 +614,7 @@ export type Database = {
           schedule?: string | null
           settimane?: number | null
           status?: string
+          su_proposta?: boolean
           tags?: string[] | null
           title?: string
           updated_at?: string
@@ -574,6 +639,7 @@ export type Database = {
           is_read: boolean
           is_system: boolean
           nascosto_il: string | null
+          proposta_id: string | null
           reply_to_id: string | null
           sender_id: string
         }
@@ -587,6 +653,7 @@ export type Database = {
           is_read?: boolean
           is_system?: boolean
           nascosto_il?: string | null
+          proposta_id?: string | null
           reply_to_id?: string | null
           sender_id: string
         }
@@ -599,6 +666,7 @@ export type Database = {
           is_read?: boolean
           is_system?: boolean
           nascosto_il?: string | null
+          proposta_id?: string | null
           reply_to_id?: string | null
           sender_id?: string
         }
@@ -615,6 +683,13 @@ export type Database = {
             columns: ["chat_id"]
             isOneToOne: false
             referencedRelation: "chats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_proposta_id_fkey"
+            columns: ["proposta_id"]
+            isOneToOne: false
+            referencedRelation: "proposte"
             referencedColumns: ["id"]
           },
           {
@@ -925,6 +1000,117 @@ export type Database = {
           },
         ]
       }
+      proposte: {
+        Row: {
+          application_id: string | null
+          chat_id: string | null
+          creata_il: string
+          data_fine: string | null
+          data_inizio: string
+          employer_id: string
+          id: string
+          job_id: string | null
+          nota: string | null
+          orari: string | null
+          paga_importo: number | null
+          paga_unita: string | null
+          risposta_il: string | null
+          stato: string
+          tags: string[]
+          titolo: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id?: string | null
+          chat_id?: string | null
+          creata_il?: string
+          data_fine?: string | null
+          data_inizio: string
+          employer_id: string
+          id?: string
+          job_id?: string | null
+          nota?: string | null
+          orari?: string | null
+          paga_importo?: number | null
+          paga_unita?: string | null
+          risposta_il?: string | null
+          stato?: string
+          tags?: string[]
+          titolo: string
+          worker_id: string
+        }
+        Update: {
+          application_id?: string | null
+          chat_id?: string | null
+          creata_il?: string
+          data_fine?: string | null
+          data_inizio?: string
+          employer_id?: string
+          id?: string
+          job_id?: string | null
+          nota?: string | null
+          orari?: string | null
+          paga_importo?: number | null
+          paga_unita?: string | null
+          risposta_il?: string | null
+          stato?: string
+          tags?: string[]
+          titolo?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposte_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposte_chat_id_fkey"
+            columns: ["chat_id"]
+            isOneToOne: false
+            referencedRelation: "chat_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposte_chat_id_fkey"
+            columns: ["chat_id"]
+            isOneToOne: false
+            referencedRelation: "chats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposte_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposte_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposte_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "statistiche_annunci_test"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposte_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quartieri: {
         Row: {
           lat: number
@@ -1206,6 +1392,7 @@ export type Database = {
           is_read: boolean
           is_system: boolean
           nascosto_il: string | null
+          proposta_id: string | null
           reply_to_id: string | null
           sender_id: string
         }[]
@@ -1221,7 +1408,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
-      chiudi_annuncio: { Args: { p_annuncio: string }; Returns: number }
+      chiudi_annuncio: {
+        Args: {
+          p_annuncio: string
+          p_da_parte?: string[]
+          p_messaggio?: string
+        }
+        Returns: number
+      }
       chiudi_lavori_scaduti: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -1259,13 +1453,25 @@ export type Database = {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["user_role"]
       }
+      giorno_in_parole: { Args: { p: string }; Returns: string }
       ho_candidatura: { Args: { p_job: string }; Returns: boolean }
       ho_trovato: {
-        Args: { p_annuncio: string; p_scelte: string[] }
+        Args: {
+          p_annuncio: string
+          p_da_parte?: string[]
+          p_messaggio?: string
+          p_scelte: string[]
+        }
         Returns: number
       }
+      metti_da_parte: { Args: { p_candidatura: string }; Returns: boolean }
       motivo_segnalazione: { Args: { p_motivo: string }; Returns: string }
       nome_di: { Args: { p_utente: string }; Returns: string }
+      non_mi_interessa: { Args: { p_employer: string }; Returns: undefined }
+      non_vuole_contatti: {
+        Args: { p_candidata_il: string; p_worker: string }
+        Returns: boolean
+      }
       notifica_di_prova: { Args: Record<PropertyKey, never>; Returns: string }
       notifiche_a_orario: {
         Args: Record<PropertyKey, never>
@@ -1275,6 +1481,20 @@ export type Database = {
       preferenza_notifiche: {
         Args: { p_categoria: string; p_utente: string }
         Returns: boolean
+      }
+      proponi_lavoro: {
+        Args: {
+          p_data_fine?: string
+          p_data_inizio: string
+          p_nota?: string
+          p_orari?: string
+          p_paga_importo?: number
+          p_paga_unita?: string
+          p_tags: string[]
+          p_titolo: string
+          p_worker: string
+        }
+        Returns: string
       }
       prova_gratuita: { Args: Record<PropertyKey, never>; Returns: boolean }
       pulizia_accettazioni: {
@@ -1299,12 +1519,23 @@ export type Database = {
         Returns: undefined
       }
       registra_viste: { Args: { annunci: string[] }; Returns: undefined }
+      richiamabile: { Args: { p_worker: string }; Returns: boolean }
       rimanda_fine: { Args: { p_candidatura: string }; Returns: undefined }
+      rispondi_annunci_scaduti: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      rispondi_proposta: {
+        Args: { p_accetto: boolean; p_proposta: string }
+        Returns: undefined
+      }
+      ritira_proposta: { Args: { p_proposta: string }; Returns: undefined }
       ruolo_annuncio: {
         Args: { p_tags: string[]; p_titolo: string }
         Returns: string
       }
       scrive_un_utente: { Args: Record<PropertyKey, never>; Returns: boolean }
+      segna_da_parte: { Args: { p_candidatura: string }; Returns: boolean }
       segna_invio_impossibile: {
         Args: { p_motivo: string }
         Returns: undefined
@@ -1317,6 +1548,7 @@ export type Database = {
         Returns: string
       }
       testo_per_cercare: { Args: { p_testo: string }; Returns: string }
+      togli_da_parte: { Args: { p_worker: string }; Returns: undefined }
     }
     Enums: {
       user_role: "worker" | "employer"

@@ -267,6 +267,13 @@
       "when": 1798047396862,
       "tag": "0037_rimetti_lavoro_eliminato",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798151981936,
+      "tag": "0038_richiama_da_parte_grazie",
+      "breakpoints": true
     }
   ]
 }
