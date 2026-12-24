@@ -94,6 +94,16 @@ export const VERSIONI_LEGALI: Record<DocumentoLegale, VersioneLegale[]> = {
       ],
       carica: () => import("./privacy-0.9.3.json").then(json),
     },
+    {
+      versione: "0.9.4",
+      inVigoreDal: "2026-12-24",
+      novita: [
+        "Chi ha pubblicato un annuncio può tenerti da parte per un lavoro futuro, o proportene uno. Te lo diciamo, e puoi dire di no.",
+        "Chi è in chat può chiamarsi dall'app. La voce non viene registrata, e nessuno vede il numero dell'altro.",
+        "Se nessuno risponde a una candidatura, tre giorni dopo la scadenza dell'annuncio la chiudiamo noi.",
+      ],
+      carica: () => import("./privacy-0.9.4.json").then(json),
+    },
   ],
 };
 

@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
 /** Le categorie delle preferenze (tabella `preferenze_notifiche`). */
-export type CategoriaNotifiche = "candidature" | "messaggi" | "vicini" | "scadenze" | "promemoria";
+export type CategoriaNotifiche = "candidature" | "messaggi" | "vicini" | "scadenze" | "promemoria" | "chiamate";
 export type PreferenzeNotifiche = Record<CategoriaNotifiche, boolean>;
 
 /** Di serie: tutto acceso tranne i promemoria (uguale al database: una riga
@@ -15,6 +15,7 @@ export const PREFERENZE_DI_SERIE: PreferenzeNotifiche = {
   vicini: true,
   scadenze: true,
   promemoria: false,
+  chiamate: true,
 };
 
 export function usePreferenzeNotifiche() {
@@ -28,11 +29,15 @@ export function usePreferenzeNotifiche() {
     queryFn: async (): Promise<PreferenzeNotifiche> => {
       const { data, error } = await supabase
         .from("preferenze_notifiche")
-        .select("candidature, messaggi, vicini, scadenze, promemoria")
+        // Tutte le colonne: `chiamate` (24 dicembre) c'è solo dopo la sua migration.
+        .select("*")
         .eq("utente_id", user!.id)
         .maybeSingle();
       if (error) throw error;
-      return { ...PREFERENZE_DI_SERIE, ...(data ?? {}) };
+      const riga = (data ?? {}) as Partial<PreferenzeNotifiche>;
+      const lette = { ...PREFERENZE_DI_SERIE };
+      for (const c of Object.keys(lette) as CategoriaNotifiche[]) if (typeof riga[c] === "boolean") lette[c] = riga[c]!;
+      return lette;
     },
   });
 
@@ -46,7 +51,8 @@ export function usePreferenzeNotifiche() {
     qc.setQueryData(chiave, dopo);
     const { error } = await supabase
       .from("preferenze_notifiche")
-      .upsert({ utente_id: user.id, ...dopo, aggiornate_il: new Date().toISOString() }, { onConflict: "utente_id" });
+      // Solo quella cambiata: le altre restano come sono nel database.
+      .upsert({ utente_id: user.id, [categoria]: acceso, aggiornate_il: new Date().toISOString() }, { onConflict: "utente_id" });
     if (error) {
       qc.setQueryData(chiave, prima);
       toast.error("Non sono riuscito a salvare la scelta", { duration: 1900 });

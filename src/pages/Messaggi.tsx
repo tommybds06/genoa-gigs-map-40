@@ -6,6 +6,8 @@ import { useMessaggiUscenti } from "@/hooks/useMessaggiUscenti";
 import { FotoATuttoSchermo } from "@/components/chat/FotoATuttoSchermo";
 import { FinestraBlocca, type PersonaDaBloccare } from "@/components/blocchi/FinestraBlocca";
 import { erroreBloccato, rileggiStatoBlocco, sbloccaEDillo, useMieiBlocchi, useStatoBlocco } from "@/hooks/useBlocchi";
+import { useChiamateAttive } from "@/hooks/useChiamateAttive";
+import { avviaChiamata, riduci, statoChiamata } from "@/lib/chiamate/chiamata";
 import { Fragment, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useMemoriaScorrimento } from "@/hooks/useMemoriaScorrimento";
 import { Header } from "@/components/layout/Header";
@@ -70,7 +72,7 @@ import { MESSAGGIO_ASSUNZIONE, testoDiSistema, tipoDiSistema } from "@/lib/messa
 import { JobDetailsSheet } from "@/components/map/JobDetailsSheet";
 import type { Job } from "@/hooks/useJobs";
 import { GenericoIcon } from "@/components/icons/roleIcons";
-import { CalendarioIcon, OrologioIcon, InfoIcon } from "@/components/icons/uiIcons";
+import { CalendarioIcon, OrologioIcon, InfoIcon, TelefonoIcon } from "@/components/icons/uiIcons";
 import { CartaProposta } from "@/components/richiama/CartaProposta";
 import { useProposte } from "@/hooks/useProposte";
 import { useAttachmentUrl } from "@/hooks/useAttachmentUrl";
@@ -936,6 +938,7 @@ const Messaggi = () => {
      In tutti e due i casi il database rifiuta i messaggi e «Assumi»: al
      posto del campo, una riga. A chi è bloccato non si dice chi ha bloccato
      chi, solo che lì non si scrive più. */
+  const chiamateAttive = useChiamateAttive();
   const { data: statoBlocco = null } = useStatoBlocco(altroId, { dalVivo: visibile });
   const [sbloccando, setSbloccando] = useState(false);
 
@@ -945,6 +948,19 @@ const Messaggi = () => {
     if (!selectedChat) return;
     navigate(`/messaggi?chat=${selectedChat.id}${vista === 'bacheca' ? '&vista=bacheca' : ''}`, { replace: true });
     navigate(`/profile/${selectedChat.other_user?.id}`);
+  };
+
+  /** La cornetta nella testata. ⚠️ Dentro il tocco: suono e microfono lo chiedono. */
+  const chiamaAltro = () => {
+    const altro = selectedChat?.other_user;
+    if (!selectedChat || !altro) return;
+    // Già in chiamata: la cornetta ci riporta lì.
+    if (statoChiamata().fase !== 'libera') return riduci(false);
+    void avviaChiamata({
+      chatId: selectedChat.id,
+      altro: { id: altro.id, nome: altro.full_name || 'questa persona', avatar: altro.avatar_url ?? null },
+      lavoro: selectedChat.job?.title ?? null,
+    });
   };
 
   const chiudiChat = () => {
@@ -997,6 +1013,7 @@ const Messaggi = () => {
         // Dentro la chat il trascinamento orizzontale non cambia scheda
         // (layout/Schede.tsx).
         data-senza-swipe-tab
+        data-chat-aperta={selectedChat.id}
         className="fixed inset-0 z-50 flex flex-col bg-background pt-[env(safe-area-inset-top,0px)]"
         style={{ height: '100dvh' }}
       >
@@ -1027,10 +1044,24 @@ const Messaggi = () => {
                   {(selectedChat.other_user?.full_name || 'U')[0].toUpperCase()}
                 </AvatarFallback>
               </Avatar>
-              <span className="nome-chat min-w-0 flex-1 truncate text-lg leading-tight">
+              {/* Su due righe se serve: con la cornetta restano ~145 px. */}
+              <span className="nome-chat line-clamp-2 min-w-0 flex-1 text-lg leading-tight">
                 {selectedChat.other_user?.full_name || 'Utente'}
               </span>
             </button>
+            {/* CHIAMARE (24 dicembre): solo con le chiamate configurate, e non
+                fra persone bloccate. Chi non le vuole le spegne, e chi non ha
+                ancora risposto non si può chiamare: lo decide il database. */}
+            {chiamateAttive && !statoBlocco && !altroEliminato && selectedChat.other_user && (
+              <button
+                type="button"
+                onClick={chiamaAltro}
+                aria-label={`Chiama ${selectedChat.other_user.full_name || 'questa persona'}`}
+                className="-mr-3 flex h-11 w-11 shrink-0 items-center justify-center transition-transform active:scale-90"
+              >
+                <TelefonoIcon className={cn('h-7 w-7', isEmployer ? 'text-employer' : 'text-primary')} />
+              </button>
+            )}
             {/* «Cerca in chat»: messaggi, foto e documenti. */}
             <button
               type="button"
@@ -1182,7 +1213,7 @@ const Messaggi = () => {
                      dei messaggi in mezzo resta, dice quando è arrivata. */
                   if (!nuovoGiorno && prec?.proposta_id && /^Proposta (accettata|rifiutata):/.test(msg.content)) return null;
                   const Icona =
-                    tipo === 'assunzione' ? GenericoIcon : tipo === 'chiusura' ? OrologioIcon : tipo === 'lavoro' ? AnnunciIcon : tipo === 'proposta' ? CalendarioIcon : InfoIcon;
+                    tipo === 'assunzione' ? GenericoIcon : tipo === 'chiusura' ? OrologioIcon : tipo === 'lavoro' ? AnnunciIcon : tipo === 'proposta' ? CalendarioIcon : tipo === 'chiamata' ? TelefonoIcon : InfoIcon;
                   /* La proposta è una card, dal lato di chi l'ha mandata: è
                      dell'attività, e ci si risponde da qui. */
                   const timbro = proposta ? (
@@ -1202,7 +1233,7 @@ const Messaggi = () => {
                           )}
                         >
                           <Icona className="h-4 w-4 shrink-0" />
-                          <span>{testoDiSistema(msg.content, { isEmployer, nomeAltro: selectedChat.other_user?.full_name })}</span>
+                          <span>{testoDiSistema(msg.content, { isEmployer, nomeAltro: selectedChat.other_user?.full_name, mio: msg.sender_id === user?.id })}</span>
                         </span>
                       </div>
                   );
@@ -1600,7 +1631,7 @@ const Messaggi = () => {
                        ultimo.content,
                        ultimo.has_attachment,
                        ultimo.sender_id === user?.id,
-                       { isEmployer, nomeAltro: chat.other_user?.full_name },
+                       { isEmployer, nomeAltro: chat.other_user?.full_name, mio: ultimo.sender_id === user?.id },
                        ultimo.is_system
                      )
                    : '';

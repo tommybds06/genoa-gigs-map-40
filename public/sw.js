@@ -313,6 +313,10 @@ async function mostra(d) {
     tag,
     // Stesso tag = sostituisce quella di prima; «renotify» la fa suonare di nuovo.
     renotify: !silenziosa,
+    // Una chiamata che squilla (24 dicembre): resta finché non la si tocca, e
+    // vibra come una chiamata. Se nessuno risponde, «Chiamata persa» prende il
+    // suo posto (stesso tag).
+    ...(d.squilla && !silenziosa ? { requireInteraction: true, vibrate: [400, 200, 400, 900, 400, 200, 400] } : {}),
     silent: silenziosa,
     icon: "/icons/icona-192-v2.png",
     badge: "/icons/badge-96-v2.png",

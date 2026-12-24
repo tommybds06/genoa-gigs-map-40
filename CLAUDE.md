@@ -487,7 +487,7 @@ largo quanto lo schermo. Ora `ui/Cartello.tsx`, montato DENTRO
   verticale nel contenitore alto quanto lo schermo.
 - ⚠️ **I LIVELLI** (23 dicembre): barra in basso 49 · pagine, chat, schede 50 ·
   schede aperte dalla chat (`sopraChat`) 70 · TUTTE le finestre 80 · foto a
-  tutto schermo 82 · schermate dei documenti 85 · testi legali e timbri 90.
+  tutto schermo 82 · chiamata 83 · schermate dei documenti 85 · testi legali e timbri 90.
   `Dialog` era stato alzato a 80, `AlertDialog` era rimasto a 50: dalla scheda
   aperta in chat «Ho finito», «Assumi» e «Togli dalla bacheca» comparivano
   SOTTO la scheda, e lo schermo restava bloccato (Tommaso, dal telefono).
@@ -5067,8 +5067,8 @@ migration → commit di Lovable → push → Publish → «ripubblica invia-noti
   un no non la si rimette. ⚠️ I limiti legali: nessun nome suggerito, nessun
   voto o nota privata, nessuna ricerca fra gli iscritti; solo chi ha lavorato
   lì o si è candidato lì. Il testo per i legali
-  (`brand/legale/domanda-da-parte-e-richiama.md`) va ancora mandato, e Termini
-  e informativa non ne parlano ancora.
+  (`brand/legale/domanda-da-parte-e-richiama.md`) va ancora mandato.
+  L'informativa ne parla dalla 0.9.4 (§42), i Termini ancora no.
 - **La scheda del cartellino**: «Assumi» largo sotto il nome; «Salva» in una
   barra fissa che compare solo se qualcosa è cambiato.
 - Il timbro dopo la risposta a una proposta non c'è: lo dice già la card sopra
@@ -5079,3 +5079,52 @@ migration → commit di Lovable → push → Publish → «ripubblica invia-noti
   `banco` con `?richiama=1&proposta=attesa|accettata|rifiutata|nuova`;
   `provino.mjs` affianca le schermate. ⚠️ Ogni parte ha un tempo massimo: una
   pagina bloccata teneva appeso tutto.
+
+---
+
+# 42. Le chiamate vocali — 24 dicembre 2026
+
+Solo voce, fra due persone che hanno una chat. ⚠️ ORDINE: migration
+`20261224130000_chiamate.sql` (DOPO la 120000) → commit di Lovable → push →
+Publish → «pubblica chiavi-chiamata e ripubblica invia-notifiche». Finché
+mancano i due segreti di Cloudflare non compare niente.
+
+- **La voce** va da un telefono all'altro con WebRTC, senza librerie, SOLO dal
+  ponte (TURN) di Cloudflare (`iceTransportPolicy: "relay"`): nessuno dei due
+  vede l'indirizzo di rete dell'altro, e `pulisciSdp` toglie ogni altro percorso
+  dal testo scambiato. Cifrata, non registrata. Gratis fino a 1.000 GB al mese
+  (~0,75 MB al minuto).
+- **Trovarsi**: nessun servizio in più. La riga di `chiamate` fa da lavagna
+  (offerta, risposta, `giro`: uno nuovo a ogni cambio di rete), il tempo reale
+  avvisa, `batti_chiamata` ogni 2 s rilegge comunque. A fine chiamata i testi
+  tecnici si cancellano; la riga sparisce dopo 30 giorni, il timbro in chat no.
+- **Decide il database** (`chiama`): serve che l'altra persona abbia già scritto
+  o un lavoro fra i due; niente fra bloccati; chi le spegne in Impostazioni non
+  ne riceve; tre senza risposta in 10 minuti e basta. Chi viene rifiutato legge
+  «Nessuna risposta», mai «ha rifiutato».
+- **I numeri**: chi chiama smette dopo 45 s (`SQUILLA_SECONDI`), il database dà
+  per morta una chiamata che squilla da 60 (`chiamata_aperta`): il primo deve
+  restare più piccolo. Rete caduta: 20 s per ricollegarsi, poi si chiude.
+- **Codice**: `lib/chiamate/chiamata.ts` (motore, fuori da React, una alla
+  volta), `suoni.ts` (fatti al momento, niente file), `testi.ts` (con i test);
+  `chiamata/GestoreChiamate` in App, `SchermataChiamata` (z 83; «Chat» la riduce
+  a una pillola verde sopra la testata). Funzione `chiavi-chiamata`: segreti
+  `CLOUDFLARE_TURN_ID` e `CLOUDFLARE_TURN_SEGRETO`.
+- ⚠️ **Limiti del web**: ad app chiusa arriva una notifica, non uno squillo; lo
+  schermo resta acceso all'orecchio (niente sensore); non si sceglie fra
+  altoparlante e auricolare; su iPhone a schermo bloccato può cadere. Con Despia
+  si riguardano.
+- ⚠️ Il tempo reale non manda i testi lunghi NON cambiati (le colonne TOAST): in
+  un aggiornamento `offerta` può mancare. Vale solo quella appena scritta; il
+  resto si rilegge dal database.
+- `TelefonoIcon` è provvisoria: aspetta il disegno di Tommaso.
+- **Informativa 0.9.4** (24 dicembre): chiamate e Cloudflare, da parte, proposte,
+  la risposta automatica, e due cose vere dal 14 dicembre e mai scritte (il
+  registro degli avvii, la copia dei file nel service worker). I PDF ora li fa
+  `node brand/legale/pdf.mjs privacy`.
+- **Prove**: `db/prova-chiamate.mjs` (57 casi, due giri); `fluido/chiamate.mjs`
+  (54): due pagine di Chrome col microfono finto, il database vero in PGlite e
+  un ponte TURN fatto in casa (`ponte.mjs`, `giu = true` = la rete cade).
+  `BANCO_DIR` = una cartella di build tutta sua: due sessioni sulla stessa
+  cartella non si pestano. ⚠️ Non provate ancora su telefoni veri né col ponte
+  vero di Cloudflare.

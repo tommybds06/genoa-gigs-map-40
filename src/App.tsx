@@ -15,6 +15,7 @@ import { MainLayout } from "@/components/layout/MainLayout";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { SplashScreen } from "@/components/layout/SplashScreen";
 import { GestoreNotifiche } from "@/components/notifiche/GestoreNotifiche";
+import { GestoreChiamate } from "@/components/chiamata/GestoreChiamate";
 import { AggiornaDalVivo } from "@/components/notifiche/AggiornaDalVivo";
 import { ChiediPermesso } from "@/components/notifiche/ChiediPermesso";
 import { BannerIphone } from "@/components/notifiche/BannerIphone";
@@ -204,6 +205,9 @@ const App = () => (
                <AggiornaDalVivo />
                <ChiediPermesso />
                <BannerIphone />
+               {/* Le chiamate vocali (24 dicembre): sopra le finestre, sotto
+                   i documenti da accettare. */}
+               <GestoreChiamate />
                {/* Termini da accettare e avvisi dei documenti (3 dicembre):
                    sopra tutto il resto, recensioni e scadenze aspettano. */}
                <CancelloDocumenti />

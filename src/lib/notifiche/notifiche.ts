@@ -56,7 +56,10 @@ export type TipoNotifica =
       risposta, e «ti tiene da parte». */
   | "proposta"
   | "proposta_risposta"
-  | "da_parte";
+  | "da_parte"
+  /** Le chiamate (24 dicembre): mentre squilla, e se nessuno ha risposto. */
+  | "chiamata"
+  | "chiamata_persa";
 
 export const CAMPI_NOTIFICA =
   "id, tipo, categoria, titolo, testo, azione, riferimento, conteggio, creata_il, aggiornata_il, mostra_dal, letta_il";

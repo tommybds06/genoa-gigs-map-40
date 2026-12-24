@@ -133,6 +133,8 @@ export function GestoreNotifiche() {
         segnaLette([n.id]);
         return;
       }
+      // Le chiamate hanno la loro schermata (`chiamata/GestoreChiamate`).
+      if (n.tipo === "chiamata" || n.tipo === "chiamata_persa") return;
       if (document.visibilityState !== "visible") return;
       toast(n.titolo, {
         id: `notifica-${n.id}`,

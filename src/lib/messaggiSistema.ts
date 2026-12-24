@@ -48,6 +48,17 @@ const INIZIO_NUOVO_LAVORO = "Nuovo lavoro:";
 const INIZIO_PROPOSTA = "Proposta di lavoro:";
 const INIZIO_PROPOSTA_SI = "Proposta accettata:";
 const INIZIO_PROPOSTA_NO = "Proposta rifiutata:";
+
+/**
+ * Le CHIAMATE (24 dicembre): firmate da chi ha chiamato, quindi il testo
+ * cambia per chi legge: la stessa riga è «Nessuna risposta» per chi ha
+ * chiamato e «Chiamata persa» per l'altro. ⚠️ Non stanno in `INIZI`: sono
+ * parole che una persona può scrivere, e per riconoscerle c'è `is_system`.
+ */
+const CHIAMATA_FATTA = /^Chiamata di \d+ (second|minut)[oi]\.$/;
+const CHIAMATA_SENZA_RISPOSTA = "Chiamata senza risposta.";
+const CHIAMATA_RIFIUTATA = "Chiamata non accettata.";
+
 const INIZI = [INIZIO_CHIUSURA_AUTOMATICA, INIZIO_NUOVO_LAVORO, INIZIO_PROPOSTA, INIZIO_PROPOSTA_SI, INIZIO_PROPOSTA_NO];
 
 /** È un messaggio scritto dall'app? Dal testo: solo il RIPIEGO dell'anteprima quando la
@@ -61,6 +72,8 @@ export interface Lettore {
   isEmployer: boolean;
   /** Il nome dell'altra persona della chat (per l'employer: chi ha assunto). */
   nomeAltro?: string | null;
+  /** L'ha firmato chi legge? (Conta per le chiamate.) */
+  mio?: boolean;
 }
 
 /** Il testo di un messaggio automatico, scritto per chi lo sta leggendo. */
@@ -76,17 +89,21 @@ export function testoDiSistema(contenuto: string | null | undefined, lettore: Le
   if (t.startsWith(INIZIO_PROPOSTA)) return `${lettore.isEmployer ? "Hai proposto" : "Ti propone"}: ${dopo(INIZIO_PROPOSTA)}`;
   if (t.startsWith(INIZIO_PROPOSTA_SI)) return `${lettore.isEmployer ? `${altro} ci sarà` : "Hai detto di sì"}: ${dopo(INIZIO_PROPOSTA_SI)}`;
   if (t.startsWith(INIZIO_PROPOSTA_NO)) return `${lettore.isEmployer ? `${altro} non può` : "Hai detto che non puoi"}: ${dopo(INIZIO_PROPOSTA_NO)}`;
+  if (t === CHIAMATA_SENZA_RISPOSTA) return lettore.mio ? "Nessuna risposta" : "Chiamata persa";
+  if (t === CHIAMATA_RIFIUTATA) return lettore.mio ? "Nessuna risposta" : "Hai rifiutato la chiamata";
+  if (CHIAMATA_FATTA.test(t)) return t.slice(0, -1);
   // Per sicurezza, un'eventuale emoji iniziale su altri testi automatici.
   return t.replace(/^\p{Extended_Pictographic}️?\s*/u, "");
 }
 
 /** Che messaggio automatico è: decide l'icona e il colore del «timbro» in chat. */
-export function tipoDiSistema(contenuto: string | null | undefined): "assunzione" | "chiusura" | "lavoro" | "proposta" | "altro" {
+export function tipoDiSistema(contenuto: string | null | undefined): "assunzione" | "chiusura" | "lavoro" | "proposta" | "chiamata" | "altro" {
   const t = (contenuto || "").trim();
   // «Ci sarà» è un'assunzione a tutti gli effetti: stesso verde.
   if (TESTI_ASSUNZIONE.includes(t) || t.startsWith(INIZIO_PROPOSTA_SI)) return "assunzione";
   if (t.startsWith(INIZIO_PROPOSTA) || t.startsWith(INIZIO_PROPOSTA_NO)) return "proposta";
   if (t.startsWith(INIZIO_CHIUSURA_AUTOMATICA)) return "chiusura";
   if (t.startsWith(INIZIO_NUOVO_LAVORO)) return "lavoro";
+  if (t === CHIAMATA_SENZA_RISPOSTA || t === CHIAMATA_RIFIUTATA || CHIAMATA_FATTA.test(t)) return "chiamata";
   return "altro";
 }

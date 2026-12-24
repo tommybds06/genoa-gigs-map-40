@@ -119,8 +119,12 @@ async function inviaWeb(i: Iscrizione, n: Notifica): Promise<Esito> {
         tag: n.chiave ?? n.id,
         // La prova da Impostazioni: il telefono la mostra anche con l'app aperta.
         prova: n.tipo === "prova",
+        // Sta squillando: la notifica resta su finché non la si tocca.
+        squilla: n.tipo === "chiamata",
       }),
-      { TTL: 60 * 60 * 24 }
+      // «Ti sta chiamando» fra un'ora non è più vero: o arriva subito (urgenza
+      // alta: sveglia un telefono addormentato) o non arriva.
+      n.tipo === "chiamata" ? { TTL: 45, urgency: "high" } : { TTL: 60 * 60 * 24 }
     );
     return { sparita: false, nota: `${chi}: ${r.statusCode}` };
   } catch (e) {

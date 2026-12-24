@@ -1412,6 +1412,31 @@ body [data-sonner-toaster] {
   .ventose .ventosa { animation: none; opacity: 0.6; }
 }
 
+/* La schermata della chiamata: entra in 180 ms; finita, sfuma negli ultimi
+   250 dei 1900 ms in cui si legge com'è andata (`termina` in chiamata.ts). */
+@keyframes chiamata-entra { from { opacity: 0; } }
+@keyframes chiamata-esce { to { opacity: 0; } }
+.chiamata-entra { animation: chiamata-entra 180ms ease-out; }
+.chiamata-esce { animation: chiamata-esce 250ms ease-in 1650ms forwards; }
+
+/* LE ONDE DELLA CHIAMATA (chiamata/SchermataChiamata, 24 dicembre): due anelli
+   a mano che si allargano dalla foto mentre squilla. Otto pose, a scatti. */
+@keyframes onda-chiamata {
+  0% { transform: scale(0.62); opacity: 0; }
+  12.5% { transform: scale(0.66); opacity: 0.85; }
+  100% { transform: scale(1); opacity: 0; }
+}
+.onde-chiamata { transform: translate(-50%, -50%); }
+.onde-chiamata path {
+  transform-origin: 118px 118px;
+  opacity: 0;
+  animation: onda-chiamata 1600ms steps(8, end) infinite;
+}
+.onde-chiamata path:nth-child(2) { animation-delay: 800ms; }
+@media (prefers-reduced-motion: reduce) {
+  .onde-chiamata path { animation: none; opacity: 0.4; transform: scale(0.8); }
+}
+
 /* LA POLAROID CHE SI SVILUPPA (PhotoGalleryManager, 19 novembre): una foto
    appena caricata parte da un velo di carta grigio-bruna e senza colore, e
    l'immagine affiora in quattro pose ferme. */

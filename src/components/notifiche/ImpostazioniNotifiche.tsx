@@ -1,10 +1,11 @@
 import { useEffect, useState, type ComponentType, type SVGProps } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { NotificheIcon, MessaggiIcon, MappaIcon, CalendarioIcon, OrologioIcon } from "@/components/icons/uiIcons";
+import { NotificheIcon, MessaggiIcon, TelefonoIcon, MappaIcon, CalendarioIcon, OrologioIcon } from "@/components/icons/uiIcons";
 import { GenericoIcon } from "@/components/icons/roleIcons";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useUser } from "@/contexts/UserContext";
+import { useChiamateAttive } from "@/hooks/useChiamateAttive";
 import { usePreferenzeNotifiche, type CategoriaNotifiche } from "@/hooks/usePreferenzeNotifiche";
 import { canaleAttivo, installata, suIos, type StatoPermesso } from "@/lib/notifiche/canale";
 import { toast } from "sonner";
@@ -30,6 +31,10 @@ const VOCI_EMPLOYER: Voce[] = [
   { categoria: "messaggi", titolo: "Messaggi", riga: "Quando qualcuno ti scrive in chat", icona: MessaggiIcon },
   { categoria: "scadenze", titolo: "Scadenze e stato degli annunci", riga: "Annunci in scadenza o scaduti, lavori da segnare conclusi", icona: OrologioIcon },
 ];
+
+/** Le chiamate (24 dicembre), per tutti e due i ruoli: spente, non arrivano
+ *  proprio (lo decide il database), non è solo la notifica. */
+const VOCE_CHIAMATE: Voce = { categoria: "chiamate", titolo: "Chiamate", riga: "Chi è in chat con te può chiamarti dall'app", icona: TelefonoIcon };
 
 const STATO_DISPOSITIVO: Record<StatoPermesso, string> = {
   concesso: "Attive su questo dispositivo",
@@ -66,7 +71,10 @@ export function ImpostazioniNotifiche() {
     if (esito === "concesso") toast.success("Notifiche attive", { duration: 1900 });
   };
 
-  const voci = isWorker ? VOCI_WORKER : VOCI_EMPLOYER;
+  const chiamateAttive = useChiamateAttive();
+  const voci = [...(isWorker ? VOCI_WORKER : VOCI_EMPLOYER)];
+  // Accanto ai messaggi, e solo se le chiamate ci sono.
+  if (chiamateAttive) voci.splice(2, 0, VOCE_CHIAMATE);
 
   return (
     <div className="mb-6">
